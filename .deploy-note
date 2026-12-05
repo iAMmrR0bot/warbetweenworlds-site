@@ -1,6 +1,1 @@
-v2.0.29 deploy retrigger
-stamp: wbw-20261202T182647Z-423237da
-reason: run 127 attempt 1 failed on a ghcr.io pull; attempt 2 sat queued 40 min
-2026-12-02
-warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds 0995dece (v2.0.95), 2026-12-05
-warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds e5ed03e, 2026-12-05T18:08:56Z
+Domain mirror of iAMmrR0bot/war-between-worlds (index 3467ea98, v2.0.96). Rebuild 2026-12-05T19:06:24Z to re-claim warbetweenworlds.com after the old repo custom domain was removed.
