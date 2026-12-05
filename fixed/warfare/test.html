@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<title>WARFARE — TEST MAP — War Between Worlds (sandbox)</title>
+<!-- TEST MAP: standalone sandbox page, NOT part of the game. The Warfare board
+     (Relief art) with the traced geometry overlaid: tap any territory and the
+     readout names it and its graph neighbours; one gold attack arrow is drawn
+     to every neighbour (arrowGeom / drawOneArrow, ported verbatim from the
+     arrows2 client — the same arrows the game draws, sea routes included;
+     the wrap pair Alaska<->Kamchatka draws as exit stub + enter arrow).
+     Tap a neighbour's name to hop. ALL ROUTES draws every border pair as
+     plain lines (overview only). Purpose: a human can walk the whole board
+     and check every hop against the board in their head.
+     Data: board-art.js (window.__WBW_WARFARE_MAP / __WBW_WARFARE_SEA),
+     generated from map-warfare-geo.json by build_test_page.py. -->
+<style>
+  :root{ --gold:#d4af37; --cream:#efe6cc; --cream-dim:#b3a888; --rh:118px; }
+  html,body{margin:0;padding:0;height:100%;background:#050b17;overflow:hidden;}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--cream);}
+  #head{position:fixed;top:0;left:0;right:0;padding:8px 10px;display:flex;gap:8px;align-items:center;
+    background:linear-gradient(180deg,#0a1428,#050b17);border-bottom:2px solid #8a6d2f;z-index:5;}
+  #head .t{font-family:Georgia,serif;letter-spacing:2px;color:var(--gold);font-size:15px;flex:1;}
+  .btn{background:linear-gradient(180deg,#2b2110,#1d1608);color:var(--cream);border:2px solid #5d4a1e;
+    border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer;}
+  .btn.on{border-color:var(--gold);color:var(--gold);}
+  #wrap{position:fixed;top:45px;left:0;right:0;bottom:var(--rh);}
+  svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#050b17;}
+  svg.drag{cursor:grabbing;}
+  .terr{fill:rgba(255,255,255,0);stroke:none;cursor:pointer;}
+  .terr:hover{fill:rgba(255,255,255,.13);}
+  .terr.sel{fill:rgba(212,175,55,.20);stroke:var(--gold);stroke-width:1.6;}
+  .terr.nb{fill:rgba(80,200,255,.14);stroke:#50c8ff;stroke-width:1.1;}
+  .ln{stroke:#ffd75e;stroke-width:1.6;opacity:.9;pointer-events:none;}
+  .ln.sea{stroke:#50c8ff;stroke-dasharray:5 4;}
+  .move-arrow{fill:#d4af37;stroke:#241a08;stroke-width:1.1;stroke-linejoin:round;pointer-events:none;}
+  .ln.all{stroke:#8a97ad;stroke-width:.7;opacity:.45;}
+  .ln.all.sea{stroke:#50c8ff;}
+  .anchor{fill:#ffdf6b;stroke:#000;stroke-width:.6;pointer-events:none;}
+  #read{position:fixed;left:0;right:0;bottom:0;min-height:var(--rh);box-sizing:border-box;
+    padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#0a1428,#101d38);
+    border-top:2px solid #8a6d2f;}
+  #rname{font-family:Georgia,serif;font-size:19px;color:var(--gold);letter-spacing:1px;}
+  #rmeta{font-size:12.5px;color:var(--cream-dim);margin:2px 0 6px;}
+  #rnb{display:flex;flex-wrap:wrap;gap:5px;}
+  .chip{background:#1d2a47;color:var(--cream);border:1px solid #3c5a8a;border-radius:20px;
+    padding:3px 10px;font-size:12.5px;cursor:pointer;}
+  .chip.sea{border-style:dashed;border-color:#50c8ff;}
+  .chip:active{background:#2b3d63;}
+</style>
+</head>
+<body>
+<div id="head">
+  <div class="t">WARFARE — TEST MAP</div>
+  <button class="btn" id="routesBtn">ALL ROUTES</button>
+  <button class="btn" id="zoomOut">−</button>
+  <button class="btn" id="zoomIn">+</button>
+  <button class="btn" id="zoomFit">FIT</button>
+</div>
+<div id="wrap">
+  <svg id="board" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+    <g id="cam">
+      <image id="art" href="template-warfare.png" x="0" y="0" width="1000" height="600"/>
+      <g id="lines"></g>
+      <g id="polys"></g>
+      <g id="dots"></g>
+      <g id="arrows"></g>
+    </g>
+  </svg>
+</div>
+<div id="read">
+  <div id="rname">Tap a territory</div>
+  <div id="rmeta">42 territories · 83 borders · 60 land · 23 sea routes (dashed)</div>
+  <div id="rnb"></div>
+</div>
+<script src="board-art.js"></script>
+<script>
+(function(){
+  var MAP = window.__WBW_WARFARE_MAP, SEA = {};
+  // Board art: the data URI in board-art.js wins (the live push path is
+  // text-only, so the external template-warfare.png 404s on gh-pages; the
+  // file reference stays as the local-disk fallback).
+  if (window.__WBW_WARFARE_ART) document.getElementById('art').setAttribute('href', window.__WBW_WARFARE_ART);
+  window.__WBW_WARFARE_SEA.forEach(function(p){ SEA[p[0]+'|'+p[1]] = 1; SEA[p[1]+'|'+p[0]] = 1; });
+  var BY = {}, CONT = {};
+  MAP.territories.forEach(function(t){ BY[t.id] = t; });
+  MAP.continents.forEach(function(c){ CONT[c.id] = c; });
+  var svg = document.getElementById('board'), cam = document.getElementById('cam'),
+      gL = document.getElementById('lines'), gP = document.getElementById('polys'),
+      gD = document.getElementById('dots'), gA = document.getElementById('arrows');
+  var NS = 'http://www.w3.org/2000/svg', sel = null, showAll = false;
+  function el(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  MAP.territories.forEach(function(t){
+    t.polys.forEach(function(r){
+      el('polygon', {points: r.map(function(p){ return p[0]+','+p[1]; }).join(' '),
+                     'class': 'terr', 'data-id': t.id}, gP);
+    });
+    el('circle', {cx: t.x, cy: t.y, r: 2.6, 'class': 'anchor'}, gD);
+  });
+  function line(a, b, cls){
+    if (a === 'alaska' && b === 'kamchatka' || a === 'kamchatka' && b === 'alaska'){
+      // wrap route: stubs from each anchor out through the frame edges
+      el('line', {x1: BY.alaska.x, y1: BY.alaska.y, x2: -30, y2: BY.alaska.y, 'class': cls + ' sea'}, gL);
+      el('line', {x1: BY.kamchatka.x, y1: BY.kamchatka.y, x2: 1030, y2: BY.kamchatka.y, 'class': cls + ' sea'}, gL);
+      return;
+    }
+    el('line', {x1: BY[a].x, y1: BY[a].y, x2: BY[b].x, y2: BY[b].y,
+                'class': cls + (SEA[a+'|'+b] ? ' sea' : '')}, gL);
+  }
+  function drawLines(){
+    // ALL ROUTES overview only — plain lines. The tapped territory's own
+    // connections are drawn as arrows (drawArrows), never lines.
+    gL.innerHTML = '';
+    if (showAll){
+      var seen = {};
+      MAP.territories.forEach(function(t){
+        t.borders.forEach(function(b){
+          var k = [t.id, b].sort().join('|');
+          if (!seen[k]){ seen[k] = 1; line(t.id, b, 'ln all'); }
+        });
+      });
+    }
+  }
+  /* ============ the move arrow (arrows2, via the CC v4 test page) ============
+     arrowGeom is PURE geometry, ported verbatim: one filled polygon per arrow,
+     length-scaled insets so the direction can never invert, head capped at
+     45% of the run, gold #d4af37 with a dark outline. Wrap pairs (declared in
+     the map's wrap_edges) draw as a dead-horizontal exit stub + enter arrow. */
+  var BASE_VB = { x: 0, y: 0, w: (MAP.board && MAP.board.width) || 1000, h: (MAP.board && MAP.board.height) || 600 };
+  function arrowGeom(a, b, vb, isWrap) {
+    const R1 = arr => arr.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+    const build = (T, P, u) => {
+      const n = { x: -u.y, y: u.x };
+      const len = Math.hypot(P.x - T.x, P.y - T.y);
+      const headLen = Math.min(len, Math.min(14, Math.max(4.5, len * 0.45)));
+      const H = { x: P.x - u.x * headLen, y: P.y - u.y * headLen };
+      const headHW = Math.min(6.2, headLen * 0.55 + 1.2);
+      const shaftH = Math.min(3.0, headHW * 0.55), tailH = shaftH * 0.7;
+      return { pts: R1([[T.x + n.x * tailH, T.y + n.y * tailH], [H.x + n.x * shaftH, H.y + n.y * shaftH], [H.x + n.x * headHW, H.y + n.y * headHW], [P.x, P.y], [H.x - n.x * headHW, H.y - n.y * headHW], [H.x - n.x * shaftH, H.y - n.y * shaftH], [T.x - n.x * tailH, T.y - n.y * tailH]]),
+        tip: P, headBase: H, tail: T, dir: u, headLen };
+    };
+    if (isWrap) {
+      const dirOut = a.x < b.x ? -1 : 1;
+      const edgeOut = dirOut < 0 ? vb.x + 1 : vb.x + vb.w - 1;
+      const edgeIn = dirOut < 0 ? vb.x + vb.w - 1 : vb.x + 1;
+      const sx = a.x + dirOut * Math.min(14.5, Math.abs(edgeOut - a.x) * 0.5);
+      const exitPts = R1([[sx, a.y - 2.3], [edgeOut, a.y - 2.0], [edgeOut, a.y + 2.0], [sx, a.y + 2.3]]);
+      const enter = build({ x: edgeIn, y: b.y }, { x: b.x - dirOut * 20.5, y: b.y }, { x: dirOut, y: 0 });
+      return { kind: 'wrap', dirOut, exit: { pts: exitPts }, enter };
+    }
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const u = { x: dx / d, y: dy / d };
+    const tailOff = Math.min(14.5, d * 0.32), tipOff = Math.min(20.5, d * 0.38);
+    const g = build({ x: a.x + u.x * tailOff, y: a.y + u.y * tailOff }, { x: b.x - u.x * tipOff, y: b.y - u.y * tipOff }, u);
+    return { kind: 'arrow', pts: g.pts, tip: g.tip, headBase: g.headBase, tail: g.tail, dir: g.dir, headLen: g.headLen };
+  }
+  function isWrapPair(fromId, toId) {
+    var wl = MAP && MAP.wrap_edges;
+    if (wl && wl.length) return wl.some(function(e){ return (e[0] === fromId && e[1] === toId) || (e[0] === toId && e[1] === fromId); });
+    return Math.abs(BY[toId].x - BY[fromId].x) > BASE_VB.w / 2;
+  }
+  function drawOneArrow(fromId, toId) {
+    if (!BY[fromId] || !BY[toId]) return;
+    var g = arrowGeom(BY[fromId], BY[toId], BASE_VB, isWrapPair(fromId, toId));
+    var P = function(pts){ return pts.map(function(p){ return p[0] + ',' + p[1]; }).join(' '); };
+    if (g.kind === 'wrap') {
+      el('polygon', { points: P(g.exit.pts), 'class': 'move-arrow wrap-stub' }, gA);
+      el('polygon', { points: P(g.enter.pts), 'class': 'move-arrow wrap-stub' }, gA);
+    } else {
+      el('polygon', { points: P(g.pts), 'class': 'move-arrow' }, gA);
+    }
+  }
+  function drawArrows(){
+    gA.innerHTML = '';
+    if (sel) BY[sel].borders.forEach(function(b){ drawOneArrow(sel, b); });
+  }
+  function select(id){
+    sel = id;
+    var t = BY[id], c = CONT[t.continent];
+    document.querySelectorAll('.terr').forEach(function(p){
+      p.classList.toggle('sel', p.getAttribute('data-id') === id);
+      p.classList.toggle('nb', t.borders.indexOf(p.getAttribute('data-id')) >= 0);
+    });
+    document.getElementById('rname').textContent = t.name;
+    document.getElementById('rmeta').textContent =
+      c.name + ' (+' + c.bonus + ') · ' + t.borders.length + ' neighbours';
+    var nb = document.getElementById('rnb'); nb.innerHTML = '';
+    t.borders.forEach(function(b){
+      var s = document.createElement('span');
+      s.className = 'chip' + (SEA[id+'|'+b] ? ' sea' : '');
+      s.textContent = BY[b].name + (SEA[id+'|'+b] ? ' (sea)' : '');
+      s.addEventListener('click', function(){ select(b); });
+      nb.appendChild(s);
+    });
+    drawLines();
+    drawArrows();
+  }
+  gP.addEventListener('click', function(e){
+    var id = e.target.getAttribute && e.target.getAttribute('data-id');
+    if (id) select(id);
+  });
+  document.getElementById('routesBtn').addEventListener('click', function(){
+    showAll = !showAll; this.classList.toggle('on', showAll); drawLines();
+  });
+  // ---- camera: drag pan + pinch / button zoom -------------------------------
+  var view = {x: 0, y: 0, k: 1}, ptrs = {}, pinchD = 0;
+  function apply(){ cam.setAttribute('transform',
+    'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')'); }
+  function toBoard(e){
+    var r = svg.getBoundingClientRect(), s = Math.min(r.width / 1000, r.height / 600);
+    return {x: (e.clientX - r.left - (r.width - 1000 * s) / 2) / s,
+            y: (e.clientY - r.top - (r.height - 600 * s) / 2) / s};
+  }
+  svg.addEventListener('pointerdown', function(e){
+    ptrs[e.pointerId] = {x: e.clientX, y: e.clientY};
+    svg.setPointerCapture(e.pointerId); svg.classList.add('drag');
+    if (Object.keys(ptrs).length === 2){
+      var p = Object.values(ptrs);
+      pinchD = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    }
+  });
+  svg.addEventListener('pointermove', function(e){
+    if (!ptrs[e.pointerId]) return;
+    var dx = e.clientX - ptrs[e.pointerId].x, dy = e.clientY - ptrs[e.pointerId].y;
+    ptrs[e.pointerId] = {x: e.clientX, y: e.clientY};
+    var r = svg.getBoundingClientRect(), s = Math.min(r.width / 1000, r.height / 600);
+    if (Object.keys(ptrs).length === 2){
+      var p = Object.values(ptrs), d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      if (pinchD) zoomAt((p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2, d / pinchD);
+      pinchD = d;
+    } else { view.x += dx / s; view.y += dy / s; apply(); }
+  });
+  function endPtr(e){ delete ptrs[e.pointerId]; if (!Object.keys(ptrs).length) svg.classList.remove('drag'); }
+  svg.addEventListener('pointerup', endPtr);
+  svg.addEventListener('pointercancel', endPtr);
+  function zoomAt(cx, cy, f){
+    var r = svg.getBoundingClientRect(), s = Math.min(r.width / 1000, r.height / 600);
+    var bx = (cx - r.left - (r.width - 1000 * s) / 2) / s, by = (cy - r.top - (r.height - 600 * s) / 2) / s;
+    var wx = (bx - view.x) / view.k, wy = (by - view.y) / view.k;
+    view.k = Math.max(1, Math.min(6, view.k * f));
+    view.x = bx - wx * view.k; view.y = by - wy * view.k;
+    apply();
+  }
+  function zoomBtn(f){
+    var r = svg.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, f);
+  }
+  document.getElementById('zoomIn').addEventListener('click', function(){ zoomBtn(1.3); });
+  document.getElementById('zoomOut').addEventListener('click', function(){ zoomBtn(1 / 1.3); });
+  document.getElementById('zoomFit').addEventListener('click', function(){
+    view = {x: 0, y: 0, k: 1}; apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
