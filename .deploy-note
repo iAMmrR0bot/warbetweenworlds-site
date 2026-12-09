@@ -125,4 +125,7 @@ warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds db9eba2, 2026-12-08
 warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds f5a99a9, 2026-12-08T21:40:03Z
 warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds 7e2cc75, 2026-12-08T21:54:13Z
 v2.0.110 wbw-20261208T222723Z-a5ccb2b7 — BTA hotfix mirror (FIX110_BTAHOLD + FIX110_ROSESREPAIR), recomposed on the live .109 truces tree
-v2.0.111 wbw-20261208T225713Z-85c4e176 — Christmas skins mirror (FIX101_XMAS, 18 skins at 300g Common per Tom’s ruling), recomposed on the live .110 BTA tree
+warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds 8b9c277, 2026-12-08T23:09:06Z
+warbetweenworlds.com mirror of iAMmrR0bot/war-between-worlds 1507e17, 2026-12-08T23:39:05Z
+v2.0.112 wbw-20261208T231650Z-0df13d9c — TRUCE BORDER SCOPE mirror (continent-pair truces; migration 0112 + runner v44 server-side), built on the live .111 tree
+v2.0.113 wbw-20261208T234256Z-b0a13cc1 — CONVERGENCE: FIX111_DOMFINISH composed onto the truce-border .112 build (single canonical build: BTA hotfix + tier fix + truce border scope + Domination finish fix)
