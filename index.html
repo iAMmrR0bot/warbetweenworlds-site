@@ -8915,7 +8915,7 @@ addEventListener("error",function(e){if(e&&e.message)err("error",e.message,e.fil
 addEventListener("unhandledrejection",function(e){var r=e&&e.reason;err("rejection",r&&r.message||r)});
 cap("app_opened",{standalone:!!g(function(){return matchMedia("(display-mode: standalone)").matches}),w:innerWidth,h:innerHeight,view:vis()});send();
 })();</script>
-<style data-fix="POTMOVE1">#page-players #wager-table{margin:0 0 10px;padding:8px 10px;font-size:13px}#page-players #wager-table .wg-bet input{width:84px}#page-players #wager-table .wg-bet button,#page-players #wager-table .wg-bet select,#page-players #wager-table .wg-bet input{min-height:40px;box-sizing:border-box}</style>
+<style data-fix="POTMOVE1">#page-players #wager-table{margin:0 0 10px;padding:8px 10px;font-size:13px}#page-players #wager-table .wg-bet{flex-wrap:wrap}#page-players #wager-table .wg-bet select{flex:1 1 100%;min-width:0;max-width:100%}#page-players #wager-table .wg-bet input{flex:1 1 0;min-width:0;width:auto}#page-players #wager-table .wg-bet button{flex:0 0 auto}#page-players #wager-table .wg-bet button,#page-players #wager-table .wg-bet select,#page-players #wager-table .wg-bet input{min-height:40px;box-sizing:border-box}</style>
 <style data-fix="MAPSPACE3">
 /* MAPSPACE3 v2 (#180): phone-portrait game screen only. Rearranges existing chrome; no new art. */
 html body.ms3 header.top{display:none!important}
