@@ -1014,7 +1014,7 @@ style="width:100%;background:#171106;color:var(--cream);border:2px solid var(--b
 <div id="turn-plaque" title="Whose turn it is"><span id="turn-plaque-name"></span></div>
 </div>
 </div>
-<div id="ptable" class="hidden"><div id="mode-score" class="hidden"></div><div id="pt-strip" role="button" tabindex="0" aria-expanded="false" title="The players table — tap to open or close it"></div><div id="pt-full"></div><div id="wager-table" class="hidden"></div></div>
+<div id="ptable" class="hidden"><div id="mode-score" class="hidden"></div><div id="pt-strip" role="button" tabindex="0" aria-expanded="false" title="The players table — tap to open or close it"></div><div id="pt-full"></div></div><!-- POTMOVE1: the pot and exchange live in the Table drawer (Tom 12-12) -->
 </div>
 
 
@@ -1086,6 +1086,7 @@ style="width:100%;background:#171106;color:var(--cream);border:2px solid var(--b
 <div class="panel">
 <div class="plist" id="plist"></div>
 </div>
+<div id="wager-table" class="hidden"></div>
 <div class="panel hidden" id="ll-panel"><h3 style="margin:0 0 6px" class="chiseled">Aid</h3><div id="ll-body"></div></div><!-- FIX100_LENDLEASE: PROPOSED heading -->
 <div class="panel hidden" id="santa100-panel"><!-- FIX100_SANTA: own deliveries only (PROPOSED strings) -->
 <h3 style="margin:0 0 6px" class="chiseled">Presents</h3>
@@ -8799,6 +8800,7 @@ addEventListener("error",function(e){if(e&&e.message)err("error",e.message,e.fil
 addEventListener("unhandledrejection",function(e){var r=e&&e.reason;err("rejection",r&&r.message||r)});
 cap("app_opened",{standalone:!!g(function(){return matchMedia("(display-mode: standalone)").matches}),w:innerWidth,h:innerHeight,view:vis()});send();
 })();</script>
+<style data-fix="POTMOVE1">#page-players #wager-table{margin:0 0 10px;padding:8px 10px;font-size:13px}#page-players #wager-table .wg-bet input{width:84px}#page-players #wager-table .wg-bet button,#page-players #wager-table .wg-bet select,#page-players #wager-table .wg-bet input{min-height:40px;box-sizing:border-box}</style>
 <style data-fix="MAPSPACE3">
 /* MAPSPACE3 v2 (#180): phone-portrait game screen only. Rearranges existing chrome; no new art. */
 html body.ms3 header.top{display:none!important}
