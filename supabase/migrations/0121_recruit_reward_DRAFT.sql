@@ -1,3 +1,8 @@
+-- RECOMPOSE NOTE (Dec 12, 17:5x ET): live chain now ends at 20261212174450 daily_streak_claim_189.
+-- Checked read-only on live: econ_post(text,uuid,text,jsonb,text) unchanged; no recruit_* objects or
+-- triggers exist; no name collisions. Give this a timestamp version after the live chain when applied.
+-- NOT APPLIED. Needs Tom's yes (database change) and his gold amount + weekly cap.
+
 -- 0121_recruit_reward_DRAFT.sql — RECRUITER REWARD (growth issue #194).
 --
 -- *** DRAFT — NOT APPLIED. NEEDS TOM'S YES BEFORE ANYONE APPLIES IT. ***
