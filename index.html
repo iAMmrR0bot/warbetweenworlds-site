@@ -8836,6 +8836,13 @@ html body.ms3 #drawer.ms3-tbl #ms3-log{margin-left:auto;margin-right:4px;min-wid
 html body.ms3.hx-gs #game-head #tab-row .hd-tab[data-drawer="arcade"]{display:block!important}
 
 @media (max-width:374px){html body.ms3 #drawer.ms3-tbl #drawer-title{font-size:.8em!important}html body.ms3 #drawer.ms3-tbl #ms3-log{width:36px;margin-right:2px}}
+/* hint line off the top: one tap-to-scroll line in the Drop row (place) or beside the round chip (other phases) */
+html body.ms3 #turn-bar:not(.tb-draft) #board-hint#board-hint{order:8!important;flex:1 1 0!important;min-width:0!important;text-align:left!important;align-self:center}
+html body.ms3 #turn-bar:not(.tb-draft) #tbar-cardsline{order:9!important;flex:0 0 auto!important;width:auto!important;margin:0!important}
+html body.ms3 #turn-bar.tb-draft::after{order:3!important}html body.ms3 #turn-bar.tb-draft .gb100-dropcol{order:4!important}
+html body.ms3 #turn-bar.tb-draft #board-hint#board-hint{order:5!important;flex:1 1 0!important;min-width:0!important;text-align:left!important;align-self:center;margin:0 4px}
+html body.ms3 #turn-bar.tb-draft #tbar-undos:not(:has(button:not(.hidden))){display:none!important}
+html body.ms3 #turn-bar.tb-draft:has(#tbar-undos button:not(.hidden)) #board-hint#board-hint{display:none!important}
 </style>
 <script data-fix="MAPSPACE3">(function(){var d=document,B=d.body,GS=d.getElementById("game-screen"),GH=d.getElementById("game-head"),TR=d.getElementById("tab-row"),HD=d.querySelector("header.top"),MU=d.getElementById("btn-mute"),DR=d.getElementById("drawer"),DC=d.getElementById("drawer-close");if(!GS||!GH||!TR||!HD||!MU||!DR||!DC||d.getElementById("ms3-more"))return;
 function tab(n){return TR.querySelector('.hd-tab[data-drawer="'+n+'"]')}var TL=tab("log"),TU=tab("rules"),TT=tab("players");
