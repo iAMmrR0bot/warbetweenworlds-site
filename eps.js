@@ -25,6 +25,7 @@
       var tag = document.createElement('div');
       tag.setAttribute('style', 'position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:10000;font:10px system-ui;background:#000a;color:#fff;padding:1px 6px;border-radius:4px;pointer-events:none');
       try {
+        window.showFrontDoorChoice = function () {}; window.enterApp = function () {};
         document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
         MODE = 'quick'; HUMANS = 1; TOTAL = 10;
         CLAIMS = [{ ci: 0, name: 'GinTommy' }];
@@ -41,7 +42,8 @@
         var botSeat = S.players[6] && S.players[6].id;
         S.players.forEach(function (p, i) { if (NAMES[i]) p.name = NAMES[i]; });
         window.isBotId = function (id) { return id === botSeat; };
-        PT_LV_GID = GAME_ID; S.players.forEach(function (p, i) { if (p.id !== botSeat) PT_LV[p.id] = LV[i] || 1; });
+        var lvOf = {}; S.players.forEach(function (p, i) { if (p.id !== botSeat) lvOf[p.id] = LV[i] || 1; });
+        window.ptLvTag = function (pid) { return lvOf[pid] ? ' <span class="pt-lv">Lv ' + lvOf[pid] + '</span>' : ''; };
         var on = {}; [0, 1, 5].forEach(function (i) { if (S.players[i]) on[S.players[i].id] = 1; });
         window.ogPidOn = function (id) { return !!on[id]; };
         try { renderPlayerTable(); } catch (e) {}
