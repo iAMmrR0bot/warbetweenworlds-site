@@ -5,7 +5,7 @@
 // TEST ONLY: loads the game page in a phone-sized frame with fake sign-in and fake profile data. No network writes. Before = picture files missing (cups, as live today); after = the self-hosted pictures in wg-trophies/. Removed before ship.
 var q=new URLSearchParams(location.search),V=q.get("v")||"after",W=+q.get("w")||390,H=+q.get("h")||(W===360?780:844),S=q.get("s")||"me";
 document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER (with pictures)")+" · "+W+"×"+H+" · "+(q.get("g")||S);
-var f=document.getElementById("f");f.width=W;f.height=H;f.src="index.html?tcshot=1";
+var f=document.getElementById("f");f.width=W;f.height=H;f.src="tc-art-page.html?tcshot=1";
 var ME="00000000-0000-4000-8000-0000000000b1",MRICK="00000000-0000-4000-8000-0000000000c2",BOB="00000000-0000-4000-8000-0000000000d3",CAMEL="00000000-0000-4000-8000-0000000000e4",LIPS="00000000-0000-4000-8000-0000000000f5",GLUTE="00000000-0000-4000-8000-0000000000a6",CALLS={};
 function T(id,ext,d,n){return{tournament_name:n,won_at:d+"T12:00:00+00:00",image_path:"wg-trophies/"+id+"."+ext}}
 var TR={};
