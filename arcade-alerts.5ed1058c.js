@@ -10,11 +10,17 @@
   if (!R || !R.pvp || global.WBW_ARCADE_ALERTS) return;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var off = false, busy = null, last = [], timer = null, pending = null, raf = 0;
-  var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' + '#arcade-mount .wbwa-cab[data-ab] > .ah-badge{position:absolute!important;top:-7px!important;right:-7px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:2;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#a33c2a!important;color:#fff3d6!important;font:bold 12px/1 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;box-shadow:0 1px 0 #000,0 0 0 1.5px rgba(10,13,29,.9);pointer-events:none}' +
+  var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' + '#arcade-mount .wbwa-cab[data-ab] > .ah-badge,header.top > #btn-arcade-head > .ah-badge{position:absolute!important;top:-7px!important;right:-7px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:2;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#a33c2a!important;color:#fff3d6!important;font:bold 12px/1 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;box-shadow:0 1px 0 #000,0 0 0 1.5px rgba(10,13,29,.9);pointer-events:none}' +
     '.ah-ov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:linear-gradient(180deg,#141a33,#0a0d1d);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}' +
     '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}' +
     '#btn-arcade-head{position:relative;overflow:visible}' +
     'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > #btn-arcade-head{display:inline-flex;align-items:center;justify-content:center}' +
+    // Home's top bar now holds four square buttons, so all four take the in-war bar's 40px size and the title shrinks on narrow phones
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top{gap:6px}' +
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > :is(#btn-profile-head,#btn-msg-head,#btn-arcade-head,#btn-mute,#hb-menu){box-sizing:border-box;width:40px!important;min-width:40px!important;max-width:40px;height:40px!important;min-height:40px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px}' +
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > :is(#btn-profile-head,#btn-arcade-head,#btn-mute,#hb-menu) .ic-svg{width:20px;height:20px}' +
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > #btn-profile-head > :not(svg){display:none!important}' +
+    '@media (max-width:400px){body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top #app-title{font-size:min(19px,4.55vw)!important;white-space:nowrap}}' +
     '.ah-arc > #page-arcade{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}' +
     '.ah-arc > .ah-arc-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:2px solid var(--bronze-dk);flex:0 0 auto}' +
     '.ah-arc > .ah-arc-head > span{font-size:16px}';
