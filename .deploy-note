@@ -182,3 +182,4 @@ v2.0.174 wbw-20261212T205740Z-376fa394 bug-fix train + profile lock + records-op
 v2.0.180 wbw-20261213T021649Z-318c808c — Invention tech-row revert (Tom ruling Dec 12 19:50 EST): jump-link charts restored at root; index = ROWV3 build re-stamped.
 v2.0.181 wbw-20261213T215939Z-edc32697 — Table name pills all as wide as the longest name (EVENPILL1, Tom: "Ship it", Dec 13 21:55Z).
 v2.0.182 wbw-20261213T220521Z-dfaa021d — Home top bar fits on phones under 430 wide: five 36px buttons, title shrinks only as needed (TOPBARFIT1, Tom: "Ship it", Dec 13 22:04Z).
+v2.0.183 wbw-20261213T231626Z-540f3486 — Co-op Horde room screen shows Colossal Crusade behind it; Back and Play again handled (COOP2_CCLOBBY, Tom: "Ship it", Dec 13 23:14Z).
