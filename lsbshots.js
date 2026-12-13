@@ -20,6 +20,7 @@
     function lab(e){return (e.tagName||'')+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).join('.'):'');}
     [[30,innerHeight-60],[30,innerHeight-110],[30,innerHeight-160],[30,innerHeight-210],[30,innerHeight-260],[30,innerHeight-310],[innerWidth-60,90]].forEach(function(pt){var st=document.elementsFromPoint(pt[0],pt[1]).slice(0,4).map(function(e){var p=e.closest&&e.closest('[id]');return lab(e)+(p&&p!==e?'<'+p.id:'');});out.splice(1,0,'@'+pt.join(',')+' '+st.join(' | '));});
     var gh=document.getElementById('game-head'); if(gh){ [].forEach.call(gh.querySelectorAll('button'),function(b){out.splice(1,0,'GH '+lab(b)+' '+rect(b)+' txt='+(b.textContent||'').trim().slice(0,20)+' disp='+getComputedStyle(b).display+' html='+b.innerHTML.slice(0,60));}); }
+    var tb=document.getElementById('turn-bar'); if(tb){var cs=getComputedStyle(tb);out.splice(1,0,'TB h='+cs.height+' top='+cs.top+' bot='+cs.bottom+' maxh='+cs.maxHeight+' disp='+cs.display);[].forEach.call(tb.querySelectorAll('*'),function(e){if(e.closest('svg'))return;var r=e.getBoundingClientRect();if(r.height>2)out.splice(1,0,'TBC '+lab(e)+' '+rect(e));});}
     var d = document.createElement('pre'); d.id = 'lsb-dbg'; d.textContent = out.join('\n');
     d.setAttribute('style', 'position:fixed;inset:0;z-index:10001;margin:0;font:10px/1.25 monospace;background:#000d;color:#0f0;overflow:auto;white-space:pre-wrap');
     document.body.appendChild(d);
