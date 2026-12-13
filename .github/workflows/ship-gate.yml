@@ -1,0 +1,20 @@
+# Ship gate for warbetweenworlds.com (FIX_SEATCOLOR1, Tom Dec 13: "This cannot happen again").
+# Runs on every push and pull request: inline-script syntax, CSP pins, and the seat-colour guard
+# (a player who joined after the war was dealt must never load grey #888888).
+# A red run on a branch means: do not move main to it. A red run on main means live is broken: roll back.
+name: Ship gate
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash .github/scripts/site-ship-gate.sh index.html
