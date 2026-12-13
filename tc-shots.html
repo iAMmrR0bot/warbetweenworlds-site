@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Trophy cabinet shots (test only)</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui;padding:12px}#f{border:0;display:block;background:#000}#cap{margin:0 0 8px}</style></head>
+<body><p id="cap"></p><iframe id="f"></iframe>
+<script>
+// TEST ONLY: loads the game page in a phone-sized frame with fake sign-in and fake profile data. No network writes. Trophy art is shown straight from wargear.net in this test page only. Removed before ship.
+var q=new URLSearchParams(location.search),V=q.get("v")||"after",W=+q.get("w")||390,H=+q.get("h")||(W===360?780:844),S=q.get("s")||"me";
+document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER (trophy cabinet)")+" · "+W+"×"+H+" · "+S;
+var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"tc-before.html":"tc-after.html")+"?tcshot=1";
+var ME="00000000-0000-4000-8000-0000000000b1",MRICK="00000000-0000-4000-8000-0000000000c2",CALLS={};
+function T(id,ext,d,n){return{tournament_name:n,won_at:d+"T12:00:00+00:00",image_path:"wg-trophies/"+id+"."+ext}}
+var TR={};
+TR[ME]=[T(4265,"jpg","2026-03-01","Annual Camel Cup Birthday Bonanza!"),T(4080,"jpeg","2025-02-10","2nd Inaugural Queens Cup!"),T(3920,"png","2024-04-23","1st Annual Clan Fish Spring Fling"),T(3892,"jpeg","2024-03-02","3rd Rock from Astrowar"),T(3811,"jpeg","2023-09-21","Gloop's 31st BeetFest Ft. Beetlejuice"),T(3750,"png","2023-06-30","Warfish Invitational - I")];
+TR[MRICK]=[T(4259,"jpg","2026-02-14","February Birthday Tournament Cumtacular: 2026"),T(4241,"png","2025-12-26","Put Christ Back In Christmas Show Down"),T(4217,"jpg","2025-09-21","Gloop's Gloppiest Birthday Spectacular!"),T(4110,"jpeg","2025-03-29","Spanked Red: Double Trouble"),T(4083,"jpeg","2025-02-25","Hutt Ick's First Annual Birthday Tournament"),T(3818,"jpg","2023-10-02","1st Triannual Micro Fishion")];
+function prof(id){var m=id===MRICK;return{id:id,username:m?"mr.ick":"BIOSIS",display_name:m?"Mr. Ick":"BIOSIS",default_general:m?"Mr. Ick":"General Biosis",online:{games:m?14:19,wins:m?8:11,losses:m?6:8,eliminations:m?9:15},offline:{games:7,wins:5,losses:2},total:{games:26,wins:16,losses:10},trophies:TR[id]||[],rating:null,nemesis_vs_me:null}}
+function rpcData(n,a){CALLS[n]=(CALLS[n]||0)+1;
+  if(n==="get_public_profile")return prof(a&&a.p_id);
+  if(n==="search_profiles")return[{id:MRICK,username:"mr.ick",display_name:"Mr. Ick",online:{games:14,wins:8,losses:6}}];
+  if(n==="my_bot_record")return{wins:5,losses:2,games:7};
+  return null}
+f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
+  var st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st);
+  w.WBW_TC1_SRC=function(p){return"https://www.wargear.net/images/trophies/"+String(p).split("/").pop()};
+  var sess={access_token:"x",user:{id:ME}};var sb=w.WBW_SB;sb.session=function(){return sess};sb.getUser=function(){return{id:ME}};
+  sb.rpc=function(n,a){return Promise.resolve(rpcData(n,a))};
+  var of=w.fetch;w.fetch=function(u,o){var m=/\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(String(u));if(m){var a=null;try{a=JSON.parse(o&&o.body||"null")}catch(e){}
+     return Promise.resolve(new w.Response(JSON.stringify(rpcData(m[1],a)),{status:200,headers:{"Content-Type":"application/json"}}))}if(/\/rest\/v1\//.test(String(u)))return Promise.resolve(new w.Response("[]",{status:200,headers:{"Content-Type":"application/json"}}));return of.apply(this,arguments)};
+  w.WebSocket=function(){return{send:function(){},close:function(){}}};
+  try{w.WBW_TC1&&w.WBW_TC1.wrap()}catch(e){}
+  // the page's own rpc wrapper (TC1) was set on the real sb.rpc at load; re-wrap after our mock by re-running renderProfile below
+  setTimeout(function(){
+   if(S==="me"||S==="lb"){try{w.showScreen("screen-profile")}catch(e){}try{w.renderProfile&&w.renderProfile()}catch(e){}
+     setTimeout(function(){try{w.renderProfile&&w.renderProfile()}catch(e){}var p=d.getElementById("trophy-shelf");if(p&&p.parentNode)p.parentNode.scrollIntoView({block:"start"});
+       if(S==="lb"){var c=d.querySelector(".tc1-card");if(c)c.click()}done()},1500)}
+   else{try{w.WBW_ONLINE.showOnline()}catch(e){}
+     setTimeout(function(){var i=d.getElementById("on-search"),b=d.getElementById("on-search-btn");if(i)i.value="mr.ick";if(b)b.click();
+       setTimeout(function(){var pb=d.querySelector("[data-profile]");if(pb)pb.click();
+         setTimeout(function(){var p=d.getElementById("online-profile-panel");if(p)p.scrollIntoView({block:"start"});done()},1500)},900)},1200)}
+  },2200);
+  function done(){setTimeout(function(){document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready · "+Object.keys(CALLS).join(",")},900)}
+});
+</script></body></html>
