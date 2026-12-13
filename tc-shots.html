@@ -24,7 +24,7 @@ function rpcData(n,a){CALLS[n]=(CALLS[n]||0)+1;
   return null}
 f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
   var st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st);
-  w.WBW_TC1_SRC=function(p){return"https://www.wargear.net/images/trophies/"+String(p).split("/").pop()};
+  w.WBW_TC1_SRC=function(p){return"https://www.wargear.net/images/trophies/"+(q.get("art")==="missing"?"missing-":"")+String(p).split("/").pop()};
   var sess={access_token:"x",user:{id:ME}};var sb=w.WBW_SB;sb.session=function(){return sess};sb.getUser=function(){return{id:ME}};
   sb.rpc=function(n,a){return Promise.resolve(rpcData(n,a))};
   var of=w.fetch;w.fetch=function(u,o){var m=/\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(String(u));if(m){var a=null;try{a=JSON.parse(o&&o.body||"null")}catch(e){}
