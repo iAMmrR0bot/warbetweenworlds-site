@@ -40,11 +40,14 @@
         startGame(rbSettingsForCard(card), 'civilwar');
         if (!(await untilMyTurn())) throw new Error('no human turn');
         await wait(800);
+        var ag = document.getElementById('auth-gate'); if (ag) ag.classList.add('hidden');
+        var gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('hidden');
+        try { resetZoom(); } catch (e) {}
         document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
         var me = curId(S), t = terrMap(S);
         var mine = Object.keys(t).filter(function (id) { return t[id].owner === me; });
         if (SCREEN === 'place' && mine.length) { onTerrClick(mine[Math.floor(mine.length / 2)]); await wait(500); }
-        if (SCREEN === 'table') { try { document.getElementById('tab-players') && document.getElementById('tab-players').click(); } catch (e) {} await wait(500); }
+        if (SCREEN === 'table') { var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb) tb.click(); await wait(500); }
         document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
         tag.textContent = (AFTER ? 'AFTER' : 'BEFORE') + ' · test page';
         document.documentElement.setAttribute('data-lsbshots', 'ready');
