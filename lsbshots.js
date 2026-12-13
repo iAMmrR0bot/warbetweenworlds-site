@@ -1,0 +1,56 @@
+/*! LSBSHOTS TEST-ONLY harness for phone-landscape screenshots. Lives only on branch claude/landscape-bare-shots, never ships. */
+(function () {
+  'use strict';
+  var same = function (u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
+  var _f = window.fetch; window.fetch = function (u) { var url = typeof u === 'string' ? u : (u && u.url); return same(url) ? _f.apply(this, arguments) : Promise.reject(new TypeError('lsbshots: offline')); };
+  var _o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (!same(u)) throw new Error('lsbshots: offline'); return _o.apply(this, arguments); };
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
+  window.WebSocket = function () { throw new Error('lsbshots: offline'); };
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
+  var Q = new URLSearchParams(location.search);
+  var AFTER = /lsbshots-after/.test(location.pathname);
+  var SCREEN = Q.get('s') || 'place';
+  var DBG = Q.get('dbg') === '1';
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function rect(el) { if (!el) return '-'; var r = el.getBoundingClientRect(); if (!r.width && !r.height) return 'none'; return Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }
+  function dbg() {
+    var out = ['vp ' + innerWidth + 'x' + innerHeight + ' gs.class=' + (document.getElementById('game-screen') || {}).className + ' body=' + document.body.className];
+    ['game-head', 'btn-home', 'game-title', 'tab-row', 'turn-bar', 'tbar-row1', 'tbar-phases', 'tbar-cards', 'board-hint', 'tbar-row2', 'tbar-draft', 'tbar-cardsline', 'board-region', 'game-flow', 'board-panel', 'board', 'turn-plaque', 'ptable', 'pt-strip', 'drawer', 'move-panel', 'econ-strip'].forEach(function (id) { var e = document.getElementById(id); out.push(id + ' ' + rect(e) + (e ? ' [' + e.className + ']' : '')); });
+    document.querySelectorAll('.board-tools,#cx100-dock,[id*=dock],header.top').forEach(function (e) { out.push((e.id || e.tagName + '.' + e.className) + ' ' + rect(e)); });
+    var d = document.createElement('pre'); d.id = 'lsb-dbg'; d.textContent = out.join('\n');
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:10001;margin:0;font:10px/1.25 monospace;background:#000d;color:#0f0;overflow:auto;white-space:pre-wrap');
+    document.body.appendChild(d);
+  }
+  async function untilMyTurn() {
+    for (var i = 0; i < 400; i++) { try { if (S && S.players && !isBotId(curId(S)) && !BOT_RUNNING) return true; } catch (e) {} await wait(150); }
+    return false;
+  }
+  window.addEventListener('load', function () {
+    setTimeout(async function () {
+      var tag = document.createElement('div');
+      tag.setAttribute('style', 'position:fixed;left:50%;top:2px;transform:translateX(-50%);z-index:10000;font:10px system-ui;background:#000a;color:#fff;padding:1px 6px;border-radius:4px;pointer-events:none');
+      try {
+        document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
+        MODE = 'quick'; HUMANS = 1; TOTAL = 4;
+        var ci = (PROFILE && PROFILE.generalIdx) || 0;
+        CLAIMS = [{ ci: ci, name: 'GinTommy' }];
+        finalizeRoster(true); GAME_NAME = ''; GAME_ID++;
+        var card = MAP_CARDS.find(function (c) { return c.id === 'civilwar'; });
+        await ensureMapForCard(card);
+        startGame(rbSettingsForCard(card), 'civilwar');
+        if (!(await untilMyTurn())) throw new Error('no human turn');
+        await wait(800);
+        document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
+        var me = curId(S), t = terrMap(S);
+        var mine = Object.keys(t).filter(function (id) { return t[id].owner === me; });
+        if (SCREEN === 'place' && mine.length) { onTerrClick(mine[Math.floor(mine.length / 2)]); await wait(500); }
+        if (SCREEN === 'table') { try { document.getElementById('tab-players') && document.getElementById('tab-players').click(); } catch (e) {} await wait(500); }
+        document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
+        tag.textContent = (AFTER ? 'AFTER' : 'BEFORE') + ' · test page';
+        document.documentElement.setAttribute('data-lsbshots', 'ready');
+      } catch (e) { tag.textContent = 'lsbshots error: ' + e.message; document.documentElement.setAttribute('data-lsbshots', 'error'); }
+      document.body.appendChild(tag);
+      if (DBG) dbg();
+    }, 2500);
+  });
+})();
