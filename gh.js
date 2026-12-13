@@ -68,11 +68,12 @@
     if (Q.get('watch') !== '1') { try { S.players.forEach(function (p) { if (PLAYER_META[p.id]) PLAYER_META[p.id].isBot = true; }); } catch (e) { note('soak', 'meta ' + e.message); } }
     await wait(300);
     try { maybeBot(); } catch (e) { note('soak', 'maybeBot ' + e.message); }
+    var LT = { n: 0, max: 0, total: 0, over1s: 0 }; try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { LT.n++; LT.total += e.duration; if (e.duration > LT.max) LT.max = Math.round(e.duration); if (e.duration > 1000) LT.over1s++; }); }).observe({ type: 'longtask', buffered: false }); } catch (e) {}
     var t0 = Date.now(), last = '', lastAt = Date.now(), stalls = [], badU = [], lay = [], turns = 0, maxStall = 0;
     while (Date.now() - t0 < secs * 1000) {
       await wait(500);
       var sig = '';
-      try { if (!S) break; if (S.winner) break; var tm = terrMap(S); sig = curId(S) + '|' + (S.phase || '') + '|' + JSON.stringify(Object.keys(tm).map(function (k) { return tm[k].units + tm[k].owner; })).length + '|' + (S.round || S.turn || ''); var b = units(tm); if (b.length && badU.length < 5) badU.push(b.slice(0, 4).join(',')); } catch (e) { note('soak', 'sample ' + e.message); }
+      try { if (!S) break; if (S.winner) break; var tm = terrMap(S); sig = curId(S) + '|' + (S.phase || '') + '|' + (function(){var h=0;Object.keys(tm).forEach(function(k,i){h=(h*31+(+tm[k].units||0)*7+String(tm[k].owner).length+i)%1000000007;});return h;})() + '|' + (S.round || S.turn || ''); var b = units(tm); if (b.length && badU.length < 5) badU.push(b.slice(0, 4).join(',')); } catch (e) { note('soak', 'sample ' + e.message); }
       if (sig !== last) { if (last && sig.split('|')[0] !== last.split('|')[0]) turns++; last = sig; lastAt = Date.now(); }
       var stall = Date.now() - lastAt; if (stall > maxStall) maxStall = stall;
       if (stall > 15000) { stalls.push({ at: Math.round((Date.now() - t0) / 1000), cur: curId(S), phase: S.phase, botRunning: typeof BOT_RUNNING !== 'undefined' ? BOT_RUNNING : '?', overlays: [].map.call(document.querySelectorAll('.overlay:not(.hidden)'), function (o) { return o.id; }).join(',') }); lastAt = Date.now(); try { maybeBot(); } catch (e) {} if (stalls.length > 3) break; }
@@ -82,7 +83,7 @@
     await wait(1500);
     var endLay = []; try { if (win) endLay = GH.layout(document.body); } catch (e) {}
     var ov = [].map.call(document.querySelectorAll('.overlay:not(.hidden)'), function (o) { return o.id; });
-    report({ map: map, n: n, secs: Math.round((Date.now() - t0) / 1000), turns: turns, winner: win || null, round: S && (S.round || S.turn), maxStallMs: maxStall, stalls: stalls, badUnits: badU, layout: lay, endLayout: endLay, overlays: ov });
+    report({ map: map, n: n, secs: Math.round((Date.now() - t0) / 1000), turns: turns, winner: win || null, round: S && (S.round || S.turn), maxStallMs: maxStall, longTasks: { n: LT.n, maxMs: LT.max, totalMs: Math.round(LT.total), over1s: LT.over1s }, stalls: stalls, badUnits: badU, layout: lay, endLayout: endLay, overlays: ov });
   }
   async function screen() {
     // open a named screen without starting a war: home, create, profile, arcade ...
