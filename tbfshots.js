@@ -16,7 +16,7 @@
   function measure() {
     var h = document.querySelector('header.top'); if (!h) return 'no header';
     var parts = ['vw' + innerWidth + ' hdr ' + r(h) + ' sw' + h.scrollWidth + ' cls=' + h.className];
-    [].forEach.call(h.children, function (c) { var cs = getComputedStyle(c); if (cs.display === 'none') return; var b = c.getBoundingClientRect(); if (!b.width) return; parts.push((c.id || c.className) + ' ' + r(c) + (c.id === 'app-title' ? ' fs' + cs.fontSize : '') + (c.id === 'hb-menu' ? ' [w=' + cs.width + ' bs=' + cs.boxSizing + ' bw=' + cs.borderLeftWidth + ' pl=' + cs.paddingLeft + ' tf=' + cs.transform + ' zm=' + cs.zoom + ' st=' + (c.getAttribute('style')||'') + ' ow=' + c.offsetWidth + ']' : '')); });
+    [].forEach.call(h.children, function (c) { var cs = getComputedStyle(c); if (cs.display === 'none') return; var b = c.getBoundingClientRect(); if (!b.width) return; parts.push((c.id || c.className) + ' ' + r(c) + (c.id === 'app-title' ? ' fs' + cs.fontSize : '') + (c.id === 'hb-menu' ? ' [w=' + cs.width + ' bs=' + cs.boxSizing + ' bw=' + cs.borderLeftWidth + ' pl=' + cs.paddingLeft + ' tf=' + cs.transform + ' zm=' + cs.zoom + ' st=' + (c.getAttribute('style')||'') + ' ow=' + c.offsetWidth + ' mnw=' + cs.minWidth + ' mxw=' + cs.maxWidth + ' fx=' + cs.flex + ' mt=' + c.matches('html body:not(.hx-front):not(.hx-gs) header.top > :is(#hb-menu)') + ' mq=' + matchMedia('(max-width:429px)').matches + ' bc=' + document.body.className + ']' : '')); });
     var over = [].some.call(h.children, function (c) { var b = c.getBoundingClientRect(); return b.width && b.right > innerWidth + 0.5; });
     parts.push(over ? 'CLIPPED' : 'FITS');
     return parts.join(' | ');
