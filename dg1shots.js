@@ -21,6 +21,7 @@
         for (var i = 0; i < 100 && (!RC96.model || document.getElementById('rc96-main').classList.contains('hidden')); i++) await wait(100);
         if (!RC96.model) throw new Error('recap did not load');
         await wait(300);
+        document.querySelectorAll('.overlay,[role=dialog]').forEach(function (o) { if (o.id !== 'rc96-overlay' && !o.closest('#rc96-overlay')) o.style.display = 'none'; });
         if (SCREEN === 'award') {
           var h = [].slice.call(document.querySelectorAll('#rc96-overlay .rc96-h')).find(function (x) { return x.textContent === 'BEST ATTACK'; });
           h.scrollIntoView({ block: 'start' });
