@@ -1,4 +1,4 @@
-/* WAR BETWEEN WORLDS — workspace update for turn, finish and Fellow Soldier alerts.
+/* WAR BETWEEN WORLDS — workspace update for turn, finish, Fellow Soldier and online Arcade alerts.
    No fetch handler or cache. Invite clicks open the authenticated inbox. */
 'use strict';
 var GID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +19,17 @@ self.addEventListener('push', function (e) {
       renotify: true,
       icon: 'icons/wbw-192.png',
       data: { kind: 'fellow_invite', game_id: inviteGame }
+    }));
+    return;
+  }
+  if (d.kind === 'arcade') {   // ARCADEONLINE2: chess / checkers against a Fellow Soldier
+    var aid = typeof d.arcade_id === 'string' && GID.test(d.arcade_id) ? d.arcade_id.toLowerCase() : null;
+    e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
+      body: str(d.body, 120, 'General, a Fellow Soldier waits for your move in the Arcade.'),
+      tag: aid ? 'wbw-arcade-' + aid : 'wbw-arcade',              // one alert per game: a newer one replaces it
+      renotify: true,
+      icon: 'icons/wbw-192.png',
+      data: { kind: 'arcade', arcade_id: aid }
     }));
     return;
   }
@@ -60,10 +71,12 @@ self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var data = e.notification.data || {};
   var invite = data.kind === 'fellow_invite';
-  var gid = data.game_id;
+  var arcade = data.kind === 'arcade';
+  var gid = arcade ? data.arcade_id : data.game_id;
   gid = typeof gid === 'string' && GID.test(gid) ? gid : null;
   var scope = self.registration.scope;
-  var route = invite ? '?fellow=invites' + (gid ? '&game=' + gid : '') : (gid ? '#o=' + gid : '');
+  var route = invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
+    : arcade ? (gid ? '#arcade=' + gid : '') : (gid ? '#o=' + gid : '');
   var base = new URL(scope);
   var entryPath = new URL('index.html', base).pathname;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
@@ -77,7 +90,7 @@ self.addEventListener('notificationclick', function (e) {
         if (invite) return acceptInviteClick(c, gid).then(function (accepted) {
           return accepted ? c.focus() : self.clients.openWindow(scope + route);
         });
-        if (gid) c.postMessage({ type: 'wbw-open-war', game_id: gid });
+        if (gid) c.postMessage(arcade ? { type: 'wbw-open-arcade', arcade_id: gid } : { type: 'wbw-open-war', game_id: gid });
         return c.focus();
       }
     }
