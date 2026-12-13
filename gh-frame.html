@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><title>gh frame</title>
+<style>body{margin:0;background:#222;color:#eee;font:11px monospace}.f{display:inline-block;vertical-align:top;margin:4px;position:relative}.f iframe{border:1px solid #666;background:#000;transform-origin:0 0}.f b{display:block}#sum{white-space:pre-wrap;padding:4px}</style>
+<div id=frames></div><pre id=sum>running…</pre>
+<script>
+// ?pages=gh-live.html?s=soak%26map=civilwar|...&sizes=390x844,360x780&scale=0.5
+var Q=new URLSearchParams(location.search),sizes=(Q.get('sizes')||'390x844,360x780').split(','),pages=(Q.get('pages')||'gh-live.html?s=none').split('|'),sc=+(Q.get('scale')||1),R={},n=0;
+pages.forEach(function(p,pi){sizes.forEach(function(sz){var wh=sz.split('x'),k=pi+'@'+sz;n++;var d=document.createElement('div');d.className='f';d.style.width=(wh[0]*sc+2)+'px';d.style.height=(wh[1]*sc+16)+'px';d.innerHTML='<b>'+k+' '+p.slice(0,60)+'</b>';var f=document.createElement('iframe');f.width=wh[0];f.height=wh[1];f.style.transform='scale('+sc+')';f.src=p+(p.indexOf('?')<0?'?':'&')+'key='+encodeURIComponent(k)+(Q.get('show')?'&show=1':'');d.appendChild(f);document.getElementById('frames').appendChild(d)})});
+addEventListener('message',function(e){if(!e.data||!e.data.gh)return;R[e.data.key]=e.data.res;var done=Object.keys(R).length;document.getElementById('sum').textContent=done+'/'+n+' done\n'+JSON.stringify(R);if(done>=n)document.documentElement.setAttribute('data-gh','done')});
+</script>
