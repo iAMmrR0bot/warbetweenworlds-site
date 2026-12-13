@@ -50,6 +50,7 @@
         var mine = Object.keys(t).filter(function (id) { return t[id].owner === me; });
         if (SCREEN === 'place' && mine.length) { onTerrClick(mine[Math.floor(mine.length / 2)]); await wait(500); }
         if (SCREEN === 'table') { var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb) tb.click(); await wait(500); }
+        document.documentElement.classList.remove('fd1-on'); var fi = document.getElementById('fd1-intro'); if (fi) fi.style.display = 'none';
         document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
         tag.textContent = 'TEST PAGE · ' + SCREEN + (FOG ? ' · fog ' + FOG : '') + (TURNS ? ' · turn ' + (TURNS + 1) : '');
         document.documentElement.setAttribute('data-lcshots', 'ready');
