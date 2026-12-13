@@ -47,7 +47,9 @@
         var on = {}; [0, 1, 5].forEach(function (i) { if (S.players[i]) on[S.players[i].id] = 1; });
         window.ogPidOn = function (id) { return !!on[id]; };
         try { renderPlayerTable(); } catch (e) {}
-        var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb && !(typeof DRAWER_OPEN !== 'undefined' && DRAWER_OPEN === 'players')) tb.click();
+        try { if (typeof closeDrawer === 'function') closeDrawer(); } catch (e) {}
+        try { ptSetOpen(true, true); } catch (e) {}
+        var pf = document.getElementById('pt-full'); if (pf) pf.scrollIntoView({ block: 'end' });
         await wait(700);
         try { renderPlayerTable(); } catch (e) {}
         await wait(500);
