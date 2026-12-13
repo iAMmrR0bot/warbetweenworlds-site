@@ -19,7 +19,10 @@
     log('lobby '+!!$('#horde-root .hz-coopl:not(.hz-hidden)'));
     if(st==='lobby'){document.title='READY';return}
     if(st==='back'){$('#horde-root .hz-cbk').click();await sleep(2500);log('after back: start '+!!$('#horde-root .hz-start:not(.hz-hidden)')+' map '+(WBW_HORDE.sim()&&WBW_HORDE.sim().G.n)+' terr');document.title='READY';return}
+    if(st==='guest'){var c=await (async function(){for(var i=0;i<200;i++){var v=localStorage.getItem('cc_code');if(v)return v;await sleep(200)}})();$('#horde-root .hz-ccode').value=c;$('#horde-root .hz-cjn').click();for(var j=0;j<300&&!P._C.inGame;j++)await sleep(200);await sleep(5000);log('guest inGame '+P._C.inGame+' terr '+(WBW_HORDE.sim()&&WBW_HORDE.sim().G.n)+' wave '+WBW_HORDE.sim().state().wave);document.title='READY';return}
+    localStorage.removeItem('cc_code');
     $('#horde-root .hz-cmk').click(); await sleep(6000);
+    if(st==='hostgo'){localStorage.setItem('cc_code',(($('#horde-root .hz-ccodeb')||{}).textContent||'').trim());var go;for(var k=0;k<300&&!(go=$('#horde-root .hz-cgo'));k++)await sleep(200);await sleep(1000);go.click();for(var j2=0;j2<300&&!P._C.inGame;j2++)await sleep(200);await sleep(5000);log('host inGame '+P._C.inGame+' terr '+(WBW_HORDE.sim()&&WBW_HORDE.sim().G.n)+' hash '+WBW_HORDE.sim().hash());document.title='READY';return}
     log('status '+(($('#horde-root .hz-cst')||{}).textContent)+' code '+(($('#horde-root .hz-ccodeb')||{}).textContent)+' state '+(P._C.state)+' role '+P._C.role);
     document.title='READY';
   })().catch(function(e){log('HARN '+e.message);document.title='ERR'})});
