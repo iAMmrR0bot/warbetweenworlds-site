@@ -6,6 +6,7 @@
 var q=new URLSearchParams(location.search),V=q.get("v")==="before"?"before":"after",W=+q.get("w")||390,H=+q.get("h")||844,S=(q.get("s")||"spoils").replace(/[^a-z]/g,"");
 var cap=document.getElementById("cap"),f=document.getElementById("f");f.width=W;f.height=H;
 f.src="/iAMmrR0bot/warbetweenworlds-site/1d29d3503bf60ad8878c1b787d0254a689b8faa4/oathshots-"+V+".html?s="+S;
+f.addEventListener("load",function(){try{var d=f.contentDocument,st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st)}catch(e){}});
 var t0=Date.now();(function poll(){var st="";try{st=f.contentDocument.documentElement.getAttribute("data-oathshots")||""}catch(e){st="noaccess"}
  cap.textContent=V+" "+W+"x"+H+" "+S+" · "+(st||"loading");
  if(st==="ready"||st==="error"||st==="noaccess"||Date.now()-t0>30000){if(st==="ready")cap.textContent+=" ok";return}setTimeout(poll,250)})();
