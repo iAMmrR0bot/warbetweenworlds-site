@@ -39,7 +39,7 @@
         WBW_DM100.open(null,true); await sleep(1200);
         if(GLOW&&window.WBW_OG){SOL.forEach(function(id){WBW_OG.want(id)});WBW_OG._set(ONLINE)}
         WBW_FH150.paint(); await sleep(300);
-        var f=document.querySelector('[data-fh-fold]');if(f&&f.getAttribute('aria-expanded')!=='true')f.click();
+        var f=document.querySelector('[data-fh-fold]');if(f&&f.getAttribute('aria-expanded')!=='true'){f.click();try{f.blur()}catch(e){}}
         await sleep(900);
         if(GLOW&&window.WBW_OG)WBW_OG._set(ONLINE);
         WBW_FH150.paint(); await sleep(400);
@@ -53,9 +53,9 @@
         var preset=PRESETS[card.preset]?card.preset:'classic'; try{markPreset(preset)}catch(e){}; fillSettingsForm(PRESETS[preset].s);
         startGame(); await sleep(3500);
         document.querySelectorAll('.overlay,#auth-gate,#turn-card').forEach(function(e){e.classList.add('hidden')});
-        var hum=['JohnnyB','SpiceKid'];
-        S.players.forEach(function(p,i){if(i>=1&&i<=2){PLAYER_META[p.id].isBot=false;p.name=hum[i-1]}});
-        var ids=S.players.map(function(p){return p.id}),glowSet={};glowSet[ids[0]]=1;glowSet[ids[1]]=1;
+        var hum=['JohnnyB','SpiceKid','IronMarsh'];
+        S.players.forEach(function(p,i){if(i>=1&&i<=3){PLAYER_META[p.id].isBot=false;p.name=hum[i-1]}});
+        var ids=S.players.map(function(p){return p.id}),glowSet={};glowSet[ids[1]]=1;glowSet[ids[2]]=1;
         if(GLOW)window.ogPidOn=function(pid){return!!glowSet[pid]};
         PT_STRIP_LAST=null; ptSetOpen(true,true); renderPlayerTable(); await sleep(600);
         document.title='READY table '+document.querySelectorAll('.pt-lt.og').length;
