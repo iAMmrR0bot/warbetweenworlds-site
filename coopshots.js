@@ -9,7 +9,7 @@
   function setName(){try{PROFILE={displayName:N}}catch(e){try{window.PROFILE={displayName:N}}catch(_){}}}
   window.addEventListener('load',function(){(async function(){
     try{
-      await sleep(2500); hide(); setName();
+      await sleep(2500); hide(); setName(); setInterval(hide,300);
       var H=await until(function(){return window.WBW_HORDE});
       H.open(); await sleep(1200); hide();
       if(S==='start'){document.title='READY start';return}
