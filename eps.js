@@ -21,11 +21,11 @@
     return false;
   }
   window.addEventListener('load', function () {
+    window.showFrontDoorChoice = function () {}; window.enterApp = function () {};
     setTimeout(async function () {
       var tag = document.createElement('div');
       tag.setAttribute('style', 'position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:10000;font:10px system-ui;background:#000a;color:#fff;padding:1px 6px;border-radius:4px;pointer-events:none');
       try {
-        window.showFrontDoorChoice = function () {}; window.enterApp = function () {};
         document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
         MODE = 'quick'; HUMANS = 1; TOTAL = 10;
         CLAIMS = [{ ci: 0, name: 'GinTommy' }];
