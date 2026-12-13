@@ -6,7 +6,7 @@
   var _o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (!same(u)) throw new Error('gh: offline'); return _o.apply(this, arguments); };
   if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
   window.WebSocket = function () { throw new Error('gh: offline'); };
-  try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
+  try { var fsw = { register: function () { return Promise.reject(new Error('gh: offline')); }, addEventListener: function () {}, removeEventListener: function () {}, getRegistrations: function () { return Promise.resolve([]); }, getRegistration: function () { return Promise.resolve(undefined); }, ready: new Promise(function () {}), controller: null }; Object.defineProperty(navigator, 'serviceWorker', { value: fsw, configurable: true }); } catch (e) {}
   var GH = window.GH = { errs: [], log: [], done: false, res: {} };
   var IGN = /gh: offline|Failed to fetch|NetworkError|Load failed|offline|serviceWorker|sentry|posthog/i;
   function note(k, m) { m = String(m || '').slice(0, 300); if (IGN.test(m)) return; if (GH.errs.length < 60 && !GH.errs.some(function (e) { return e.m === m; })) GH.errs.push({ k: k, m: m, t: Math.round(performance.now()) }); }
@@ -65,7 +65,7 @@
     startGame(st, map);
     // the human seat is played by the bot brain too
     var hid = null; try { hid = curId(S); S.players.forEach(function (p) { if (!isBotId(p.id)) hid = p.id; }); } catch (e) {}
-    var _isBot = isBotId; isBotId = function (id) { return Q.get('watch') === '1' ? _isBot(id) : true; };
+    if (Q.get('watch') !== '1') { try { S.players.forEach(function (p) { if (PLAYER_META[p.id]) PLAYER_META[p.id].isBot = true; }); } catch (e) { note('soak', 'meta ' + e.message); } }
     await wait(300);
     try { maybeBot(); } catch (e) { note('soak', 'maybeBot ' + e.message); }
     var t0 = Date.now(), last = '', lastAt = Date.now(), stalls = [], badU = [], lay = [], turns = 0, maxStall = 0;
