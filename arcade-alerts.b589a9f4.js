@@ -1,7 +1,9 @@
 /*! ARCADEONLINE2 — online Arcade games that wait on you: a count on the in-war Arcade button,
    and opening a game from a push alert. Branch only.
    ARCADEONLINE4 (Tom 2026-12-13): nothing on Home. Arcade games show only inside the Arcade tab, and the Arcade
-   button and tab carry a red count of games waiting on you. */
+   button and tab carry a red count of games waiting on you.
+   ARCADEONLINE5 (Tom 2026-12-13 "Add Arcade button"): Home's top bar gets the Arcade button with the same count;
+   it opens the whole Arcade over Home. */
 (function (global) {
   'use strict';
   var R = global.WBW_ARCADE_BOARDS;
@@ -10,7 +12,12 @@
   var off = false, busy = null, last = [], timer = null, pending = null, raf = 0;
   var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' + '#arcade-mount .wbwa-cab[data-ab] > .ah-badge{position:absolute!important;top:-7px!important;right:-7px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:2;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#a33c2a!important;color:#fff3d6!important;font:bold 12px/1 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;box-shadow:0 1px 0 #000,0 0 0 1.5px rgba(10,13,29,.9);pointer-events:none}' +
     '.ah-ov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:linear-gradient(180deg,#141a33,#0a0d1d);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}' +
-    '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}';
+    '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}' +
+    '#btn-arcade-head{position:relative;overflow:visible}' +
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > #btn-arcade-head{display:inline-flex;align-items:center;justify-content:center}' +
+    '.ah-arc > #page-arcade{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}' +
+    '.ah-arc > .ah-arc-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:2px solid var(--bronze-dk);flex:0 0 auto}' +
+    '.ah-arc > .ah-arc-head > span{font-size:16px}';
 
   function api() { try { return global.WBW_SB && WBW_SB.session && WBW_SB.session() ? WBW_SB : null; } catch (e) { return null; } }
   function waiting(g) { return g && (g.state === 'yours' || g.state === 'invited'); }
@@ -93,6 +100,38 @@
     }).observe(host, { childList: true });
     return host;
   }
+  // Home: the Arcade button opens the whole Arcade over Home. The Arcade's page is borrowed from the
+  // in-war drawer and put back on close, so there is one Arcade with one set of bests.
+  var homeOv = null, slot = null, wasHidden = false;
+  function mountIt() { try { if (typeof mountArcade === 'function') return mountArcade(); } catch (e) { } return null; }
+  function homeArcade() {
+    if (homeOv) return true;
+    var page = document.getElementById('page-arcade');
+    if (!page || !page.parentNode) return false;
+    slot = document.createComment('ah-page'); page.parentNode.insertBefore(slot, page);
+    wasHidden = page.classList.contains('hidden');
+    homeOv = document.createElement('div'); homeOv.className = 'ah-ov ah-arc'; homeOv.setAttribute('role', 'dialog'); homeOv.setAttribute('aria-label', 'The Arcade');
+    var head = document.createElement('div'); head.className = 'ah-arc-head';
+    var t = document.createElement('span'); t.className = 'chiseled'; t.textContent = 'The Arcade';
+    var x = document.createElement('button'); x.className = 'ghost-btn'; x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<svg class="ic-svg" viewBox="0 0 24 24" fill="none" stroke="#c9a44a" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.addEventListener('click', closeHome);
+    head.appendChild(t); head.appendChild(x); homeOv.appendChild(head);
+    homeOv.appendChild(page); page.classList.remove('hidden');
+    document.body.appendChild(homeOv);
+    if (!mountIt() && global.WBW_ARCADE_ENSURE) global.WBW_ARCADE_ENSURE().then(function () { if (homeOv) { mountIt(); paint(); } }, function () { });
+    list();
+    return true;
+  }
+  function closeHome() {
+    if (!homeOv) return;
+    try { if (typeof pauseArcade === 'function') pauseArcade(); } catch (e) { }
+    var page = document.getElementById('page-arcade');
+    if (page && slot && slot.parentNode) { slot.parentNode.insertBefore(page, slot); if (wasHidden) page.classList.add('hidden'); }
+    if (slot && slot.parentNode) slot.parentNode.removeChild(slot);
+    if (homeOv.parentNode) homeOv.parentNode.removeChild(homeOv);
+    homeOv = null; slot = null; soon();
+  }
   function openArcade(id) {
     if (!UUID.test(id || '')) return;
     id = id.toLowerCase();
@@ -107,6 +146,8 @@
       if (inWar()) {
         if (!drawerOnArcade()) { var b = document.getElementById('btn-arcade-head'); if (b) b.click(); }
         hostP = waitFor(function () { var h = document.getElementById('arcade-mount'); return h && h.querySelector('.wbwa-root') && h; }, 8000);
+      } else if (homeArcade()) {
+        hostP = waitFor(function () { var h = document.getElementById('arcade-mount'); return h && h.querySelector('.wbwa-root') && h; }, 8000).catch(function () { return null; });
       } else hostP = Promise.resolve(null);
       return Promise.all([hostP, need(R.files[g.kind], glob), need(R.files.ui, 'WBW_AB_UI')]).then(function (r) {
         var UI = global.WBW_AB_UI, host = r[0] || overlayHost();
@@ -126,7 +167,7 @@
     openArcade(m[1]);
   }
 
-  global.WBW_ARCADE_ALERTS = { refresh: list, open: openArcade };
+  global.WBW_ARCADE_ALERTS = { refresh: list, open: openArcade, home: homeArcade, closeHome: closeHome };
   function start() {
     list(); fromHash();
     setInterval(function () { if (document.visibilityState === 'visible') list(); }, 60000);
@@ -137,6 +178,13 @@
     if (mount) mount.addEventListener('click', soon, true);
     if (mount && typeof MutationObserver === 'function') new MutationObserver(function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; paint(); }); }).observe(mount, { childList: true, subtree: true });
     document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.ah-ov')) soon(); }, true);
+    // outside a war the drawer is hidden, so the Arcade button opens the Arcade over Home instead
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('#btn-arcade-head');
+      if (!b || document.body.classList.contains('hx-gs')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); homeArcade();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (homeOv && e.key === 'Escape' && !homeOv.querySelector('.wbab-root')) closeHome(); });
     try { if (WBW_SB.onAuthChange) WBW_SB.onAuthChange(function (s) { if (s) { list(); if (pending) openArcade(pending); } else { last = []; paint(); } }); } catch (e) { }
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {};
