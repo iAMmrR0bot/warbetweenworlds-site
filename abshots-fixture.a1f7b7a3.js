@@ -68,6 +68,10 @@
     setTimeout(function () {
       waitClick('#btn-arcade-head', function () {
         waitClick('#arcade-mount .wbwa-cab[data-wg-cab]', function () {
+          var sc = q('abscroll'); if (sc) setTimeout(function () {
+            var h = [].filter.call(document.querySelectorAll('.wgw-root h3'), function (x) { return x.textContent.indexOf(decodeURIComponent(sc)) >= 0; })[0];
+            if (h) h.scrollIntoView({ block: 'start' });
+          }, 1500);
           if (q('abpick') === '1') setTimeout(function () {
             var b = [].filter.call(document.querySelectorAll('.wgw-root button, .wgw-root [role=button]'), function (x) { return /FELLOW SOLDIER/.test(x.textContent); })[0];
             if (b) b.click();
