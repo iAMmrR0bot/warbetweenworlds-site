@@ -18,6 +18,7 @@
     $('#horde-root .hz-coopbtn').click(); await sleep(1200);
     log('lobby '+!!$('#horde-root .hz-coopl:not(.hz-hidden)'));
     if(st==='lobby'){document.title='READY';return}
+    if(st==='back'){$('#horde-root .hz-cbk').click();await sleep(2500);log('after back: start '+!!$('#horde-root .hz-start:not(.hz-hidden)')+' map '+(WBW_HORDE.sim()&&WBW_HORDE.sim().G.n)+' terr');document.title='READY';return}
     $('#horde-root .hz-cmk').click(); await sleep(6000);
     log('status '+(($('#horde-root .hz-cst')||{}).textContent)+' code '+(($('#horde-root .hz-ccodeb')||{}).textContent)+' state '+(P._C.state)+' role '+P._C.role);
     document.title='READY';
