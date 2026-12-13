@@ -1,27 +1,14 @@
-/*! ARCADEONLINE2 — online Arcade games that wait on you: a list on Home, a count on the in-war Arcade button,
+/*! ARCADEONLINE2 — online Arcade games that wait on you: a count on the in-war Arcade button,
    and opening a game from a push alert. Branch only.
-   ARCADEONLINE3 (Tom 2026-12-13): on Home it is an ARCADE dropdown, closed on every visit, with no turn time on the rows,
-   placed inside ONLINE GAMES below the wars on your move and above the wars waiting on others. */
+   ARCADEONLINE4 (Tom 2026-12-13): nothing on Home. Arcade games show only inside the Arcade tab, and the Arcade
+   button and tab carry a red count of games waiting on you. */
 (function (global) {
   'use strict';
   var R = global.WBW_ARCADE_BOARDS;
   if (!R || !R.pvp || global.WBW_ARCADE_ALERTS) return;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var NAME = { chess: 'CHESS', checkers: 'CHECKERS' };
-  var off = false, busy = null, last = [], timer = null, pending = null;
-  var CSS = '#home-arcade-sec.hidden{display:none}' +
-    '#home-arcade-sec .ah-fold-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:6px 10px;background:none;border:0;border-radius:8px;box-shadow:none;cursor:pointer;font:inherit;font-family:var(--font-head);letter-spacing:.16em;font-size:13px;color:var(--gold-hi);text-align:left}' +
-    '#home-arcade-sec .ah-fold-btn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}' +
-    '#home-arcade-sec .ah-fold-n{flex:1 1 auto;font-size:11.5px;letter-spacing:.06em;color:var(--cream-dim)}' +
-    '#home-arcade-sec .ah-fold-ch{width:20px;height:20px;flex:0 0 auto}' +
-    '#home-arcade-sec .ah-fold-btn[aria-expanded="true"] .ah-fold-ch{transform:rotate(180deg)}' +
-    '#home-arcade-sec .home-list[hidden]{display:none}' +
-    '#home-arcade-sec .home-list{display:flex;flex-direction:column;gap:10px;margin:4px 0 2px}' +
-    '#home-offline-sec > #home-arcade-sec, .home-body > #home-arcade-sec{margin-bottom:10px}' +
-    '#home-arcade-sec .ah-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;column-gap:10px;align-items:center;min-height:48px;padding:6px 10px}' +
-    '#home-arcade-sec .ah-row .hr-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cream)}' +
-    '#home-arcade-sec .ah-row .hr-name b{font-family:var(--font-head);font-weight:400;letter-spacing:.06em;color:var(--gold-hi);margin-right:6px}' +
-    '#home-arcade-sec .ah-row .hr-who{font-family:var(--font-head);font-size:11.5px;letter-spacing:.06em;color:var(--gold-hi);white-space:nowrap}' +
+  var off = false, busy = null, last = [], timer = null, pending = null, raf = 0;
+  var CSS = '#arcade-mount .wbwa-cab[data-ab]{position:relative}' +
     '.ah-ov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:linear-gradient(180deg,#141a33,#0a0d1d);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}' +
     '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}';
 
@@ -37,73 +24,17 @@
     if (bd.textContent !== t) bd.textContent = t;
     if (bd.hidden === !!n) bd.hidden = !n;
   }
-  // ONLINE GAMES lists your-move wars first; the dropdown sits after them and before the first war waiting on others.
-  // With no online wars showing it sits where ONLINE GAMES would be, above OFFLINE GAMES.
-  // kept by reference: when ONLINE GAMES repaints its list the dropdown is detached, and getElementById can't find it
-  var SEC = null;
-  function place() {
-    var sec = SEC; if (!sec) return;
-    var host = document.getElementById('home-online'), hsec = document.getElementById('home-online-sec');
-    if (host && hsec && !hsec.classList.contains('hidden') && host.querySelector('.home-row[data-online-game]')) {
-      var next = host.querySelector(':scope > .home-row[data-online-game]:not(.mine)');
-      if (sec.parentNode !== host || sec.nextElementSibling !== next) host.insertBefore(sec, next);
-      return;
-    }
-    var body = document.querySelector('.home-body'), before = document.getElementById('home-offline-sec');
-    if (!body) return;
-    var at = before && before.parentNode === body ? before : body.firstChild;
-    if (sec.parentNode !== body || sec.nextSibling !== at) body.insertBefore(sec, at);
-  }
-  function homeSec() {
-    if (SEC) { if (!SEC.isConnected) place(); return SEC; }
-    if (!document.querySelector('.home-body')) return null;
-    var sec;
-    if (!document.getElementById('ah-css')) { var st = document.createElement('style'); st.id = 'ah-css'; st.textContent = CSS; document.head.appendChild(st); }
-    sec = document.createElement('div'); sec.className = 'ah-fold hidden'; sec.id = 'home-arcade-sec';
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'ah-fold-btn';
-    b.setAttribute('aria-controls', 'home-arcade'); b.setAttribute('aria-expanded', 'false');
-    var t = document.createElement('span'); t.textContent = 'ARCADE';
-    var n = document.createElement('span'); n.className = 'ah-fold-n';
-    b.appendChild(t); b.appendChild(n);
-    b.insertAdjacentHTML('beforeend', '<svg class="ah-fold-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6"/></svg>');
-    var ls = document.createElement('div'); ls.className = 'home-list'; ls.id = 'home-arcade'; ls.hidden = true;   // closed on every visit
-    sec.appendChild(b); sec.appendChild(ls); SEC = sec;
-    b.addEventListener('click', function (e) { e.stopPropagation(); var o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(o)); ls.hidden = !o; });
-    ls.addEventListener('click', function (e) { var r = e.target.closest('[data-arcade]'); if (r) { e.stopPropagation(); openArcade(r.getAttribute('data-arcade')); } });
-    place();
-    // the ONLINE GAMES list repaints itself; put the dropdown back in its slot each time
-    if (typeof MutationObserver === 'function') {
-      var mo = new MutationObserver(place), h = document.getElementById('home-online'), hs = document.getElementById('home-online-sec');
-      if (h) mo.observe(h, { childList: true });
-      if (hs) mo.observe(hs, { attributes: true, attributeFilter: ['class'] });
-    }
-    return sec;
-  }
+  function css() { if (!document.getElementById('ah-css')) { var st = document.createElement('style'); st.id = 'ah-css'; st.textContent = CSS; document.head.appendChild(st); } }
   function paint() {
-    var mine = last.filter(waiting);
-    countOn(document.getElementById('btn-arcade-head'), mine.length);
-    countOn(document.querySelector('#game-head .hd-tab[data-drawer="arcade"]'), mine.length);
-    var sec = homeSec(); if (!sec) return;
-    var ls = sec.querySelector('.home-list');
-    var key = JSON.stringify(mine.map(function (g) { return [g.id, g.state, g.opponent_name]; }));
-    sec.querySelector('.ah-fold-n').textContent = mine.length ? mine.length + ' waiting on you' : '';
-    sec.querySelector('.ah-fold-btn').setAttribute('aria-label', 'Arcade, ' + mine.length + ' waiting on you');
-    if (ls.getAttribute('data-k') !== key) {
-      ls.setAttribute('data-k', key);
-      ls.textContent = '';
-      mine.forEach(function (g) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'home-row hr1 mine ah-row'; b.setAttribute('data-arcade', g.id);
-        var nm = document.createElement('span'); nm.className = 'hr-name';
-        var k = document.createElement('b'); k.textContent = NAME[g.kind] || ''; nm.appendChild(k);
-        nm.appendChild(document.createTextNode(String(g.opponent_name || 'A Fellow Soldier')));
-        var who = document.createElement('span'); who.className = 'hr-who mine'; who.textContent = g.state === 'invited' ? 'CHALLENGED YOU' : 'YOUR MOVE';
-        b.appendChild(nm); b.appendChild(who);
-        b.setAttribute('aria-label', (NAME[g.kind] || '') + ' against ' + (g.opponent_name || 'a Fellow Soldier') + ', ' + who.textContent.toLowerCase());
-        ls.appendChild(b);
-      });
+    var mine = last.filter(waiting), n = mine.length;
+    countOn(document.getElementById('btn-arcade-head'), n);
+    countOn(document.querySelector('#game-head .hd-tab[data-drawer="arcade"]'), n);
+    // inside the Arcade, each game's cabinet carries its own count
+    var cabs = document.querySelectorAll('#arcade-mount .wbwa-cab[data-ab]');
+    for (var i = 0; i < cabs.length; i++) {
+      var k = cabs[i].getAttribute('data-ab');
+      countOn(cabs[i], mine.filter(function (g) { return g.kind === k; }).length);
     }
-    sec.classList.toggle('hidden', !mine.length);
-    place();
   }
 
   // a missing arcade_list is a quiet "off", the same as the Arcade's own probe
@@ -194,8 +125,10 @@
     setInterval(function () { if (document.visibilityState === 'visible') list(); }, 60000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') list(); });
     global.addEventListener('hashchange', fromHash);
+    css();
     var mount = document.getElementById('arcade-mount');   // after a move or an answer inside the Arcade, look again
     if (mount) mount.addEventListener('click', soon, true);
+    if (mount && typeof MutationObserver === 'function') new MutationObserver(function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; paint(); }); }).observe(mount, { childList: true, subtree: true });
     document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.ah-ov')) soon(); }, true);
     try { if (WBW_SB.onAuthChange) WBW_SB.onAuthChange(function (s) { if (s) { list(); if (pending) openArcade(pending); } else { last = []; paint(); } }); } catch (e) { }
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
