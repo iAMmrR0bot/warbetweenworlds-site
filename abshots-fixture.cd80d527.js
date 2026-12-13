@@ -12,14 +12,14 @@
   var LIST = { games: [
     { id: 'a0000000-0000-4000-8000-000000000001', kind: 'chess', state: 'yours', opponent_name: camel.name, turn_deadline: iso(now + 19 * H + 42 * 60e3), my_side: 'w' },
     { id: 'a0000000-0000-4000-8000-000000000002', kind: 'chess', state: 'invited', opponent_name: iron.name, my_side: 'b' },
-    { id: 'a0000000-0000-4000-8000-000000000003', kind: 'chess', state: 'theirs', opponent_name: red.name, turn_deadline: iso(now + 7 * H + 5 * 60e3), my_side: 'b' },
+    { id: 'a0000000-0000-4000-8000-000000000003', kind: 'chess', state: 'yours', opponent_name: red.name, turn_deadline: iso(now + 7 * H + 5 * 60e3), my_side: 'b' },
     { id: 'a0000000-0000-4000-8000-000000000011', kind: 'checkers', state: 'yours', opponent_name: iron.name, turn_deadline: iso(now + 22 * H + 10 * 60e3), my_side: 'b' },
     { id: 'a0000000-0000-4000-8000-000000000012', kind: 'checkers', state: 'sent', opponent_name: camel.name, my_side: 'b' },
     { id: 'a0000000-0000-4000-8000-000000000013', kind: 'checkers', state: 'over', opponent_name: red.name, my_side: 'w', winner: 'b', reason: 'nomoves' }
   ] };
   var GAMES = {
     'a0000000-0000-4000-8000-000000000001': { id: 'a0000000-0000-4000-8000-000000000001', kind: 'chess', white: me, black: camel, my_side: 'w', status: 'active', moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6'], turn_deadline: iso(now + 19 * H + 42 * 60e3), draw_offer_by: null },
-    'a0000000-0000-4000-8000-000000000003': { id: 'a0000000-0000-4000-8000-000000000003', kind: 'chess', white: red, black: me, my_side: 'b', status: 'active', moves: ['d2d4', 'd7d5', 'c2c4'], turn_deadline: iso(now + 7 * H + 5 * 60e3), draw_offer_by: 'b' },
+    'a0000000-0000-4000-8000-000000000003': { id: 'a0000000-0000-4000-8000-000000000003', kind: 'chess', white: red, black: me, my_side: 'b', status: 'active', moves: ['d2d4', 'd7d5', 'c2c4'], turn_deadline: iso(now + 7 * H + 5 * 60e3), draw_offer_by: 'w' },
     'a0000000-0000-4000-8000-000000000011': { id: 'a0000000-0000-4000-8000-000000000011', kind: 'checkers', white: iron, black: me, my_side: 'b', status: 'active', moves: [], turn_deadline: iso(now + 22 * H + 10 * 60e3), draw_offer_by: null }
   };
   var FS = { soldiers: [camel, iron, red], incoming: [], outgoing: [], recent: [], invites: [] };
