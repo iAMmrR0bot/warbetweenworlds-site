@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Phone frame (test only)</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui;padding:12px}#f{border:0;display:block;background:#000}#cap{margin:0 0 8px;height:34px;overflow:hidden}</style></head>
+<body><p id="cap"></p><iframe id="f"></iframe>
+<script>
+// TEST ONLY: shows the OATHSHOTS harness page (claude/oathgold1 @ 1d29d35) in a phone-sized frame. Never shipped.
+var q=new URLSearchParams(location.search),V=q.get("v")==="before"?"before":"after",W=+q.get("w")||390,H=+q.get("h")||844,S=(q.get("s")||"spoils").replace(/[^a-z]/g,"");
+var cap=document.getElementById("cap"),f=document.getElementById("f");f.width=W;f.height=H;
+f.src="/iAMmrR0bot/warbetweenworlds-site/1d29d3503bf60ad8878c1b787d0254a689b8faa4/oathshots-"+V+".html?s="+S;
+var t0=Date.now();(function poll(){var st="";try{st=f.contentDocument.documentElement.getAttribute("data-oathshots")||""}catch(e){st="noaccess"}
+ cap.textContent=V+" "+W+"x"+H+" "+S+" · "+(st||"loading");
+ if(st==="ready"||st==="error"||st==="noaccess"||Date.now()-t0>30000){if(st==="ready")cap.textContent+=" ok";return}setTimeout(poll,250)})();
+</script></body></html>
