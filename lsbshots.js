@@ -8,7 +8,7 @@
   window.WebSocket = function () { throw new Error('lsbshots: offline'); };
   try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
   var Q = new URLSearchParams(location.search);
-  var AFTER = /lsbshots-after/.test(location.pathname);
+  var LABEL = ((location.pathname.match(/lsbshots-([a-z0-9]+)/) || [])[1] || 'page').toUpperCase(); var AFTER = LABEL !== 'BEFORE'; var INSET = +(Q.get('i') || 0);
   var SCREEN = Q.get('s') || 'place';
   var DBG = Q.get('dbg') === '1';
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -45,6 +45,7 @@
         await wait(800);
         var ag = document.getElementById('auth-gate'); if (ag) ag.classList.add('hidden');
         var gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('hidden');
+        if (INSET && gs) { gs.style.setProperty('--lsl', INSET + 'px'); gs.style.setProperty('--lsrr', INSET + 'px'); await wait(300); }
         try { resetZoom(); } catch (e) {}
         document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
         var me = curId(S), t = terrMap(S);
@@ -60,7 +61,7 @@
         }
         if (SCREEN === 'table') { var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb) tb.click(); await wait(500); }
         document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
-        tag.textContent = (AFTER ? 'AFTER' : 'BEFORE') + ' · test page';
+        tag.textContent = LABEL + ' · test page';
         document.documentElement.setAttribute('data-lsbshots', 'ready');
       } catch (e) { tag.textContent = 'lsbshots error: ' + e.message; document.documentElement.setAttribute('data-lsbshots', 'error'); }
       document.body.appendChild(tag);
