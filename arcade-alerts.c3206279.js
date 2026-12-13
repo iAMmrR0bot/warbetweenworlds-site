@@ -8,7 +8,7 @@
   if (!R || !R.pvp || global.WBW_ARCADE_ALERTS) return;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var off = false, busy = null, last = [], timer = null, pending = null, raf = 0;
-  var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' +
+  var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' + '#arcade-mount .wbwa-cab[data-ab] > .ah-badge{position:absolute!important;top:-7px!important;right:-7px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:2;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#a33c2a!important;color:#fff3d6!important;font:bold 12px/1 var(--font-body)!important;letter-spacing:0!important;text-transform:none!important;box-shadow:0 1px 0 #000,0 0 0 1.5px rgba(10,13,29,.9);pointer-events:none}' +
     '.ah-ov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:linear-gradient(180deg,#141a33,#0a0d1d);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}' +
     '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}';
 
