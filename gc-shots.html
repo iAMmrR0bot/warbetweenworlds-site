@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Group chat shots (test only)</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui;padding:12px}#f{border:0;display:block;background:#000}#cap{margin:0 0 8px}</style></head>
+<body><p id="cap"></p><iframe id="f"></iframe>
+<script>
+// TEST ONLY: loads the real game page in a phone-sized frame with fake sign-in and fake chat data, no network writes.
+var q=new URLSearchParams(location.search),V=q.get("v")||"after",W=+q.get("w")||390,H=+q.get("h")||(W===360?780:844),S=q.get("s")||"list";
+document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER (group chats)")+" · "+W+"×"+H+" · "+S;
+var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"gc-before.html":"index.html")+"?gcshot=1";
+var ME="00000000-0000-4000-8000-00000000000a",P=function(n){return "00000000-0000-4000-8000-0000000000"+n},GID="00000000-0000-4000-8000-0000000000c1";
+var now=Date.now(),ago=function(m){return new Date(now-m*6e4).toISOString()};
+var SOL=[["b1","SpiceCadet"],["b2","DonMeatball"],["b3","Lipstick"],["b4","RumJumby"],["b5","Scruffy"],["b6","Nunray"]];
+var inbox={threads:[{id:P("b1"),name:"SpiceCadet",last:{body:"gg, rematch tonight?",mine:false,at:ago(14)},unread:1},{id:P("b2"),name:"DonMeatball",last:{body:"I am taking Europe this time",mine:true,at:ago(190)},unread:0},
+ {id:P("b3"),name:"Lipstick",last:null,unread:0},{id:P("b4"),name:"RumJumby",last:{body:"lol",mine:false,at:ago(3000)},unread:0},{id:P("b5"),name:"Scruffy",last:null,unread:0},{id:P("b6"),name:"Nunray",last:null,unread:0}],unread:1,
+ groups:[{id:GID,name:"Night Raid",size:4,owner:true,last:{body:"Everyone in for Thrones at 9?",mine:false,sys:false,who:"SpiceCadet",at:ago(3)},unread:2}]};
+var MEM=[{id:ME,name:"GinTommy",owner:true,me:true},{id:P("b1"),name:"SpiceCadet"},{id:P("b2"),name:"DonMeatball"},{id:P("b4"),name:"RumJumby"}];
+var MSGS=[{id:"m1",sys:true,from:ME,who:"GinTommy",body:"GinTommy started the group with SpiceCadet, DonMeatball and RumJumby.",at:ago(62),mine:true},
+ {id:"m2",from:ME,who:"GinTommy",body:"Launch night. Who is in?",at:ago(60),mine:true},
+ {id:"m3",from:P("b2"),who:"DonMeatball",body:"In. I call Europe.",at:ago(58)},{id:"m4",from:P("b2"),who:"DonMeatball",body:"Again.",at:ago(58)},
+ {id:"m5",from:P("b4"),who:"RumJumby",body:"lol you always lose Europe",at:ago(40)},
+ {id:"m6",from:P("b1"),who:"SpiceCadet",body:"Everyone in for Thrones at 9?",at:ago(3)}];
+function rpcData(n,a){
+  if(n==="dm_inbox")return inbox;
+  if(n==="fs_list")return{soldiers:SOL.map(function(s){return{id:P(s[0]),name:s[1],username:s[1].toLowerCase(),since:ago(9000)}}),incoming:[],outgoing:[],recent:[],invites:[]};
+  if(n==="gc_thread")return{messages:a&&a.p_after?[]:MSGS,more:false,name:"Night Raid",owner:true,members:MEM};
+  if(n==="dm_thread")return{messages:a&&a.p_after?[]:[{id:"d1",mine:false,body:"gg, rematch tonight?",at:ago(14)}],more:false};
+  if(n==="gc_create")return{id:GID,name:"Night Raid"};
+  if(n==="dm_played_with_me")return (a&&a.p_others)||[];
+  return null;}
+f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
+  var st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st);
+  var sess={access_token:"x",user:{id:ME}};
+  var sb=w.WBW_SB;sb.session=function(){return sess};sb.getUser=function(){return{id:ME}};
+  sb.rpc=function(n,a){return Promise.resolve(rpcData(n,a))};
+  var of=w.fetch;w.fetch=function(u,o){var m=/\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(String(u));if(m){var a=null;try{a=JSON.parse(o&&o.body||"null")}catch(e){}
+     return Promise.resolve(new w.Response(JSON.stringify(rpcData(m[1],a)),{status:200,headers:{"Content-Type":"application/json"}}))}return of.apply(this,arguments)};
+  w.WebSocket=function(){return{send:function(){},close:function(){}}};
+  try{(w.WBW_SB._listeners||[]).forEach(function(cb){cb()})}catch(e){}
+  setTimeout(function(){w.WBW_DM100.probe();setTimeout(function(){
+    if(w.WBW_FS100&&w.WBW_FS100.load)try{w.WBW_FS100.load(true)}catch(e){}
+    w.WBW_DM100.open(S==="thread"||S==="info"?GID:(S==="dm"?P("b1"):null),true);
+    setTimeout(function(){
+      if(S==="new"){var b=d.querySelector(".dm100-newg");b&&b.click();setTimeout(function(){var i=d.getElementById("dm100-gname");if(i){i.value="Night Raid";i.dispatchEvent(new w.Event("input"))}
+        [].slice.call(d.querySelectorAll(".dm100-pick input")).forEach(function(c,k){if(k===0||k===1||k===3){c.checked=true;c.dispatchEvent(new w.Event("change"))}});try{i.blur()}catch(e){}},300)}
+      if(S==="info"){var g=d.getElementById("dm100-gbtn");g&&g.click()}
+      document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready"},700)},600)},2200)});
+</script></body></html>
