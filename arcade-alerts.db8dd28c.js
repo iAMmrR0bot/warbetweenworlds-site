@@ -8,7 +8,7 @@
   if (!R || !R.pvp || global.WBW_ARCADE_ALERTS) return;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var off = false, busy = null, last = [], timer = null, pending = null, raf = 0;
-  var CSS = '#arcade-mount .wbwa-cab[data-ab]{position:relative}' +
+  var CSS = '.ah-badge[hidden]{display:none!important}#arcade-mount .wbwa-cab[data-ab]{position:relative}' +
     '.ah-ov{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:linear-gradient(180deg,#141a33,#0a0d1d);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}' +
     '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}';
 
@@ -18,8 +18,15 @@
   // the in-war Arcade button and the drawer's ARCADE tab carry a count, like Messages
   function countOn(el, n) {
     if (!el) return;
-    var bd = el.querySelector(':scope > .hc-badge.ah-badge');
-    if (!bd) { if (!n) return; bd = document.createElement('span'); bd.className = 'hc-badge ah-badge'; bd.setAttribute('aria-hidden', 'true'); el.appendChild(bd); }
+    var bd = el.querySelector(':scope > .ah-badge');
+    if (!bd) {
+      if (!n) return;
+      // the in-war tab row has its own red badge (same as Chat); everywhere else uses the Home badge
+      var tab = el.classList.contains('hd-tab');
+      bd = document.createElement('span'); bd.className = (tab ? 'tab-badge' : 'hc-badge') + ' ah-badge'; bd.setAttribute('aria-hidden', 'true');
+      var lab = tab && el.querySelector(':scope > label');
+      if (lab) el.insertBefore(bd, lab); else el.appendChild(bd);
+    }
     var t = n > 9 ? '9+' : String(n || '');
     if (bd.textContent !== t) bd.textContent = t;
     if (bd.hidden === !!n) bd.hidden = !n;
