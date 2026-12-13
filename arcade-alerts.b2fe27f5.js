@@ -15,12 +15,11 @@
     '.ah-ov > .ah-host{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}' +
     '#btn-arcade-head{position:relative;overflow:visible}' +
     'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > #btn-arcade-head{display:inline-flex;align-items:center;justify-content:center}' +
-    // Home's top bar now holds four square buttons, so all four take the in-war bar's 40px size and the title shrinks on narrow phones
-    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top{gap:6px}' +
+    // Home's top bar now holds four square buttons, so all four take the in-war bar's 40px size
+    'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top{gap:5px}' +
     'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > :is(#btn-profile-head,#btn-msg-head,#btn-arcade-head,#btn-mute,#hb-menu){box-sizing:border-box;width:40px!important;min-width:40px!important;max-width:40px;height:40px!important;min-height:40px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px}' +
     'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > :is(#btn-profile-head,#btn-arcade-head,#btn-mute,#hb-menu) .ic-svg{width:20px;height:20px}' +
     'body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top > #btn-profile-head > :not(svg){display:none!important}' +
-    '@media (max-width:400px){body:not(.hx-gs):has(#screen-home:not(.hidden)) header.top #app-title{font-size:min(19px,4.55vw)!important;white-space:nowrap}}' +
     '.ah-arc > #page-arcade{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}' +
     '.ah-arc > .ah-arc-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:2px solid var(--bronze-dk);flex:0 0 auto}' +
     '.ah-arc > .ah-arc-head > span{font-size:16px}';
