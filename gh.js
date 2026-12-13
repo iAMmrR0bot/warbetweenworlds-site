@@ -88,9 +88,23 @@
   async function screen() {
     // open a named screen without starting a war: home, create, profile, arcade ...
     var s = Q.get('s2') || 'home';
-    try { if (window.GH_SCREEN) await window.GH_SCREEN(s); } catch (e) { note('screen', e.message); }
+    var extra = {};
+    function vis(id) { var e = document.getElementById(id); return !!(e && !e.classList.contains('hidden') && e.getClientRects().length); }
+    try {
+      if (window.GH_SCREEN) await window.GH_SCREEN(s);
+      else {
+        var gate = document.getElementById('auth-gate'); if (gate) { gate.classList.add('hidden'); gate.innerHTML = ''; }
+        if (s === 'home') { if (typeof PROFILE !== 'undefined' && !PROFILE) {} showScreen('screen-home'); }
+        else if (s === 'title') { showScreen('screen-title'); }
+        else if (s === 'daily') { startDailyWar(); }
+        else if (s === 'select') { MODE = 'quick'; HUMANS = 1; TOTAL = 4; CLAIMS = []; renderSelect(); showScreen('screen-select'); }
+        else if (s === 'horde') { window.WBW_HORDE.open(); await wait(2500); var st = [].slice.call(document.querySelectorAll('button')).filter(function (b) { return /practice/i.test(b.textContent) && b.getClientRects().length; })[0]; extra.practiceBtn = !!st; if (st && Q.get('play') === '1') { st.click(); await wait(+(Q.get('t') || 30) * 1000); extra.run = (function () { try { var r = WBW_HORDE.run(); return r ? { over: !!r.over, wave: r.wave, score: r.score } : null; } catch (e) { return 'err ' + e.message; } })(); } }
+        else if (s === 'arcade') { showScreen('screen-home'); openDrawer('arcade'); await wait(3000); extra.mounted = !!document.querySelector('#arcade-mount *'); }
+      }
+    } catch (e) { note('screen', e.stack || e.message); }
     await wait(1500);
-    report({ screen: s, layout: GH.layout(document.body) });
+    extra.visibleScreens = [].map.call(document.querySelectorAll('[id^=screen-]:not(.hidden)'), function (e) { return e.id; });
+    report({ screen: s, extra: extra, layout: GH.layout(document.body) });
   }
   window.addEventListener('load', function () {
     setTimeout(function () {
