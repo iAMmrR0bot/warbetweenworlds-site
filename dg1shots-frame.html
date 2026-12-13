@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><title>DG1SHOTS frame (test only)</title>
+<style>body{margin:0;background:#222;display:flex;gap:16px;padding:12px;align-items:flex-start}iframe{border:0;background:#000;flex:0 0 auto}p{color:#ccc;font:12px system-ui;margin:0 0 4px}</style></head><body>
+<script>
+var q=new URLSearchParams(location.search),w=+(q.get('w')||390),h=+(q.get('h')||760),s=q.get('s')||'award';
+['before','after'].forEach(function(k){var d=document.createElement('div');d.innerHTML='<p>'+k.toUpperCase()+' · '+w+'px</p>';var f=document.createElement('iframe');f.src='dg1shots-'+k+'.html?s='+s;f.style.width=w+'px';f.style.height=h+'px';d.appendChild(f);document.body.appendChild(d)});
+</script></body></html>
