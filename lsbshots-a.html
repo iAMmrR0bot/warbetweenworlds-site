@@ -10053,6 +10053,12 @@ html body #game-screen:not(.hidden) #tbar-hand{flex-wrap:wrap!important;flex-dir
 html body #game-screen:not(.hidden) #result-strip{font-size:9.5px!important}
 html body #game-screen:not(.hidden) #tbar-cardsline{font-size:9px!important;padding:2px!important;gap:2px 4px!important;min-height:0!important;flex-wrap:wrap!important;justify-content:center}
 }
+@media (orientation:landscape) and (max-height:500px){
+html body #game-screen:not(.hidden) #result-strip:has(#result-strip-text:empty){display:none!important}
+html body #game-screen:not(.hidden) #tbar-row2>span[style]{display:none!important}
+html body #game-screen:not(.hidden) #tbar-draft>#tbar-inc-wrap:not(.hidden){align-self:stretch!important;min-width:0}
+html body #game-screen:not(.hidden) #tbar-draft>#tbar-inc-wrap:not(.hidden){width:100%!important}
+}
 </style>
 </body>
 </html>
