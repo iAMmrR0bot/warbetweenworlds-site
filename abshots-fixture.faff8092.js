@@ -63,6 +63,13 @@
     var sb = window.WBW_SB; if (!sb) return false;
     sb.session = function () { return sess; };
     sb.refresh = function () { return Promise.resolve({ ok: true }); };
+    var sel = sb.select;
+    sb.select = function (path) {
+      path = String(path || '');
+      if (/^seats\?/.test(path) && /profile_id=eq\./.test(path)) return Promise.resolve(WARS);
+      if (/^(seats|profiles|games|chat|messages)/.test(path)) return Promise.resolve([]);
+      return sel ? sel.apply(sb, arguments) : Promise.resolve([]);
+    };
     sb.rpc = function (name, args) { var a = answer(name, args || {}); return a ? Promise.resolve(a) : Promise.reject(new Error('shots: not stubbed')); };
     return true;
   }
