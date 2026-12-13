@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><title>DM header shots (test only)</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui;padding:12px}#f{border:0;display:block;background:#000}#cap{margin:0 0 8px}</style></head>
+<body><p id="cap"></p><iframe id="f"></iframe>
+<script>
+// TEST ONLY: phone-sized frame, fake sign-in, fake messages. No network writes. before = live page today; after = this branch. Never merge.
+var q=new URLSearchParams(location.search),V=q.get("v")||"after",S=q.get("s")||"thread",W=390,H=844;
+document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER")+" · "+S;
+var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"dm-before-page.html":"index.html")+"?dmshot=1";
+var ME="00000000-0000-4000-8000-0000000000b1",LIPS="00000000-0000-4000-8000-0000000000f5",CALLS={};
+function rpcData(n,a){CALLS[n]=(CALLS[n]||0)+1;
+ if(n==="dm_inbox")return{threads:[{id:LIPS,name:"LordLipstick",unread:0,last:{body:"Mama Mia!",mine:false,at:"2026-12-13T16:59:00Z"}}],groups:[]};
+ if(n==="dm_thread")return{more:false,messages:[{id:"m1",mine:true,from:ME,who:"BIOSIS",body:"Pucker up Lips!",at:"2026-12-13T16:53:00Z"},{id:"m2",mine:false,from:LIPS,who:"LordLipstick",body:"Mama Mia!",at:"2026-12-13T16:59:00Z"}]};
+ if(n==="get_public_profile")return{id:LIPS,username:"LordLipstick",display_name:"LordLipstick",default_general:"Lord Lipstick",online:{games:31,wins:17,losses:14},trophies:[{tournament_name:"What a mistake - gobthefish's birthday bonanza #2",won_at:"2025-07-21T12:00:00+00:00",image_path:"wg-trophies/4181.jpeg"}],rating:{rating:1588,rd:80,provisional:false},nemesis_vs_me:{games:12,wins:5,losses:7}};
+ if(n==="presence_beat")return S==="glow"?[LIPS]:[];
+ if(n==="fs_list")return{soldiers:[{id:LIPS,name:"LordLipstick",username:"LordLipstick"}],incoming:[],outgoing:[],recent:[],invites:[]};
+ return null}
+f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
+ var st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st);
+ var sess={access_token:"x",user:{id:ME}};var sb=w.WBW_SB;sb.session=function(){return sess};sb.getUser=function(){return{id:ME}};
+ sb.rpc=function(n,a){return Promise.resolve(rpcData(n,a))};
+ var J=function(o){return Promise.resolve(new w.Response(JSON.stringify(o),{status:200,headers:{"Content-Type":"application/json"}}))};
+ var of=w.fetch;w.fetch=function(u,o){u=String(u);var m=/\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(u);if(m){var a=null;try{a=JSON.parse(o&&o.body||"null")}catch(e){}return J(rpcData(m[1],a))}
+  if(/\/rest\/v1\/profiles\?select=id,default_general/.test(u))return J([{id:LIPS,default_general:"Lord Lipstick",default_color:"#d4a017",xp:900}]);
+  if(/\/rest\/v1\//.test(u))return J([]);return of.apply(this,arguments)};
+ w.WebSocket=function(){return{send:function(){},close:function(){}}};
+ try{w.WBW_TC1&&w.WBW_TC1.wrap()}catch(e){}
+ setTimeout(function(){try{w.WBW_DM100.probe()}catch(e){}
+  setTimeout(function(){try{w.WBW_DM100.open(LIPS)}catch(e){}
+   setTimeout(function(){
+    if(S==="glow"){try{w.WBW_OG._set([LIPS])}catch(e){}}
+    if(S==="prof"){var b=d.getElementById("dm100-pav");if(b)b.click()}
+    if(S==="name"){var h=d.getElementById("dm100-h");if(h)h.click()}
+    setTimeout(done,1800)},2200)},1200)},2200);
+ function done(){var pv=d.getElementById("dm100-pav");document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready · pav:"+(pv?(pv.hidden?"hidden":"shown"):"none")+" · "+Object.keys(CALLS).join(",")}
+});
+</script></body></html>
