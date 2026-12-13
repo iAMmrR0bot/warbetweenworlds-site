@@ -74,6 +74,24 @@
     return true;
   }
   if (!patch()) document.addEventListener('DOMContentLoaded', patch);
+  // the game's own ONLINE GAMES fetch can't be faked from here, so draw the same rows it draws (same classes and text)
+  function fakeWars() {
+    var l = document.getElementById('home-online'), sec = document.getElementById('home-online-sec');
+    if (!WARS.length || !l || !sec) return;
+    if (l.querySelector('[data-online-game^="b0000000"]')) return;
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var html = WARS.map(function (r) {
+      var g = r.games, mine = g.current_seat === 0, dl = Date.parse(g.turn_deadline), ms = dl - Date.now(), t = Math.floor(ms / 1e3);
+      return '<button class="home-row hr1' + (mine ? ' mine' : '') + '" data-online-game="' + g.id + '" data-status="active">' +
+        '<span class="hr-name">' + g.name + '</span><span class="hr-who' + (mine ? ' mine" style="color:#e74c3c' : '') + '">' + (mine ? 'YOUR TURN' : camel.name) + '</span>' +
+        '<span class="hr-map">' + g.map_id.charAt(0).toUpperCase() + g.map_id.slice(1) + '</span>' +
+        '<span class="hr-clock" data-deadline="' + dl + '">' + two(Math.floor(t / 3600)) + ':' + two(Math.floor(t / 60) % 60) + ':' + two(t % 60) + '</span></button>';
+    }).join('');
+    var keep = l.querySelector('#home-arcade-sec');
+    l.innerHTML = html; if (keep) l.appendChild(keep);
+    sec.classList.remove('hidden'); sec.classList.add('hs-rows');
+  }
+  if (WARS.length) setInterval(fakeWars, 500);
   var st = document.createElement('style');
   st.textContent = '#auth-gate,#fd1-intro{display:none!important}';
   (document.head || document.documentElement).appendChild(st);
