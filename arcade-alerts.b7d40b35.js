@@ -137,7 +137,8 @@
       return Promise.all([hostP, need(R.files[g.kind], glob), need(R.files.ui, 'WBW_AB_UI')]).then(function (r) {
         var UI = global.WBW_AB_UI, host = r[0] || overlayHost();
         return Promise.resolve(UI.open(host, g.kind)).then(function () {
-          var V = UI.current(); if (V && UI.pvp && UI.pvp.enabled()) UI.pvp.openGame(V, id);
+          var V = UI.current();   // a challenge opens the menu, where ACCEPT and DECLINE are
+          if (g.state !== 'invited' && V && UI.pvp && UI.pvp.enabled()) UI.pvp.openGame(V, id);
           soon();
         });
       });
