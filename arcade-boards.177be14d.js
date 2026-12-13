@@ -12,6 +12,7 @@
  * Every on-screen string below is functional wording and PROPOSED.
  * Rules live in the engine sidecars (pure, deterministic); this file never decides legality itself.
  * ARCADEONLINE1: challenge moves go to the arcade-move Edge Function (server rules check); pvp flag on.
+ * ARCADEONLINE3: FIND AN OPPONENT pairs with any general looking for the same game (arcade_seek); shown only when arcade_list answers `seeking`.
  * FIX100_ARCADEREWARD: a finished vs-bot game is handed to WBW_ARCADE_REWARD (page script) once; a win pays a little gold + XP.
  */
 (function (global) {
@@ -42,6 +43,8 @@
     pvpH: 'CHALLENGE A FELLOW SOLDIER', pvpSub: 'Moves are async, like a war. Only the two of you can see the game.',
     pickBtn: 'CHALLENGE', pickH: 'Choose a fellow soldier', none: 'No fellow soldiers yet. Add them in Online Mode.',
     send: 'SEND CHALLENGE', cancel: 'CANCEL', gamesH: 'YOUR GAMES',
+    findH: 'OR PLAY ANY GENERAL', findBtn: 'FIND AN OPPONENT', finding: 'Looking for an opponent…',
+    seekingB: 'Looking for a general', seekingS: 'Your game shows here when one joins.', matched: 'Opponent found.',
     st: { yours: 'Your move', theirs: 'Their move', invited: 'Wants to play', sent: 'Challenge sent', over: 'Finished', review: 'Under review' },
     accept: 'ACCEPT', decline: 'DECLINE', open: 'OPEN',
     vs: function (n) { return 'vs ' + n; },
@@ -49,7 +52,7 @@
     offerDraw: 'OFFER DRAW', drawOffered: 'Draw offered', acceptDraw: 'ACCEPT DRAW', theyOffer: 'Your opponent offers a draw.',
     sending: 'Sending…', sentOk: 'Challenge sent.', err: 'Could not do that. Check your connection and try again.',
     badMove: 'A move in this game breaks the rules. It is waiting for review.',
-    errs: { ab_not_soldier: 'You can only challenge your FELLOW SOLDIERS.', ab_rate: 'Too many challenges today. Try again tomorrow.',
+    errs: { ab_not_soldier: 'You can only challenge your FELLOW SOLDIERS.', ab_rate: 'Too many new games today. Try again tomorrow.',
       ab_cap: 'You have too many games open. Finish one first.', ab_stale: 'The game moved on. It has been refreshed.',
       ab_not_your_turn: 'It is not your move.', ab_over: 'This game is over.', ab_illegal: 'That move is not allowed.' }
   };
@@ -757,7 +760,7 @@
    * CHALLENGE (async, one FELLOW SOLDIER). Behind REG.pvp (default OFF). Server: PROPOSED arcade_* RPCs.
    * ===================================================================================== */
   var PVP = (function () {
-    var on = null, probing = null, list = null, listAt = 0;
+    var on = null, probing = null, list = null, listAt = 0, seeking = null;   // seeking: null = server has no FIND AN OPPONENT yet
     function SB() { return tryv(function () { return global.WBW_SB && WBW_SB.session && WBW_SB.session() ? WBW_SB : null; }, null); }
     function enabled() { return !!REG.pvp && on === true; }
     function probe() {   // a missing RPC is a quiet "off" (no toast, no error report), the FELLOW SOLDIERS pattern
@@ -787,6 +790,7 @@
     function why(e) { var m = String((e && e.message) || ''); var k = (/ab_[a-z_]+/.exec(m) || [])[0]; return (k && T.errs[k]) || T.err; }
     function norm(d) {
       d = d && typeof d === 'object' ? d : {};
+      seeking = Array.isArray(d.seeking) ? d.seeking.filter(function (k) { return typeof k === 'string'; }) : null;
       return (Array.isArray(d.games) ? d.games : []).filter(function (g) { return g && typeof g.id === 'string'; });
     }
     function refresh() { return call('arcade_list', {}).then(function (d) { list = norm(d); listAt = Date.now(); return list; }); }
@@ -813,9 +817,27 @@
       sec.appendChild(el('p', 'wbab-k', T.pvpH));
       sec.appendChild(el('p', 'wbab-sub', T.pvpSub));
       sec.appendChild(btn('wbab-big wbab-alt', T.pickBtn, function () { pick(V); }));
+      var find = el('div'); sec.appendChild(find);
       var msg = el('p', 'wbab-msg'); msg.id = 'wbab-msg'; sec.appendChild(msg);
       var games = el('div'); sec.appendChild(games);
       sc.appendChild(sec);
+      function paintFind() {
+        find.innerHTML = '';
+        if (!seeking) return;   // server half not there yet: no button
+        find.appendChild(el('p', 'wbab-k2', T.findH));
+        if (seeking.indexOf(V.key) < 0) {
+          var fb = btn('wbab-big', T.findBtn, function () { seek(V, fb, repaint); });
+          find.appendChild(fb); return;
+        }
+        var row = el('div', 'wbab-row'); row.setAttribute('data-seeking', '1');
+        var who = el('div', 'wbab-who'); var b = el('b'); b.textContent = T.seekingB; who.appendChild(b);
+        var sp = el('span'); sp.textContent = T.seekingS; who.appendChild(sp); row.appendChild(who);
+        row.appendChild(btn('', T.cancel, function () {
+          call('arcade_seek_cancel', { p_kind: V.key }).then(function () { return refresh(); }).then(repaint, function (e) { say(V, why(e), true); });
+        }));
+        find.appendChild(row);
+      }
+      function repaint() { if (!V.dead && V.screen === 'menu') { paintFind(); paint(); } }
       function paint() {
         games.innerHTML = '';
         var mineList = (list || []).filter(function (g) { return g.kind === V.key; });
@@ -823,12 +845,28 @@
         games.appendChild(el('p', 'wbab-k2', T.gamesH));
         mineList.forEach(function (g) { games.appendChild(rowFor(V, g)); });
       }
-      paint();
-      refresh().then(function () { if (!V.dead && V.screen === 'menu') paint(); }, function () { });
-      var t = setInterval(function () { if (V.dead || V.screen !== 'menu') return; refresh().then(function () { if (!V.dead && V.screen === 'menu') paint(); }, function () { }); }, 30000);
+      paintFind(); paint();
+      refresh().then(repaint, function () { });
+      // while looking, check every 10 s so a match shows quickly; otherwise every 30 s
+      var t = setInterval(function () {
+        if (V.dead || V.screen !== 'menu') return;
+        var looking = !!(seeking && seeking.indexOf(V.key) >= 0);
+        if (!looking && ++V.pvpTick % 3) return;
+        refresh().then(repaint, function () { });
+      }, 10000);
+      V.pvpTick = 0;
       V.timers.push(t);
     }
     function say(V, m, bad) { var e = V.root.querySelector('#wbab-msg'); if (e) { e.textContent = m || ''; e.classList.toggle('wbab-bad', !!bad); } }
+    function seek(V, b, repaint) {
+      b.disabled = true; say(V, T.finding);
+      call('arcade_seek', { p_kind: V.key }).then(function (d) {
+        return refresh().then(function () {
+          if (d && d.matched && d.game && typeof d.game.id === 'string') { say(V, T.matched); openGame(V, d.game.id); return; }
+          say(V, ''); repaint();
+        });
+      }, function (e) { b.disabled = false; say(V, why(e), true); });
+    }
     function respond(V, g, yes) {
       call('arcade_respond', { p_game: g.id, p_accept: !!yes }).then(function () { return refresh(); }).then(function () { if (yes) openGame(V, g.id); else V.showMenu(); }, function (e) { say(V, why(e), true); });
     }
