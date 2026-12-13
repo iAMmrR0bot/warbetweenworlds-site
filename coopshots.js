@@ -11,7 +11,7 @@
     try{
       await sleep(2500); hide(); setName(); setInterval(hide,300);
       var H=await until(function(){return window.WBW_HORDE});
-      H.open(); await sleep(1200); hide();
+      H.open(); await sleep(1200); hide(); var mm=$('#horde-root .hz-bd[data-b="mm"]'); if(mm&&mm.getAttribute('aria-pressed')!=='true')mm.click(); await sleep(600);
       if(S==='start'){document.title='READY start';return}
       if(S==='solo'){var b=$('#horde-root .hz-bd[data-b="c"]');if(b)b.click();await sleep(1500);$('#horde-root .hz-practice').click();await sleep(5000);document.title='READY solo';return}
       (await until(function(){return $('#horde-root .hz-coopbtn')})).click(); await sleep(800);
