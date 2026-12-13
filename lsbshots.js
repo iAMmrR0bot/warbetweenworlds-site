@@ -54,7 +54,7 @@
           var sel = document.getElementById('tbar-inc'); if (sel && sel.options.length) { sel.value = sel.options[sel.options.length - 1].value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
           await wait(300); onTerrClick(mine[Math.floor(mine.length / 2)]); await wait(500);
           var ap = document.getElementById('tbar-apply'); if (ap) ap.click(); await wait(1500);
-          t = terrMap(S); var adj = adjOf(MAP), src = null, dst = null;
+          t = terrMap(S); var adj = {}; (MAP.territories || []).forEach(function (q) { adj[q.id] = (adj[q.id] || []).concat(q.borders || []); (q.borders || []).forEach(function (b) { (adj[b] = adj[b] || []).push(q.id); }); }); var src = null, dst = null;
           Object.keys(t).forEach(function (id) { if (src || t[id].owner !== me || t[id].units < 3) return; (adj[id] || []).forEach(function (n) { if (!dst && t[n] && t[n].owner !== me) { src = id; dst = n; } }); });
           if (src) { onTerrClick(src); await wait(400); onTerrClick(dst); await wait(800); }
         }
