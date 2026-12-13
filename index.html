@@ -9029,7 +9029,7 @@ html body.ms3 #turn-bar.tb-draft::after{order:3!important}html body.ms3 #turn-ba
 html body.ms3 #turn-bar.tb-draft #board-hint#board-hint{order:5!important;flex:1 1 0!important;min-width:0!important;text-align:left!important;align-self:center;margin:0 4px}
 html body.ms3 #turn-bar.tb-draft #tbar-undos:not(:has(button:not(.hidden))){display:none!important}
 html body.ms3 #turn-bar.tb-draft:has(#tbar-undos button:not(.hidden)) #board-hint#board-hint{display:none!important}
-</style>
+</style><style data-fix="TOPCAP1">/*! TOPCAP1: in the iPhone Home Screen app, iOS softens whatever sits right under the clock and battery. On the phone game screen, a solid strip the colour of that area fills the status-bar space so the top bar is not drawn under the softened edge. Nothing visible changes; Tom picked this fix Dec 13. */@media (display-mode: standalone){html body.ms3::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0c0e1c;z-index:2147483000;pointer-events:none}}</style>
 <script data-fix="MAPSPACE3">(function(){var d=document,B=d.body,GS=d.getElementById("game-screen"),GH=d.getElementById("game-head"),TR=d.getElementById("tab-row"),HD=d.querySelector("header.top"),MU=d.getElementById("btn-mute"),DR=d.getElementById("drawer"),DC=d.getElementById("drawer-close");if(!GS||!GH||!TR||!HD||!MU||!DR||!DC||d.getElementById("ms3-more"))return;
 function tab(n){return TR.querySelector('.hd-tab[data-drawer="'+n+'"]')}var TL=tab("log"),TU=tab("rules"),TT=tab("players");
 var sn=d.createElement("button");sn.type="button";sn.id="ms3-snd";sn.className="hd-tab";sn.setAttribute("aria-label","Sound");sn.innerHTML='<span class="ms3-ic"></span><label>SOUND</label>';TR.insertBefore(sn,TT||null);
