@@ -7,6 +7,10 @@
   async function until(f,ms){var t0=Date.now();while(Date.now()-t0<(ms||20000)){var v=f();if(v)return v;await sleep(200)}throw new Error('timeout')}
   function hide(){document.querySelectorAll('.overlay,#auth-gate,#turn-card').forEach(function(e){e.classList.add('hidden')})}
   function setName(){try{PROFILE={displayName:N}}catch(e){try{window.PROFILE={displayName:N}}catch(_){}}}
+  var LG=[];function log(m){LG.push(m);if(q.get('dbg')!=='1')return;var d=document.getElementById('csdbg');if(!d){d=document.createElement('div');d.id='csdbg';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.85);color:#7f7;font:11px monospace;padding:4px;max-height:40%;overflow:auto;pointer-events:none';document.body.appendChild(d)}d.textContent=LG.slice(-14).join('\n')}
+  window.addEventListener('error',function(e){log('ERR '+e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno)});
+  window.addEventListener('unhandledrejection',function(e){log('REJ '+(e.reason&&e.reason.message||e.reason))});
+  setInterval(function(){try{var C=window.WBW_HORDE_COOP&&WBW_HORDE_COOP._C;var m=window.__LOB_MAPS&&__LOB_MAPS.crusade;log('t '+Math.round(performance.now()/1000)+' map '+(m?m.territories.length+' polys '+m.territories.every(function(t){return t.polys&&t.polys.length}):'none')+' art '+(window.__WBW_ART&&__WBW_ART.has('crusade'))+' st '+(C&&C.state)+' role '+(C&&C.role)+' peer '+(C&&C.peer?1:0)+' inGame '+(C&&C.inGame)+(C&&C.room?' open '+C.room.isOpen():''))}catch(e){log('x '+e.message)}},2000);
   window.addEventListener('load',function(){(async function(){
     try{
       await sleep(2500); hide(); setName(); setInterval(hide,300);
@@ -33,6 +37,6 @@
         var drop=+(q.get('drop')||0);
         if(drop){await sleep(drop*1000); window.WBW_HORDE_COOP._C.room.close(); document.title='DROPPED';}
       }
-    }catch(e){document.title='ERR '+e.message}
+    }catch(e){document.title='ERR '+e.message;log('HARN '+e.message)}
   })()});
 })();
