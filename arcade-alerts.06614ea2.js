@@ -190,6 +190,8 @@
       e.preventDefault(); e.stopImmediatePropagation(); homeArcade();
     }, true);
     document.addEventListener('keydown', function (e) { if (homeOv && e.key === 'Escape' && !homeOv.querySelector('.wbab-root')) closeHome(); });
+    // lead review Dec 13: a war opening (e.g. from a war alert) closes the Home Arcade, so its page goes back to the war's drawer
+    try { new MutationObserver(function () { if (homeOv && document.body.classList.contains('hx-gs')) closeHome(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     try { if (WBW_SB.onAuthChange) WBW_SB.onAuthChange(function (s) { if (s) { list(); if (pending) openArcade(pending); } else { last = []; paint(); } }); } catch (e) { }
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {};
