@@ -5,7 +5,7 @@
 // TEST ONLY: phone-sized frame, fake sign-in, fake messages. No network writes. before = live page today; after = this branch. Never merge.
 var q=new URLSearchParams(location.search),V=q.get("v")||"after",S=q.get("s")||"thread",W=390,H=844;
 document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER")+" · "+S;
-var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"dm-before-page.html":"index.html")+"?dmshot=1";
+var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"dm-before-page.html":V==="glow"?"dm-glow-page.html":"dm-after-page.html")+"?dmshot=1";
 var ME="00000000-0000-4000-8000-0000000000b1",LIPS="00000000-0000-4000-8000-0000000000f5",CALLS={};
 function rpcData(n,a){CALLS[n]=(CALLS[n]||0)+1;
  if(n==="dm_inbox")return{threads:[{id:LIPS,name:"LordLipstick",unread:0,last:{body:"Mama Mia!",mine:false,at:"2026-12-13T16:59:00Z"}}],groups:[]};
@@ -31,6 +31,6 @@ f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
     if(S==="prof"){var b=d.getElementById("dm100-pav");if(b)b.click()}
     if(S==="name"){var h=d.getElementById("dm100-h");if(h)h.click()}
     setTimeout(done,1800)},2200)},1200)},2200);
- function done(){var pv=d.getElementById("dm100-pav");document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready · pav:"+(pv?(pv.hidden?"hidden":"shown"):"none")+" · "+Object.keys(CALLS).join(",")}
+ function done(){var pv=d.getElementById("dm100-pav");document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready · pav:"+(pv?(pv.hidden?"hidden":"shown"):"none")+" · ERR:"+JSON.stringify((w.__errs||[]).slice(0,4))+" · "+Object.keys(CALLS).join(",")}
 });
 </script></body></html>
