@@ -183,3 +183,4 @@ v2.0.180 wbw-20261213T021649Z-318c808c — Invention tech-row revert (Tom ruling
 v2.0.181 wbw-20261213T215939Z-edc32697 — Table name pills all as wide as the longest name (EVENPILL1, Tom: "Ship it", Dec 13 21:55Z).
 v2.0.182 wbw-20261213T220521Z-dfaa021d — Home top bar fits on phones under 430 wide: five 36px buttons, title shrinks only as needed (TOPBARFIT1, Tom: "Ship it", Dec 13 22:04Z).
 v2.0.183 wbw-20261213T231626Z-540f3486 — Co-op Horde room screen shows Colossal Crusade behind it; Back and Play again handled (COOP2_CCLOBBY, Tom: "Ship it", Dec 13 23:14Z).
+v2.0.184 wbw-20261213T233025Z-0a47a2c0 — The Lantern Coast board, offline vs bots (LANTERN1, Tom: "Offline and online", Dec 13 23:30Z; reviewer PASS).
