@@ -25,11 +25,13 @@
   .bar > i { display: block; height: 100%; width: 0; background: #3b6cff; }
   textarea { width: 100%; box-sizing: border-box; height: 140px; margin-top: 10px; font: 12px/1.3 ui-monospace, Menlo, monospace; background: #0d0f14; color: #cfd3da; border: 1px solid #343a48; border-radius: 8px; padding: 8px; }
   .hide { display: none; }
+  .conn { font-size: 13px; font-weight: 600; color: #9aa0aa; margin-bottom: 6px; }
+  .conn.ok { color: #4ade80; } .conn.warn { color: #fbbf24; }
 </style>
 </head>
 <body>
 <h1>Co-op Horde lag test</h1>
-<div class="sub">Two phones, one Colossal Crusade game, bots play both seats for 5 minutes. Test page only, not part of the game.</div>
+<div class="sub">Two phones, one Colossal Crusade game, bots play both seats for 5 minutes. Keep both screens on; if a phone drops out it reconnects by itself. Test page only, not part of the game.</div>
 
 <div class="card" id="lobby">
   <label for="room">Room code (type the same code on both phones)</label>
@@ -38,7 +40,8 @@
 </div>
 
 <div class="card">
-  <div class="state" id="state">Not connected</div>
+  <div class="conn" id="conn">Not connected</div>
+  <div class="state" id="state">Type the same room code on both phones</div>
   <div class="sub" id="detail" style="margin:4px 0 0"></div>
   <div class="bar"><i id="prog"></i></div>
 </div>
@@ -172,17 +175,29 @@ if(S.x5.chainWave>=2){var bk=addScore(S,Math.floor(TUNE.chainBank*TUNE.chainStep
   var SIM = window.WBW_HORDE_SIM, RB = window.WBW_ROLLBACK;
   var $ = function (id) { return document.getElementById(id); };
   var me = Math.random().toString(36).slice(2, 8);
-  var ws = null, topic = null, refN = 0, joinRef = null, joined = false, hb = null;
-  var peers = {}, peer = null, phase = "idle", t0 = 0, ls = null, sim = null, r = null, lastBot = -1;
+  var room = "", ws = null, topic = null, refN = 0, joinRef = null, hb = null, reconnTimer = null, backoff = 500, reconnects = 0, sockOpen = false;
+  var peer = null, peerSeen = 0, phase = "idle", t0 = 0, ls = null, sim = null, r = null, lastBot = -1, isHost = false, guestStarted = false;
   var rtts = [], pingN = 0, pingsOut = {}, hidden = 0, hiddenMs = 0, hiddenAt = 0, startWall = 0, finals = {};
-  var errors = [];
+  var outbox = {}, recvTurns = {}, recvUpTo = 0, resent = 0, dupes = 0, errors = [];
 
   $("room").value = (location.hash.slice(1) || "").toUpperCase().slice(0, 4) || randCode();
   function randCode() { var a = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-  function setState(s, d) { $("state").textContent = s; $("detail").textContent = d || ""; }
+  function setState(s, d) { $("state").textContent = s; if (d != null) $("detail").textContent = d; }
+  function setConn() {
+    var c, cls;
+    if (!room) { c = "Not connected"; cls = ""; }
+    else if (!sockOpen) { c = "Reconnecting…"; cls = "warn"; }
+    else if (!peer || performance.now() - peerSeen > 4000) { c = peer ? "Connected, other phone not answering" : "Connected, waiting for the other phone"; cls = "warn"; }
+    else { c = "Connected to the other phone"; cls = "ok"; }
+    $("conn").textContent = c; $("conn").className = "conn " + cls;
+  }
 
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { hidden++; hiddenAt = performance.now(); } else if (hiddenAt) { hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
+    if (document.hidden) { hidden++; hiddenAt = performance.now(); return; }
+    if (hiddenAt) { hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
+    // iPhones often drop the socket while the page is in the background: reconnect straight away
+    if (room && (!ws || ws.readyState > 1 || !sockOpen)) reconnectNow();
+    else if (sockOpen) { bcast({ k: "hello" }); sendHave(); }
   });
 
   // --- Supabase Realtime (Phoenix protocol, public broadcast channel, no database) ---
@@ -191,77 +206,128 @@ if(S.x5.chainWave>=2){var bk=addScore(S,Math.floor(TUNE.chainBank*TUNE.chainStep
     var msg = { topic: t, event: event, payload: payload || {}, ref: String(++refN) };
     if (event === "phx_join") joinRef = msg.ref;
     if (joinRef && t === topic) msg.join_ref = joinRef;
-    ws.send(JSON.stringify(msg)); return true;
+    try { ws.send(JSON.stringify(msg)); return true; } catch (e) { return false; }
   }
-  function bcast(obj) { obj.from = me; return wsSend(topic, "broadcast", { type: "broadcast", event: "m", payload: obj }); }
-  function connect(room) {
-    topic = "realtime:coop-lag-test-" + room;
-    setState("Connecting…");
-    try { ws = new WebSocket(SB_URL + "/realtime/v1/websocket?apikey=" + encodeURIComponent(ANON) + "&vsn=1.0.0"); }
-    catch (e) { fail("Could not open the connection: " + e.message); return; }
-    ws.onopen = function () {
+  function bcast(obj) { obj.from = me; return sockOpen && wsSend(topic, "broadcast", { type: "broadcast", event: "m", payload: obj }); }
+  function connect() {
+    clearTimeout(reconnTimer); reconnTimer = null;
+    if (ws) { var old = ws; ws = null; old.onopen = old.onmessage = old.onclose = old.onerror = null; try { old.close(); } catch (e) {} }
+    sockOpen = false; joinRef = null; setConn();
+    var sock;
+    try { sock = new WebSocket(SB_URL + "/realtime/v1/websocket?apikey=" + encodeURIComponent(ANON) + "&vsn=1.0.0"); }
+    catch (e) { scheduleReconnect(); return; }
+    ws = sock;
+    sock.onopen = function () {
+      if (ws !== sock) return;
       wsSend(topic, "phx_join", { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, private: false } });
-      hb = setInterval(function () { wsSend("phoenix", "heartbeat", {}); }, 25000);
+      clearInterval(hb); hb = setInterval(function () { wsSend("phoenix", "heartbeat", {}); }, 20000);
     };
-    ws.onmessage = function (ev) {
+    sock.onmessage = function (ev) {
+      if (ws !== sock) return;
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.topic !== topic) return;
       if (m.event === "phx_reply" && m.ref === joinRef) {
-        if (m.payload && m.payload.status === "ok") { joined = true; lobby(); }
-        else fail("The server refused the room: " + JSON.stringify(m.payload && m.payload.response || m.payload));
+        if (m.payload && m.payload.status === "ok") {
+          sockOpen = true; backoff = 500; setConn();
+          if (phase === "idle") lobby(); else { bcast({ k: "hello" }); sendHave(); }
+        } else fail("The server refused the room: " + JSON.stringify(m.payload && m.payload.response || m.payload));
         return;
       }
-      if (m.event === "phx_error" || m.event === "phx_close") { if (phase !== "done") fail("The connection to the room dropped."); return; }
-      if (m.event === "system" && m.payload && m.payload.status === "error") { errors.push(m.payload.message || "system error"); return; }
+      if (m.event === "phx_error" || m.event === "phx_close") { dropped(); return; }
+      if (m.event === "system" && m.payload && m.payload.status === "error") { errors.push(String(m.payload.message || "system error")); return; }
       if (m.event === "broadcast" && m.payload && m.payload.event === "m") onMsg(m.payload.payload || {});
     };
-    ws.onclose = function () { clearInterval(hb); if (phase !== "done" && phase !== "failed") fail("The connection closed."); };
+    sock.onclose = function () { if (ws === sock) dropped(); };
+    sock.onerror = function () { try { sock.close(); } catch (e) {} };
   }
+  function dropped() {
+    if (!sockOpen && reconnTimer) return;
+    sockOpen = false; clearInterval(hb); setConn();
+    if (phase === "failed") return;
+    scheduleReconnect();
+  }
+  function scheduleReconnect() {
+    if (reconnTimer) return;
+    reconnTimer = setTimeout(function () { reconnTimer = null; reconnects++; connect(); }, backoff);
+    backoff = Math.min(backoff * 2, 5000);
+  }
+  function reconnectNow() { clearTimeout(reconnTimer); reconnTimer = null; backoff = 500; reconnects++; connect(); }
   function fail(why) { phase = "failed"; setState("Stopped", why); errors.push(why); showDone(); }
 
   // --- lobby: find the other phone, measure round trip, agree on seats and start time ---
-  var helloTimer = null, pingTimer = null;
   function lobby() {
-    phase = "lobby"; setState("Waiting for the other phone…", "Room " + $("room").value + ". Open this page on the second phone and type the same code.");
-    helloTimer = setInterval(function () { bcast({ k: "hello" }); }, 700); bcast({ k: "hello" });
-    pingTimer = setInterval(ping, 1000);
+    phase = "lobby"; setState("Waiting for the other phone", "Room " + room + ". Open this page on the second phone, type the same code and tap Join room.");
   }
+  setInterval(function () {
+    if (!sockOpen) return;
+    if (phase === "lobby" || !peer || performance.now() - peerSeen > 2000) bcast({ k: "hello" });
+    ping();
+    if (isHost && phase === "running" && !guestStarted) sendGo();
+    if (phase === "running" || phase === "done") sendHave();
+  }, 1000);
   function ping() { var id = ++pingN; pingsOut[id] = performance.now(); bcast({ k: "ping", id: id }); }
   function onMsg(m) {
     if (!m.from || m.from === me) return;
-    if (m.k === "hello") {
-      if (!peers[m.from]) { peers[m.from] = 1; if (!peer) { peer = m.from; setState("Found the other phone", "Measuring the connection for a few seconds…"); if (me < peer) setTimeout(hostGo, 3500); } }
-      return;
+    if (peer && m.from !== peer) return; // a third phone in the same room is ignored
+    if (!peer) {
+      peer = m.from; peerSeen = performance.now(); setConn();
+      if (phase === "lobby") { setState("Found the other phone", "Measuring the connection for a few seconds…"); if (me < peer) { isHost = true; setTimeout(hostStart, 3500); } }
     }
+    peerSeen = performance.now();
+    if (m.k === "hello") return;
     if (m.k === "ping") { bcast({ k: "pong", id: m.id, to: m.from }); return; }
     if (m.k === "pong") { if (m.to !== me || !pingsOut[m.id]) return; var rt = performance.now() - pingsOut[m.id]; delete pingsOut[m.id]; rtts.push(rt); $("rttNow").textContent = Math.round(rt) + " ms"; return; }
-    if (m.k === "go") { if (phase === "lobby" && m.to === me) { var half = median(rtts) / 2 || 0; start(m.seed, [m.from, me], Math.max(0, m.inMs - half)); } return; }
-    if (m.k === "final") { finals[m.from] = m; checkFinals(); return; }
-    if (m.k === "turn" && ls) ls.onPacket(m);
+    if (m.k === "go") { if (m.to === me && !ls) { var half = median(rtts) / 2 || 0; start(m.seed, [m.from, me], performance.now() - m.elapsed - half); } if (ls) bcast({ k: "started" }); return; }
+    if (m.k === "started") { guestStarted = true; return; }
+    if (m.k === "have") { resendAfter(m.upTo); return; }
+    if (m.k === "final") { finals[m.from] = m; if (phase === "done") showDone(); return; }
+    if (m.k === "turn") { takeTurn(m); return; }
+    if (m.k === "batch") { (m.pkts || []).forEach(takeTurn); return; }
   }
-  function hostGo() {
-    if (phase !== "lobby") return;
-    var seed = (Math.random() * 4294967296) >>> 0;
-    bcast({ k: "go", to: peer, seed: seed, inMs: 1500 });
-    start(seed, [me, peer], 1500);
+
+  // --- turn packets: dedupe, and resend whatever the other phone missed while a socket was down ---
+  function takeTurn(p) {
+    if (!ls) return;
+    if (recvTurns[p.turn]) { dupes++; return; }
+    recvTurns[p.turn] = 1; while (recvTurns[recvUpTo + 1]) { delete recvTurns[recvUpTo]; recvUpTo++; }
+    ls.onPacket(p);
+  }
+  function sendHave() { if (ls) bcast({ k: "have", upTo: recvUpTo }); }
+  function resendAfter(upTo) {
+    var now = performance.now(), batch = [];
+    for (var t in outbox) { t = +t; if (t <= upTo) { delete outbox[t]; continue; } if (now - outbox[t].at > 800) { batch.push(outbox[t].pkt); outbox[t].at = now; } }
+    batch.sort(function (a, b) { return a.turn - b.turn; });
+    for (var i = 0; i < batch.length; i += 40) { var part = batch.slice(i, i + 40); resent += part.length; bcast({ k: "batch", pkts: part }); }
   }
 
   // --- the game: real Shadow Horde sim on Colossal Crusade, rollback sync, a bot on each seat ---
-  function start(seed, seats, inMs) {
-    clearInterval(helloTimer); phase = "starting"; SEED = seed;
-    setState("Starting…", "You are seat " + (seats.indexOf(me) + 1) + ".");
+  var plannedT0 = 0, goSeed = 0;
+  function hostStart() {
+    if (phase !== "lobby") return;
+    goSeed = (Math.random() * 4294967296) >>> 0;
+    start(goSeed, [me, peer], performance.now() + 1500);
+    sendGo();
+  }
+  function sendGo() { bcast({ k: "go", to: peer, seed: goSeed, elapsed: performance.now() - t0 }); }
+  function start(seed, seats, startAt) {
+    phase = "running"; SEED = seed; t0 = startAt; startWall = Date.now() + (startAt - performance.now());
     sim = SIM.create(MAP, seed, { v: SIM.LATEST });
-    r = prng(seed ^ (seats.indexOf(me) + 1) * 7919);
+    r = prng(seed ^ (seats.slice().sort().indexOf(me) + 1) * 7919);
     ls = RB.Rollback({ sim: sim, me: me, seats: seats, turnTicks: TURN_TICKS, delayTurns: DELAY_TURNS, maxAheadTurns: MAX_AHEAD, checkEvery: 25,
-      now: function () { return performance.now(); }, send: function (pkt) { var c = JSON.parse(JSON.stringify(pkt)); bcast(c); } });
-    setTimeout(function () { t0 = performance.now(); startWall = Date.now(); phase = "running"; setState("Playing", "Bots are playing both seats. Keep this page open on both phones."); requestAnimationFrame(frame); }, inMs);
+      now: function () { return performance.now(); },
+      send: function (pkt) { var c = JSON.parse(JSON.stringify(pkt)); c.from = me; outbox[c.turn] = { pkt: c, at: performance.now() }; bcast(c); } });
+    setState("Playing", "You are seat " + (seats.slice().sort().indexOf(me) + 1) + ". Bots play both seats. Keep both screens on.");
+    requestAnimationFrame(frame);
   }
   function frame() {
     if (phase !== "running") return;
-    var target = Math.min(Math.floor((performance.now() - t0) / TURN_MS), TICKS / TURN_TICKS);
-    if (ls.tick() !== lastBot) { bot(); lastBot = ls.tick(); }
-    try { ls.update(target); } catch (e) { fail("Game error: " + e.message); return; }
-    if (ls.tick() >= TICKS && ls.confirmedTick() >= TICKS) { finish(); return; }
+    var el = performance.now() - t0;
+    if (el >= 0) {
+      var target = Math.min(Math.floor(el / TURN_MS), TICKS / TURN_TICKS);
+      if (ls.tick() !== lastBot) { bot(); lastBot = ls.tick(); }
+      try { ls.update(target); } catch (e) { fail("Game error: " + e.message); return; }
+      if (ls.tick() >= TICKS && ls.confirmedTick() >= TICKS) { finish(); return; }
+    }
     requestAnimationFrame(frame);
   }
   function bot() {
@@ -276,27 +342,26 @@ if(S.x5.chainWave>=2){var bk=addScore(S,Math.floor(TUNE.chainBank*TUNE.chainStep
   }
   function prng(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-  // --- results ---
+  // --- results (clock starts when both phones are in the game) ---
   function median(a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
   function pct(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(b.length * p))]; }
   function results() {
-    var s = ls ? ls.stats : {}, wall = t0 ? performance.now() - t0 : 0, st = sim ? sim.state() : {};
-    return { test: "coop-lag-v1", seat: peer ? (me < peer ? 1 : 2) : null, room: $("room").value, seed: SEED, at: new Date(startWall || Date.now()).toISOString(),
-      ua: navigator.userAgent, conn: (navigator.connection && navigator.connection.effectiveType) || null,
-      turnMs: TURN_MS, ticks: ls ? ls.tick() : 0, wave: st.wave, wallSec: +(wall / 1000).toFixed(1),
+    var s = ls ? ls.stats : {}, wall = ls ? Math.max(0, performance.now() - t0) : 0, st = sim ? sim.state() : {};
+    return { test: "coop-lag-v2", seat: peer ? (me < peer ? 1 : 2) : null, room: room, seed: SEED, at: new Date(startWall || Date.now()).toISOString(),
+      ua: navigator.userAgent, turnMs: TURN_MS, ticks: ls ? ls.tick() : 0, wave: st.wave, wallSec: +(wall / 1000).toFixed(1),
       rttMs: { n: rtts.length, med: Math.round(median(rtts)), p95: Math.round(pct(rtts, .95)), max: Math.round(Math.max.apply(null, rtts.concat([0]))) },
       frozenPct: wall ? +(100 * (s.stallMs || 0) / wall).toFixed(2) : 0, longestFreezeMs: Math.round(s.longestStallMs || 0), freezes: s.stalls || 0,
       rewinds: s.rollbacks || 0, corrections: s.corrections || 0, resimTicks: s.resimTicks || 0, maxAheadTurns: s.maxAheadSeen || 0,
-      checks: s.checks || 0, mismatches: s.desyncs || 0, sent: s.sent || 0, recvd: s.recvd || 0,
-      hiddenCount: hidden, hiddenSec: +(hiddenMs / 1000).toFixed(1), finalHash: sim ? sim.hash() : null, peerFinalHash: peer && finals[peer] ? finals[peer].hash : null, errors: errors };
+      checks: s.checks || 0, mismatches: s.desyncs || 0, sent: s.sent || 0, recvd: s.recvd || 0, resent: resent, dupes: dupes,
+      reconnects: reconnects, hiddenCount: hidden, hiddenSec: +((hiddenMs + (hiddenAt ? performance.now() - hiddenAt : 0)) / 1000).toFixed(1),
+      finalHash: sim ? sim.hash() : null, peerFinalHash: peer && finals[peer] ? finals[peer].hash : null, errors: errors };
   }
   function finish() {
     phase = "done"; setState("Finished", "Waiting for the other phone's final check…");
     var send = function () { bcast({ k: "final", tick: ls.tick(), hash: sim.hash() }); };
-    send(); setTimeout(send, 1000); setTimeout(send, 3000);
+    send(); setTimeout(send, 1000); setTimeout(send, 3000); setTimeout(send, 8000);
     showDone(); setTimeout(showDone, 4000);
   }
-  function checkFinals() { if (phase === "done") showDone(); }
   function showDone() {
     var R = results(); $("done").classList.remove("hide");
     var v;
@@ -310,9 +375,11 @@ if(S.x5.chainWave>=2){var bk=addScore(S,Math.floor(TUNE.chainBank*TUNE.chainStep
   $("copy").onclick = function () { var t = $("out"); t.select(); try { navigator.clipboard.writeText(t.value); $("copy").textContent = "Copied"; } catch (e) { document.execCommand("copy"); $("copy").textContent = "Copied"; } };
 
   setInterval(function () {
+    setConn();
     var R = results();
     if (rtts.length) $("rttMed").textContent = R.rttMs.med + " / " + R.rttMs.max + " ms";
     if (!ls) return;
+    if (phase === "running" && performance.now() < t0) setState("Starting…", null);
     $("stall").textContent = R.frozenPct + "%"; $("stall").className = "v " + (R.frozenPct < 1 ? "ok" : R.frozenPct < 5 ? "warn" : "bad");
     $("longest").textContent = R.longestFreezeMs + " ms";
     $("rb").textContent = R.rewinds + " / " + R.corrections;
@@ -323,10 +390,10 @@ if(S.x5.chainWave>=2){var bk=addScore(S,Math.floor(TUNE.chainBank*TUNE.chainStep
   }, 500);
 
   $("join").onclick = function () {
-    var room = $("room").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (room.length !== 4) { setState("Room code needs 4 letters"); return; }
-    $("room").value = room; $("join").disabled = true; $("room").disabled = true; location.hash = room;
-    connect(room);
+    var code = $("room").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 4) { setState("Room code needs 4 letters"); return; }
+    room = code; $("room").value = room; $("join").disabled = true; $("room").disabled = true; location.hash = room;
+    topic = "realtime:coop-lag-test-" + room; setState("Connecting…", ""); connect();
   };
 })();
 </script>
