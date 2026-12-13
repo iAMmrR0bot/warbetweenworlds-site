@@ -39,8 +39,10 @@
   }
   // ONLINE GAMES lists your-move wars first; the dropdown sits after them and before the first war waiting on others.
   // With no online wars showing it sits where ONLINE GAMES would be, above OFFLINE GAMES.
+  // kept by reference: when ONLINE GAMES repaints its list the dropdown is detached, and getElementById can't find it
+  var SEC = null;
   function place() {
-    var sec = document.getElementById('home-arcade-sec'); if (!sec) return;
+    var sec = SEC; if (!sec) return;
     var host = document.getElementById('home-online'), hsec = document.getElementById('home-online-sec');
     if (host && hsec && !hsec.classList.contains('hidden') && host.querySelector('.home-row[data-online-game]')) {
       var next = host.querySelector(':scope > .home-row[data-online-game]:not(.mine)');
@@ -53,9 +55,9 @@
     if (sec.parentNode !== body || sec.nextSibling !== at) body.insertBefore(sec, at);
   }
   function homeSec() {
-    var sec = document.getElementById('home-arcade-sec');
-    if (sec) return sec;
+    if (SEC) { if (!SEC.isConnected) place(); return SEC; }
     if (!document.querySelector('.home-body')) return null;
+    var sec;
     if (!document.getElementById('ah-css')) { var st = document.createElement('style'); st.id = 'ah-css'; st.textContent = CSS; document.head.appendChild(st); }
     sec = document.createElement('div'); sec.className = 'ah-fold hidden'; sec.id = 'home-arcade-sec';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ah-fold-btn';
@@ -65,7 +67,7 @@
     b.appendChild(t); b.appendChild(n);
     b.insertAdjacentHTML('beforeend', '<svg class="ah-fold-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9.5l6 6 6-6"/></svg>');
     var ls = document.createElement('div'); ls.className = 'home-list'; ls.id = 'home-arcade'; ls.hidden = true;   // closed on every visit
-    sec.appendChild(b); sec.appendChild(ls);
+    sec.appendChild(b); sec.appendChild(ls); SEC = sec;
     b.addEventListener('click', function (e) { e.stopPropagation(); var o = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(o)); ls.hidden = !o; });
     ls.addEventListener('click', function (e) { var r = e.target.closest('[data-arcade]'); if (r) { e.stopPropagation(); openArcade(r.getAttribute('data-arcade')); } });
     place();
