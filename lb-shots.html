@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Leaderboard shots (test only)</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px system-ui;padding:12px}#f{border:0;display:block;background:#000}#cap{margin:0 0 8px}</style></head>
+<body><p id="cap"></p><iframe id="f"></iframe>
+<script>
+// TEST ONLY: loads the game page in a phone-sized frame with fake sign-in and fake leaderboard data. No network writes. Removed before ship.
+var q=new URLSearchParams(location.search),V=q.get("v")||"after",W=+q.get("w")||390,H=+q.get("h")||(W===360?780:844),S=q.get("s")||"home";
+document.getElementById("cap").textContent=(V==="before"?"BEFORE (live today)":"AFTER (leaderboards)")+" · "+W+"×"+H+" · "+S;
+var f=document.getElementById("f");f.width=W;f.height=H;f.src=(V==="before"?"lb-before.html":"index.html")+"?lbshot=1";
+var ME="00000000-0000-4000-8000-00000000000a",CALLS={};
+var N=["IronDuke","Bonaparte","RedBaron","OldHickory","Hannibal","DesertFox","Stonewall","Saladin","Zhukov","Nelson","Wellington","Scipio","Belisarius","Tamerlane"];
+function wars(kind){var base={all:[[41,12],[33,9],[30,14],[27,10],[27,10],[22,15],[19,8],[17,17],[14,6],[12,11],[9,9],[7,13],[5,2],[3,8]],humans:[[18,6],[15,4],[12,9],[11,3],[9,7],[9,7],[8,8],[6,2],[5,5],[4,6],[3,3],[2,5],[1,1],[1,4]],bots:[[29,4],[22,3],[19,6],[17,5],[16,7],[13,9],[12,2],[11,8],[9,1],[8,5],[6,6],[5,7],[3,1],[2,4]]}[kind];
+ var meAt={all:3,humans:-1,bots:6}[kind],rows=[],r=0,prev=null;base.forEach(function(x,i){var pos=i+1;if(!prev||prev[0]!==x[0]||prev[1]!==x[1])r=pos;prev=x;var tie=(base[i-1]&&base[i-1][0]===x[0]&&base[i-1][1]===x[1])||(base[i+1]&&base[i+1][0]===x[0]&&base[i+1][1]===x[1]);
+  rows.push({rank:r,tie:!!tie,name:N[i],me:i===meAt,games:x[0]+x[1],wins:x[0],losses:x[1],pct:Math.round(100*x[0]/(x[0]+x[1]))})});
+ return{board:kind,rows:rows,me:kind==="humans"?{rank:63,tie:false,name:"GinTommy",me:true,games:5,wins:1,losses:4,pct:20}:null}}
+function streak(){var s=[[34,34,1],[21,40,1],[18,18,0],[12,12,1],[9,15,1],[7,7,0],[5,9,1],[4,4,1],[3,11,0],[2,2,1],[1,6,1]];return{board:"streak",rows:s.map(function(x,i){return{rank:i+1,tie:false,name:N[i],me:i===3,streak:x[0],best:x[1],today:!!x[2]}}).concat([{rank:null,tie:false,name:N[11],me:false,streak:0,best:9,today:false}]),me:null}}
+function horde(best){var s=best?[[22,141880],[19,120340],[17,104900],[15,87120],[14,80210],[12,66500],[11,60140],[9,53392],[8,44010],[6,30250]]:[[15,87120],[13,71230],[12,66040],[9,53392],[8,47100],[6,31920],[4,18750]];
+ return{board:best?"horde_best":"horde_today",rows:s.map(function(x,i){return{rank:i+1,tie:false,name:N[(i+2)%14],me:i===(best?3:3),wave:x[0],score:x[1],cleared:true}}),me:null}}
+function rpcData(n,a){CALLS[n]=(CALLS[n]||0)+1;
+  if(n==="lb_board"){var b=a&&a.p_board;return b==="streak"?streak():b==="horde_today"?horde(false):b==="horde_best"?horde(true):wars(b||"all")}
+  return null}
+var SC={wars_all:["wars","all"],wars_humans:["wars","humans"],wars_bots:["wars","bots"],streak:["streak"],horde_today:["horde","horde_today"],horde_best:["horde","horde_best"]};
+f.addEventListener("load",function(){var w=f.contentWindow,d=f.contentDocument;
+  var st=d.createElement("style");st.textContent="#auth-gate,#fd1-intro{display:none!important}";d.head.appendChild(st);
+  var sess={access_token:"x",user:{id:ME}};var sb=w.WBW_SB;sb.session=function(){return sess};sb.getUser=function(){return{id:ME}};
+  sb.rpc=function(n,a){return Promise.resolve(rpcData(n,a))};
+  var of=w.fetch;w.fetch=function(u,o){var m=/\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(String(u));if(m){var a=null;try{a=JSON.parse(o&&o.body||"null")}catch(e){}
+     return Promise.resolve(new w.Response(JSON.stringify(rpcData(m[1],a)),{status:200,headers:{"Content-Type":"application/json"}}))}return of.apply(this,arguments)};
+  w.WebSocket=function(){return{send:function(){},close:function(){}}};
+  setTimeout(function(){try{w.showScreen&&w.showScreen("screen-home")}catch(e){}try{w.renderHome&&w.renderHome()}catch(e){}
+   setTimeout(function(){try{w.renderHome&&w.renderHome()}catch(e){}
+    if(S!=="home"&&w.WBW_LB1){var s=SC[S];w.WBW_LB1.open();w.WBW_LB1.pick(s[0],s[1])}
+    setTimeout(function(){document.body.setAttribute("data-ready","1");document.getElementById("cap").textContent+=" · ready · "+Object.keys(CALLS).join(",")},700)},900)},2200)});
+</script></body></html>
