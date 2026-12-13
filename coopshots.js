@@ -1,0 +1,38 @@
+/* TEST-ONLY screenshot harness for COOP1 (co-op Shadow Horde). Never ships. */
+(function(){
+  var q=new URLSearchParams(location.search); if(q.get('shot')!=='1')return;
+  var S=q.get('s')||'start', N=q.get('n')||'Tom', T=q.get('t')||'0';
+  var sleep=function(t){return new Promise(function(r){setTimeout(r,t)})};
+  function $(s){return document.querySelector(s)}
+  async function until(f,ms){var t0=Date.now();while(Date.now()-t0<(ms||20000)){var v=f();if(v)return v;await sleep(200)}throw new Error('timeout')}
+  function hide(){document.querySelectorAll('.overlay,#auth-gate,#turn-card').forEach(function(e){e.classList.add('hidden')})}
+  function setName(){try{PROFILE={displayName:N}}catch(e){try{window.PROFILE={displayName:N}}catch(_){}}}
+  window.addEventListener('load',function(){(async function(){
+    try{
+      await sleep(2500); hide(); setName();
+      var H=await until(function(){return window.WBW_HORDE});
+      H.open(); await sleep(1200); hide();
+      if(S==='start'){document.title='READY start';return}
+      if(S==='solo'){var b=$('#horde-root .hz-bd[data-b="c"]');if(b)b.click();await sleep(1500);$('#horde-root .hz-practice').click();await sleep(5000);document.title='READY solo';return}
+      (await until(function(){return $('#horde-root .hz-coopbtn')})).click(); await sleep(800);
+      if(S==='lobby'){document.title='READY lobby';return}
+      if(S==='host'){
+        $('#horde-root .hz-cmk').click();
+        var code=await until(function(){var b=$('#horde-root .hz-ccodeb');return b&&b.textContent.trim()});
+        localStorage.setItem('cs_code_'+T,code);
+        document.title='CODE '+code;
+        var go=await until(function(){return $('#horde-root .hz-cgo')},40000);
+        document.title='JOINED';
+        if(q.get('hold')==='1')return;
+        await sleep(1500); go.click(); await sleep(6000); document.title='READY game';
+      } else if(S==='guest'){
+        var c=await until(function(){return localStorage.getItem('cs_code_'+T)},40000);
+        var inp=$('#horde-root .hz-ccode'); inp.value=c; $('#horde-root .hz-cjn').click();
+        await until(function(){return window.WBW_HORDE_COOP._C.inGame},60000);
+        await sleep(6000); document.title='READY game';
+        var drop=+(q.get('drop')||0);
+        if(drop){await sleep(drop*1000); window.WBW_HORDE_COOP._C.room.close(); document.title='DROPPED';}
+      }
+    }catch(e){document.title='ERR '+e.message}
+  })()});
+})();
