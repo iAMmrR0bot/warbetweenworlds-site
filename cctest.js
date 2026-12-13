@@ -1,0 +1,25 @@
+/* TEST-ONLY repro harness. Never ships. */
+(function(){
+  var q=new URLSearchParams(location.search); if(q.get('t')!=='1')return;
+  var sleep=function(t){return new Promise(function(r){setTimeout(r,t)})};
+  function $(s){return document.querySelector(s)}
+  var LG=[];function log(m){LG.push(m);var d=document.getElementById('csdbg');if(!d){d=document.createElement('div');d.id='csdbg';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.85);color:#7f7;font:11px monospace;padding:4px;max-height:45%;overflow:auto;pointer-events:none;white-space:pre-wrap';document.body.appendChild(d)}d.textContent=LG.slice(-18).join('\n')}
+  window.addEventListener('error',function(e){log('ERR '+e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno)});
+  window.addEventListener('unhandledrejection',function(e){log('REJ '+(e.reason&&e.reason.message||e.reason))});
+  function hide(){document.querySelectorAll('.overlay,#auth-gate,#turn-card').forEach(function(e){e.classList.add('hidden')})}
+  window.addEventListener('load',function(){(async function(){
+    await sleep(2500); hide();
+    var H=window.WBW_HORDE, P=window.WBW_HORDE_COOP;
+    log('H '+!!H+' coop '+!!(H&&H.coop)+' P '+!!P+' maps.crusade '+!!(window.__LOB_MAPS&&__LOB_MAPS.crusade)+' artfile '+!!(window.__WBW_ART&&__WBW_ART.files&&__WBW_ART.files.crusade)+' home-horde '+!!$('#home-horde'));
+    var st=q.get('s')||'start';
+    H.open(); await sleep(1500);
+    log('start visible '+!!$('#horde-root .hz-start:not(.hz-hidden)')+' coopbtn '+!!$('#horde-root .hz-coopbtn')+' board '+(($('#horde-root .hz-bd[aria-pressed="true"]')||{}).textContent));
+    if(st==='start'){document.title='READY';return}
+    $('#horde-root .hz-coopbtn').click(); await sleep(1200);
+    log('lobby '+!!$('#horde-root .hz-coopl:not(.hz-hidden)'));
+    if(st==='lobby'){document.title='READY';return}
+    $('#horde-root .hz-cmk').click(); await sleep(6000);
+    log('status '+(($('#horde-root .hz-cst')||{}).textContent)+' code '+(($('#horde-root .hz-ccodeb')||{}).textContent)+' state '+(P._C.state)+' role '+P._C.role);
+    document.title='READY';
+  })().catch(function(e){log('HARN '+e.message);document.title='ERR'})});
+})();
