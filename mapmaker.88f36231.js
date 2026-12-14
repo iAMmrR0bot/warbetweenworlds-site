@@ -68,7 +68,8 @@
   function artUrl(path) { return path && window.WBW_SB ? WBW_SB.url + "/storage/v1/object/public/" + BUCKET + "/" + path : null; }
   var BLANK_ART = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#d9c9a3"/></svg>');
   // Used by index.html (PMAPS1) to draw a player map's board in a war.
-  window.WBW_PM_ART = function (m) { return m && m.imagePath ? artUrl(m.imagePath) : BLANK_ART; };
+  var PM_IMG = {}; // picture of each offered map, for Create a War cards before the map is loaded
+  window.WBW_PM_ART = function (m, id) { var p = m ? m.imagePath : (id && PM_IMG[id]); return p ? artUrl(p) : BLANK_ART; };
   window.WBW_PM_NAMES = window.WBW_PM_NAMES || {};
 
   // ---------------------------------------------------------------------------------------------
@@ -819,7 +820,7 @@
     if (!Array.isArray(om)) return;
     X.syncing = true;
     try {
-      var rows = await req("GET", "/rest/v1/maps?select=map_id,version,name,owner,listed,minp:map->minPlayers,maxp:map->maxPlayers&kind=eq.player&or=(listed.eq.true,owner.eq." + me + ")&order=version.desc&limit=400");
+      var rows = await req("GET", "/rest/v1/maps?select=map_id,version,name,owner,listed,minp:map->minPlayers,maxp:map->maxPlayers,img:map->>imagePath&kind=eq.player&or=(listed.eq.true,owner.eq." + me + ")&order=version.desc&limit=400");
       X.syncAt = Date.now();
       var pick = {};
       (rows || []).forEach(function (r) {
@@ -834,6 +835,7 @@
         for (var i = 0; i < om.length; i++) if (om[i].id === id) e = om[i];
         if (!e) { e = { id: id }; om.push(e); }
         e.version = +r.version; e.min = +r.minp || 2; e.max = +r.maxp || 10; e.pm = true; e.listed = !!r.listed; e.mine = r.owner === me;
+        PM_IMG[id] = typeof r.img === "string" && /^[0-9a-f-]{36}\/[A-Za-z0-9_.-]{1,80}$/.test(r.img) ? r.img : null;
         window.WBW_PM_NAMES[id] = r.name + (r.listed ? "" : " (private)");
         X.online[id] = e;
       });
