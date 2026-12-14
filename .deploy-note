@@ -189,3 +189,4 @@ v2.0.186 wbw-20261214T015733Z-1175cde9 — Truce fixes + each general gets their
 v2.0.187 wbw-20261214T020751Z-85f8ef98 — Truce buttons hidden on offline bot rows (TRUCEFIX1 UI; before/after shots, Tom: "Yes" Dec 14 02:07Z).
 v2.0.188 wbw-20261214T022534Z-165c6bac — Connect Four + Hangman (vs bot and online) + one shared Arcade chat (FIX100_ARCADE_DUO, ARCADECHAT1, CHAT1/ZOOMPIN1; Tom: screenshots "Looks good", DB "Yes, apply it", "Go" Dec 14 02:07Z; DB 0006+0007, arcade-move v2, push-sender v7, ARCADE_WORD_KEY set; reviewer PASS).
 v2.0.189 wbw-20261214T022834Z-9f3f0187 — Co-op Horde easier: each player's troops grow as if holding only their share of the land; solo unchanged (COOP3_EASIER, Tom: "Ship the Horde fix", Dec 14 02:28Z).
+v2.0.190 wbw-20261214T023357Z-22242ed2 — Co-op Horde: once a teammate leaves, new waves are sized for the players still in; growth unchanged (COOP4_LEFT, Tom: "Fix it", Dec 14 02:32Z).
