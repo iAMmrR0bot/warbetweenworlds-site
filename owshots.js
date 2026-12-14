@@ -44,7 +44,7 @@
     }
     var t = u.pathname.replace('/rest/v1/', '');
     if ((init && init.method || 'GET') !== 'GET') return J(null, 201);
-    if (t === 'profiles') return J([{ id: ME, display_name: 'Commander', username: 'Commander', rating: 1200, gold: 500, xp: 0, games_played: 5, wins: 2, losses: 3 }]);
+    if (t === 'profiles') return J([{ id: ME, display_name: 'Commander', username: 'Commander', default_general: 'Glute Nunray', default_color: '#2e86c1', rating: 1200, gold: 500, xp: 0, games_played: 5, wins: 2, losses: 3 }]);
     return J([]);
   }
   var realFetch = window.fetch.bind(window);
