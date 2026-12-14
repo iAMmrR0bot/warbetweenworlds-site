@@ -1032,7 +1032,12 @@
     var c = G.L.C[h], box = $('[data-l="flash"]'), f = el('div', 'wow-flash'); f.style.transform = 'translate(' + f1(c[0]) + 'px,' + f1(c[1]) + 'px)'; f.innerHTML = '<i></i>'; box.appendChild(f);
     return anim(f.firstChild, [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: .35 }, { transform: 'scale(1.2)', opacity: 0 }], { duration: dur(700), delay: dur(delay || 0), easing: 'ease-out', fill: 'both' }).then(function () { f.remove(); });
   }
+  // the header waits for the dice; if the roll animation fails, never leave it stuck on "Rolling the dice."
   function rollDice(d, actor) {
+    var clear = function () { if (!G.diceRolling) return; G.diceRolling = false; try { render(); } catch (_) {} };
+    try { return rollDiceFx(d, actor).then(null, function (e) { clear(); throw e; }); } catch (e) { clear(); throw e; }
+  }
+  function rollDiceFx(d, actor) {
     G.diceRolling = true; sfx('dice');
     var small = [$('[data-d="0"]'), $('[data-d="1"]')];
     if (reduced()) { G.diceRolling = false; render(); return Promise.resolve(); }

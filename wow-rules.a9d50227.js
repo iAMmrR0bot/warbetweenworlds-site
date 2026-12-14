@@ -866,6 +866,8 @@
       if (sp[x.get.k] < x.get.n || x.get.n > x.give.n + 1) continue;
       var gb0 = { F: 0, A: 0, C: 0, P: 0 }; gb0[x.get.k] = x.get.n;
       if (tradeRisk(st, p, x.p, gb0, null, cfg)) continue;                    // filling it would help them too much
+      var th = threat(st, p, x.p, gb0, null); if (th === 'win' || th === 'award') continue;   // every level: no win or award handed over
+      if (cfg.guard && points(st, x.p, false) >= points(st, p, true) + 2) continue;             // WARLORD: no fills for a clear leader
       var hh = clone(h); hh[x.get.k] -= x.get.n; hh[x.give.k] += x.give.n;
       var helps = need(hh, tgt.cost) < need(h, tgt.cost);
       // or a plain good deal: more cards back than paid, of a kind it is short on, without going over the hold limit
@@ -921,7 +923,7 @@
       if (opts.length) return opts[0];
     }
     // fill an Exchange order before offering or using The Bank: a posted order is the cheapest trade on the table
-    if (tgt) { var fm = fillMove(st, p, cfg, tgt); if (fm) return fm; }
+    if (tgt && !cfg.bankOnly) { var fm = fillMove(st, p, cfg, tgt); if (fm) return fm; }
     if (tgt && cfg.offers) { var om = offerMove(st, p, cfg, tgt); if (om) return om; }
     if (tgt && r() < cfg.trade) {
       var bp = bankPlan(st, p, tgt.cost), forT = { k: 'for', b: kindOf(tgt) };
