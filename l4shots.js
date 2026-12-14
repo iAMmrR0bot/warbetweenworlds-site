@@ -41,6 +41,16 @@
     var md = document.getElementById('md100'); if (md) md.scrollIntoView({ block: 'center' });
     if (SC === 'close-sheet') { document.getElementById('md100-close').click(); await wait(400); }
   };
+  SCEN['rating-before'] = SCEN['rating-after'] = async function () {
+    var after = SC === 'rating-after';
+    var PID = '910abd66-0d33-449d-879e-56050c7e6bf0';
+    FAKE.get_public_profile = { id: PID, username: 'GinTommy', display_name: 'GinTommy', default_general: 'Don Meatball',
+      online: { games: 13, wins: 11, losses: 2 }, trophies: [],
+      rating: after ? { rating: 1772, rd: 143, provisional: false, games: 13 } : null };
+    signIn();
+    document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
+    WBW_TC1.profile(PID, 'GinTommy'); await wait(900);
+  };
   window.L4_SCEN = SCEN;
   window.addEventListener('load', function () {
     setTimeout(async function () {
