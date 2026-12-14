@@ -431,7 +431,7 @@
     if (ownOv) setupRoot.style.height = '100%';
     function paint() {
       var saved = lsGet(LS_SAVE, null), rec = lsGet(LS_REC, {}), r = rec[st.level] || { w: 0, l: 0 }, c = roster()[st.gen] || {};
-      var h = '<div class="wows-head"><button type="button" class="ghost-btn" data-a="back" aria-label="Back to boards">' + IC.back + ' BACK</button><h2>WAR OVER WORLDS: THE BELT</h2></div><div class="wows-body">';
+      var h = '<div class="wows-head"><button type="button" class="ghost-btn" data-a="back" aria-label="Back to boards">' + IC.back + ' BACK</button><h2>THE BELT</h2></div><div class="wows-body">';
       if (saved && saved.acts) {
         h += '<div class="panel"><div class="wow-h4">YOUR GAME</div><p class="wow-p" style="margin:6px 0 10px">' + saved.n + ' players · against ' + esc(saved.level) + ' · round ' + esc(roundOf(saved)) + '</p>' +
           '<div style="display:flex;gap:8px"><button type="button" class="gold-btn" data-a="resume" style="flex:1">RESUME</button><button type="button" class="ghost-btn" data-a="drop">NEW GAME</button></div></div>';
@@ -1375,7 +1375,7 @@
     for (var i = 0; i < st.n; i++) rows.push({ i: i, pts: W.points(st, i, true) });
     rows.sort(function (a, b) { return b.pts - a.pts; });
     var ov = el('div', 'wow-over');
-    ov.innerHTML = '<div class="panel"><div class="wow-overt">WAR OVER WORLDS: THE BELT</div><h2>' + (won ? 'You win.' : esc(seatName(st.winner)) + ' wins.') + '</h2>' +
+    ov.innerHTML = '<div class="panel"><div class="wow-overt">THE BELT</div><h2>' + (won ? 'You win.' : esc(seatName(st.winner)) + ' wins.') + '</h2>' +
       '<div class="wow-dim">Round ' + st.round + ' · bots at ' + esc(G.save.level) + '</div><div class="wow-res">' +
       rows.map(function (r) { var medals = (st.tac[r.i].concat(st.newTac[r.i])).filter(function (k) { return k === 'VM'; }).length; return '<div class="wow-line" style="' + (r.i === st.winner ? 'border-color:#f0c75e' : '') + '"><span class="wow-dot" style="background:' + esc(laneColor(r.i)) + '"></span><span class="sp" style="text-align:left">' + esc(seatName(r.i)) + (medals ? ' <span class="wow-dim">· ' + medals + ' Victory Medal' + (medals > 1 ? 's' : '') + '</span>' : '') + '</span><b>' + r.pts + '</b></div>'; }).join('') +
       '</div><button type="button" class="gold-btn wows-start" data-a="again">PLAY AGAIN</button><button type="button" class="ghost-btn" data-a="toarcade">HOME</button></div>';
