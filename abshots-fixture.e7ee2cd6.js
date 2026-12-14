@@ -95,6 +95,10 @@
       waitClick('#btn-arcade-head', function () {
         if (q('abend') === '1') setTimeout(function () { var c = document.querySelectorAll('#arcade-mount .wbwa-cab'); if (c.length) c[c.length - 1].scrollIntoView({ block: 'end' }); }, 900);
         if (!go) return;
+        if (q('abresume') === '1') try {   // the page keys saves by its account id: save under whatever it is now
+          var k = (typeof ACCOUNT_ID !== 'undefined' && ACCOUNT_ID) ? String(ACCOUNT_ID) : ME, all2 = {}; all2[k] = BOT; all2[ME] = BOT; all2.local = BOT;
+          localStorage.setItem('wbw_arcade_duo_v1', JSON.stringify(all2));
+        } catch (e) { }
         waitClick('#arcade-mount .wbwa-cab[data-ab="' + go + '"]', function () {
           var tries = 0, t = setInterval(function () {
             if (!document.querySelector('.wbdu-root .wbdu-scroll') && ++tries < 60) return; clearInterval(t);
