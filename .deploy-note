@@ -215,3 +215,5 @@ v2.0.201 wbw-20261214T125558Z-565f818c — Chess and checkers take taps and drag
 v2.0.202 wbw-20261214T131824Z-b5f5df63 — iPhone sign-in: keeps a backup copy of the sign-in in IndexedDB and puts it back if iOS empties the app's saved sign-in; asks the browser to keep storage; logs a signin_ctx row in client_errors on each new sign-in saying whether it was the Home Screen app and whether storage was brand new (SIGNKEEP1; Tom: "Ship after review" Dec 14 13:17Z; reviewer PASS).
 
 v2.0.203 wbw-20261214T132631Z-b5efad29 — Arcade: games listed A to Z, with a favourite star on each game like Boards; starred games go to the top, Effects stays last (ARCADEABC1; Tom: "Ship Arcade A to Z" Dec 14 13:26Z; second reviewer PASS).
+
+v2.0.204 wbw-20261214T132657Z-fc091c29 — Phone smoothness meter: in sessions Sentry already samples (1 in 20), measures dropped frames, tap-to-next-paint and memory per map and sends a wbw.smoothness transaction to Sentry and a smoothness_window event to PostHog; player-made maps reported as one value; nothing on screen changes (SPEEDMETER1; Tom: "Ship all three" Dec 14 13:21Z; second reviewer PASS on re-check).
