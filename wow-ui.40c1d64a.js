@@ -244,7 +244,24 @@
     '.wows-grid button.on{border-color:#f0c75e;box-shadow:0 0 0 2px #f0c75e,0 0 12px #f0c75e}',
     '.wows-seg{display:flex;border:2px solid var(--bronze-dk);border-radius:8px;overflow:hidden}.wows-seg .diff-btn{flex:1}',
     '.wows-start{font-family:var(--font-head);letter-spacing:.14em;font-size:17px;padding:13px}',
-    '@media (prefers-reduced-motion: reduce){.wow-spot i,.wow-hole .ring,.wow-think i{animation:none}.wow-sheet{transition:none}.wow-hole{transition:none}}'
+    '@media (prefers-reduced-motion: reduce){.wow-spot i,.wow-hole .ring,.wow-think i{animation:none}.wow-sheet{transition:none}.wow-hole{transition:none}}',
+    '.wows-on{display:flex;flex-direction:column;gap:8px}',
+    '.wows-sol{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}',
+    '.wows-sol .wow-pick{padding:9px 4px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}',
+    '.wow-lpt{width:26px;height:26px;border-radius:5px;overflow:hidden;flex:0 0 auto;display:inline-block}',
+    '.wow-lpt img,.wow-lpt svg{width:100%;height:100%;object-fit:cover;display:block}',
+    '.wow-row3 [data-k="clock"]{font-family:var(--font-head);color:#ffe9a3;margin-right:8px}',
+    '.wow-row3 [data-k="clock"].over{color:#ff9d8a}',
+    '.wow-chat{display:flex;flex-direction:column;gap:6px}',
+    '.wow-msg{align-self:flex-start;max-width:86%;padding:6px 9px;border-radius:10px 10px 10px 3px;background:#1d1608;border:1.5px solid #5d4a1e;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}',
+    '.wow-msg b{font-family:var(--font-head);font-size:11px;margin-right:4px}',
+    '.wow-msg.me{align-self:flex-end;border-radius:10px 10px 3px 10px;background:#2b2210}',
+    '.wow-msg.pv{border-style:dashed;border-color:#8a6d2f}',
+    '.wow-to{flex-wrap:wrap}',
+    '.wow-to .diff-btn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.wow-chatf{display:flex;gap:6px;position:sticky;bottom:-14px;padding:6px 0 0;background:var(--wood,#241708)}',
+    '.wow-chatf input{flex:1;min-width:0;font-size:16px;padding:9px 10px;border-radius:8px;border:2px solid #5d4a1e;background:#120c04;color:var(--cream,#efe6cc)}',
+    '.wow-chatf .gold-btn{padding:8px 12px;font-size:12px}'
   ].join('\n');
   function injectCss() { if (doc.getElementById('wow-css')) return; var s = el('style'); s.id = 'wow-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
@@ -387,7 +404,7 @@
     }
     return { v: 1, seed: seed, n: n, level: o.level, human: human, seats: seats, acts: [], botSeed: (seed * 2654435761) >>> 0, ts: Date.now() };
   }
-  function seatName(i) { var s = G.save.seats[i]; if (s.human) return me(); var c = roster()[s.gen]; return c ? c.name : 'General ' + (i + 1); }
+  function seatName(i) { var s = G.save.seats[i]; if (s.human) return me(); if (s.person && s.kind === 'human') return personName(s.person); var c = roster()[s.gen]; return c ? c.name : 'General ' + (i + 1); }
   function seatColor(i) { var c = roster()[G.save.seats[i].gen]; return readable((c && c.color) || ['#FF9A1F', '#3B5BFF', '#178A3C', '#8E24AA'][i]); }
   // Con X is black (#000000) in the roster: on a space board that vanishes, so very dark colours draw as steel grey
   function readable(c) { var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return c; var v = parseInt(m[1], 16), lum = (0.2126 * (v >> 16) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255)) / 255; return lum < 0.2 ? '#8a8a8a' : c; }
@@ -395,7 +412,7 @@
   function isMe(i) { return i === G.save.human; }
   function myTurn() { return G.st.turn === G.save.human && G.st.phase !== 'over'; }
 
-  function save() { if (!G) return; G.save.ts = Date.now(); if (G.st.phase === 'over') lsSet(LS_SAVE, null); else lsSet(LS_SAVE, G.save); }
+  function save() { if (!G || G.on) return; G.save.ts = Date.now(); if (G.st.phase === 'over') lsSet(LS_SAVE, null); else lsSet(LS_SAVE, G.save); }
 
   var ownOv = null;
   // opened from the board picker or the Boards list: a full-screen layer of its own (same stacking level as the Arcade, so YOUR TURN still shows above)
@@ -430,6 +447,7 @@
     setupRoot = el('div', 'wows-root'); host.appendChild(setupRoot);
     if (ownOv) setupRoot.style.height = '100%';
     function paint() {
+      if (OT.view === 'lobby') { setupRoot.innerHTML = '<div class="wows-head"><button type="button" class="ghost-btn" data-on="list" aria-label="Back">' + IC.back + ' BACK</button><h2>THE BELT</h2></div><div class="wows-body">' + otLobbyHtml() + '</div>'; return; }
       var saved = lsGet(LS_SAVE, null), rec = lsGet(LS_REC, {}), r = rec[st.level] || { w: 0, l: 0 }, c = roster()[st.gen] || {};
       var h = '<div class="wows-head"><button type="button" class="ghost-btn" data-a="back" aria-label="Back to boards">' + IC.back + ' BACK</button><h2>THE BELT</h2></div><div class="wows-body">';
       if (saved && saved.acts) {
@@ -445,11 +463,12 @@
         '<div class="wow-h4">BOT LEVEL</div><div class="wows-seg">' + LEVELS.map(function (l) { return '<button type="button" class="diff-btn' + (l === st.level ? ' on' : '') + '" data-l="' + l + '">' + l + '</button>'; }).join('') + '</div>' +
         '<div class="wow-dim">Your record at this level: ' + r.w + ' W · ' + r.l + ' L</div>' +
         '<button type="button" class="gold-btn wows-start" data-a="start">' + (saved ? 'START NEW GAME' : 'START') + '</button></div>' +
-        '<div class="panel"><div class="wow-h4">RULES</div>' + rulesHtml() + '</div></div>';
+        otPanelHtml(st) + '<div class="panel"><div class="wow-h4">RULES</div>' + rulesHtml() + '</div></div>';
       setupRoot.innerHTML = h;
     }
     setupRoot.addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.on != null) { otClick(b, st, paint); return; }
       if (b.dataset.g != null) { st.gen = +b.dataset.g; }
       else if (b.dataset.p) st.players = +b.dataset.p;
       else if (b.dataset.l) st.level = b.dataset.l;
@@ -460,6 +479,7 @@
       lsSet(LS_PREF, st); paint();
     });
     paint();
+    otLoad(paint); if (OT.view === 'lobby' && OT.lobby) otLobbyPoll(paint);
   }
   function roundOf(sv) { try { return W.replay({ players: sv.n, seed: sv.seed }, sv.acts).round || 1; } catch (e) { return '?'; } }
   function rulesHtml() {
@@ -498,14 +518,14 @@
       '<div class="wow-top"><button type="button" class="ghost-btn" data-a="home" aria-label="Back to Home">' + IC.home + ' HOME</button><div class="wow-title"></div>' +
       '<div class="wow-tabs"><button type="button" class="hd-tab" data-a="trade">' + IC.trade + '<span class="wow-badge" data-b="trade" hidden></span><label>TRADE</label></button>' +
       '<button type="button" class="hd-tab" data-a="cards">' + IC.cards + '<span class="wow-badge" data-b="cards" hidden></span><label>CARDS</label></button>' +
-      '<button type="button" class="hd-tab" data-a="log">' + IC.log + '<label>LOG</label></button>' +
+      (G.on ? '<button type="button" class="hd-tab" data-a="chat">' + IC.log + '<span class="wow-badge" data-b="chat" hidden></span><label>CHAT</label></button>' : '<button type="button" class="hd-tab" data-a="log">' + IC.log + '<label>LOG</label></button>') +
       '<button type="button" class="hd-tab" data-a="sound" data-snd>' + IC.soundOff + '<label>SOUND</label></button>' +
       '<button type="button" class="hd-tab" data-a="more">' + IC.more + '<label>MORE</label></button></div></div>' +
       '<div class="wow-tbar"><div class="wow-phases"><div class="wow-segs">' +
       '<button type="button" class="tseg" data-seg="roll">ROLL</button><button type="button" class="tseg" data-seg="trade">TRADE</button><button type="button" class="tseg" data-seg="build">BUILD</button><button type="button" class="tseg" data-seg="end">END TURN</button></div>' +
       '<button type="button" class="ghost-btn wow-cardsbtn" data-a="cards">CARDS (<span data-k="cards">0</span>)</button></div>' +
       '<div class="wow-row2"><div class="die blank" data-d="0">0</div><div class="die blank" data-d="1">0</div><div class="wow-hint" aria-live="polite"></div></div>' +
-      '<div class="wow-row3"><span><b data-k="pts">0</b> / <span data-k="win">10</span> points</span><span class="sp"></span><span>R<b data-k="round">1</b></span><span data-k="hold"></span></div></div>' +
+      '<div class="wow-row3"><span><b data-k="pts">0</b> / <span data-k="win">10</span> points</span><span class="sp"></span>' + (G.on ? '<span data-k="clock"></span>' : '') + '<span>R<b data-k="round">1</b></span><span data-k="hold"></span></div></div>' +
       '<div class="wow-pl"></div>' +
       '<div class="wow-area"><div class="wow-bd"><div class="lyr" data-l="static"></div><svg class="lyr" data-l="lanes"></svg><div class="lyr" data-l="flash"></div><div class="lyr" data-l="hole"></div><div class="lyr" data-l="blds"></div><div class="lyr" data-l="spots"></div></div><div class="wow-label">The Belt</div><button type="button" class="ghost-btn wow-keybtn" data-a="key">KEY</button></div>' +
       '<div class="wow-tray"></div>' +
@@ -526,11 +546,11 @@
     area.addEventListener('pointerup', onBoardTap);
     G.onResize = function () { fitBoard(); };
     global.addEventListener('resize', G.onResize);
-    G.onVis = function () { if (doc.hidden) stopBots(); else if (G && !myTurn() && G.st.phase !== 'over') runBots(); };
+    G.onVis = function () { if (doc.hidden) stopBots(); else if (G && G.on) onlineRefresh(); else if (G && !myTurn() && G.st.phase !== 'over') runBots(); };
     doc.addEventListener('visibilitychange', G.onVis);
   }
   function teardown() {
-    stopBots();
+    stopBots(); onlineUnwire();
     if (G) { global.removeEventListener('resize', G.onResize); doc.removeEventListener('visibilitychange', G.onVis); }
     if (gameRoot && gameRoot.parentNode) gameRoot.parentNode.removeChild(gameRoot);
     gameRoot = null;
@@ -564,7 +584,7 @@
     // top tabs
     var snd = $('[data-snd]'); snd.innerHTML = (soundOn() ? IC.soundOn : IC.soundOff) + '<label>SOUND</label>';
     var toMe = st.offers.filter(function (o) { return o.to === p; }).length;
-    badge('trade', st.phase === 'over' ? 0 : toMe); badge('cards', 0);
+    badge('trade', st.phase === 'over' ? 0 : toMe); badge('cards', 0); if (G.on) badge('chat', G.on.unread);
     // phase segs
     var ph = st.phase;
     seg('roll', mine && ph === 'roll', !(mine && ph === 'roll'));
@@ -621,13 +641,14 @@
   function renderPlayers() {
     var st = G.st, box = $('.wow-pl'), h = '';
     for (var i = 0; i < st.n; i++) {
-      var hs = isMe(i) ? W.sum(G.disp || st.hands[i]) : W.sum(st.hands[i]), aw = '';
+      var hs = isMe(i) ? W.sum(G.disp || st.hands[i]) : cnt(st, i), aw = '';
       if (st.lord === i) aw += '<span title="Warp Lord">' + IC.lord + '</span>';
       if (st.fleet === i) aw += '<span title="Fleet Command">' + IC.fleet + '</span>';
       h += '<div class="wow-chip' + (st.turn === i && st.phase !== 'over' ? ' on' : '') + (st.turn === i && !isMe(i) && st.phase !== 'over' ? ' thinking' : '') + '" data-seat="' + i + '" style="--c:' + esc(seatColor(i)) + '">' +
         '<div class="pt">' + portrait(G.save.seats[i].gen, 30, isMe(i)) + '</div><div class="mid"><div class="nm" style="color:' + esc(ink(seatColor(i))) + '">' + esc(seatName(i)) + '</div>' +
-        '<div class="st"><b data-pts>' + W.points(st, i, isMe(i)) + '</b><span>pts</span><span data-cards>' + hs + '</span>' + aw + '</div></div><div class="wow-think"><i></i><i></i><i></i></div></div>';
+        '<div class="st"><b data-pts>' + pts(st, i) + '</b><span>pts</span><span data-cards>' + hs + '</span>' + aw + '</div></div><div class="wow-think"><i></i><i></i><i></i></div></div>';
     }
+    h += onlineChipTail();
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   function renderLanes() {
@@ -717,7 +738,8 @@
   function costHtml(cost) { var h = ''; RES.forEach(function (k) { for (var i = 0; i < (cost[k] | 0); i++) h += glyphSvg(k, 11); }); return '<span class="cost">' + h + '</span>'; }
   function renderTray() {
     var st = G.st, p = G.save.human, tray = $('.wow-tray'), h;
-    if (st.phase === 'over') h = '<button type="button" class="gold-btn wow-roll" data-a="again">PLAY AGAIN</button>';
+    if (st.phase === 'over') h = '<button type="button" class="gold-btn wow-roll" data-a="again">' + (G.on ? 'BACK TO THE BELT' : 'PLAY AGAIN') + '</button>';
+    else if (!myTurn() && G.on) h = '<div class="wow-wait">' + esc(seatName(st.turn)) + ' is playing <span class="wow-dim" data-clock>' + clockText(clockLeft()) + '</span></div>';
     else if (!myTurn()) h = '<div class="wow-wait">' + esc(seatName(st.turn)) + (G.save.seats[st.turn].human ? '' : ' is playing') + ' <span class="wow-dim">· tap the board to speed up</span></div>';
     else if (G.mode === 'setup') h = '<button type="button" class="gold-btn wow-roll" data-a="place"' + (G.sel != null && G.sel2 != null ? '' : ' disabled') + '>PLACE</button><button type="button" class="ghost-btn" data-a="cancel"' + (G.sel != null ? '' : ' disabled') + '>BACK</button>';
     else if (st.phase === 'roll') {
@@ -751,7 +773,7 @@
   function renderAsk() {
     var area = $('.wow-area'), old = area.querySelector('.wow-ask'), st = G.st, p = G.save.human, h = '';
     if (myTurn() && G.mode === 'victim') {
-      h = '<div class="wow-p">Take 1 card from:</div><div class="row">' + G.victims.map(function (v) { return '<button type="button" class="gold-btn" data-victim="' + v + '"><span class="wow-dot" style="display:inline-block;background:' + esc(seatColor(v)) + '"></span> ' + esc(seatName(v)) + ' (' + W.sum(st.hands[v]) + ')</button>'; }).join('') + '</div>';
+      h = '<div class="wow-p">Take 1 card from:</div><div class="row">' + G.victims.map(function (v) { return '<button type="button" class="gold-btn" data-victim="' + v + '"><span class="wow-dot" style="display:inline-block;background:' + esc(seatColor(v)) + '"></span> ' + esc(seatName(v)) + ' (' + cnt(st, v) + ')</button>'; }).join('') + '</div>';
     } else if (myTurn() && st.phase === 'main' && !G.mode) {
       var of = st.offers.filter(function (o) { return o.to === p; })[0];
       if (of && !G.dismissed[of.id]) h = '<div class="wow-p"><b style="color:' + esc(ink(seatColor(of.from))) + '">' + esc(seatName(of.from)) + '</b> offers ' + bagText(of.give) + ' for ' + bagText(of.get) + '.</div><div class="row"><button type="button" class="gold-btn" data-offer="accept" data-id="' + of.id + '"' + (W.has(st.hands[p], of.get) ? '' : ' disabled') + '>ACCEPT</button><button type="button" class="ghost-btn" data-offer="decline" data-id="' + of.id + '">DECLINE</button><button type="button" class="ghost-btn" data-offer="later" data-id="' + of.id + '">LATER</button></div>';
@@ -780,12 +802,14 @@
     if (a === 'trade') { openTrade(); return; }
     if (a === 'cards') { openCards(); return; }
     if (a === 'log') { openLog(); return; }
+    if (a === 'chat' && G.on) { openChat(); return; }
     if (a === 'more') { openMore(); return; }
     if (a === 'key') { openKey(); return; }
     if (a === 'roll') { doAct({ t: 'roll' }); return; }
     if (a === 'cancel') { if (G.mode === 'setup') { if (G.sel2 != null) G.sel2 = null; else G.sel = null; } else { G.mode = null; G.sel = null; G.hj = null; } render(); return; }
     if (a === 'confirm') { confirmBuild(); return; }
     if (a === 'place') { if (G.sel != null && G.sel2 != null) { var c = G.sel, e = G.sel2; G.sel = G.sel2 = null; G.newLane = e; doAct({ t: 'place', c: c, e: e }); } return; }
+    if (a === 'again' && G.on) { closeOver(); onlineExit(); return; }
     if (a === 'again') { closeOver(); var pr = lsGet(LS_PREF, {}); startGame(newGame({ gen: G.save.seats[G.save.human].gen, players: G.save.n, level: G.save.level })); return; }
     if (a === 'toarcade') { goHome(); return; }
   }
@@ -820,7 +844,7 @@
   function onBoardTap(e) {
     if (!G || !G.pd) return;
     var moved = Math.hypot(e.clientX - G.pd.x, e.clientY - G.pd.y) > 12; G.pd = null; if (moved) return;
-    if (!myTurn()) { if (G.botRun) { FAST = .2; } return; }
+    if (!myTurn()) { if (G.botRun || (G.on && G.on.playing)) { FAST = .2; } return; }
     var sp = G.spots || []; if (!sp.length) return;
     var bd = $('.wow-bd').getBoundingClientRect(), bx = (e.clientX - bd.left) / G.scale, by = (e.clientY - bd.top) / G.scale;
     var best = null, bdist = 1e9;
@@ -841,7 +865,7 @@
       render(); return;
     }
     if (G.mode === 'hole') {
-      var vs = W.victims(st, p, s.i);
+      var vs = victimsOn(st, p, s.i);
       if (vs.length > 1) { G.mode = 'victim'; G.holeCell = s.i; G.victims = vs; render(); return; }
       G.mode = null; doAct({ t: 'hole', cell: s.i, victim: vs.length ? vs[0] : undefined }); return;
     }
@@ -871,6 +895,7 @@
   /* ---------------- applying actions ---------------- */
   function doAct(a) {
     if (a && a.why) { a = Object.assign({}, a); delete a.why; }
+    if (G.on) return onlineDo(a);
     var st = G.st, actor = a.t === 'cancel' && a.p != null ? a.p : st.turn, err = W.check(st, a);
     if (err) { G.log.unshift({ t: cap(err) + '.', mine: true, at: Date.now() }); render(); nope(); return false; }
     var prev = st; G.st = W.apply(st, a); G.save.acts.push(a);
@@ -907,7 +932,7 @@
   var botTimer = 0;
   function stopBots() { if (G) G.botRun = 0; FAST = 1; }
   function runBots() {
-    if (!G || G.botRun || G.st.phase === 'over' || myTurn() || doc.hidden) return;
+    if (!G || G.on || G.botRun || G.st.phase === 'over' || myTurn() || doc.hidden) return;
     var token = G.botRun = (Date.now() + Math.random()) || 1;
     (async function loop() {
       var last = null;
@@ -966,7 +991,7 @@
       s += '.';
     } else if (t === 'build') s = who + ' ' + verb('built', 'built') + ' ' + { lane: 'a Warp lane', outpost: 'an Outpost', stronghold: 'a Stronghold', tactic: '' }[a.k] + '.';
     if (t === 'build' && a.k === 'tactic') s = who + ' ' + verb('bought', 'bought') + ' a Tactic.';
-    else if (t === 'bank') s = who + ' traded ' + (prev.hands[p][a.give] - next.hands[p][a.give]) + ' ' + NAMES[a.give] + ' to The Bank for 1 ' + NAMES[a.get] + '.';
+    else if (t === 'bank') s = who + ' traded ' + W.bankCost(prev, p, a.give, a.get) + ' ' + NAMES[a.give] + ' to The Bank for 1 ' + NAMES[a.get] + '.';
     else if (t === 'post') s = who + ' posted ' + a.give.n + ' ' + NAMES[a.give.k] + ' for ' + a.get.n + ' ' + NAMES[a.get.k] + (a.lots > 1 ? ' (' + a.lots + ' lots)' : '') + ' on the Exchange.';
     else if (t === 'fill') { var ps = prev.posts.filter(function (x) { return x.id === a.id; })[0]; if (ps) s = who + ' filled ' + (isMe(ps.p) ? 'your' : seatName(ps.p) + '\'s') + ' order: ' + (ps.give.n * a.lots) + ' ' + NAMES[ps.give.k] + ' for ' + (ps.get.n * a.lots) + ' ' + NAMES[ps.get.k] + '.'; }
     else if (t === 'offer' || t === 'counter') { var to = t === 'offer' ? a.to : (prev.offers.filter(function (o) { return o.id === a.id; })[0] || {}).from; s = who + ' offered ' + (isMe(to) ? 'you' : seatName(to)) + ' ' + bagText(W_bag(a.give)) + ' for ' + bagText(W_bag(a.get)) + '.'; }
@@ -1125,7 +1150,7 @@
       jobs.push(sleep(dur(500)));
     } else if (t === 'bank') {
       sfx('trade');
-      var bankAt = { x: gameRoot.clientWidth / 2, y: elCenter($('.wow-area')).y - 40 }, n = prev.hands[actor][a.give] - next.hands[actor][a.give];
+      var bankAt = { x: gameRoot.clientWidth / 2, y: elCenter($('.wow-area')).y - 40 }, n = W.bankCost(prev, actor, a.give, a.get);
       for (var i = 0; i < Math.min(n, 4); i++) jobs.push(fly(a.give, handTarget(actor, a.give), bankAt, i * 45, null, 18));
       jobs.push(fly(a.get, bankAt, handTarget(actor, a.get), 260, function () { bump(isMe(actor) ? $('.wow-hand [data-res="' + a.get + '"]') : $('.wow-chip[data-seat="' + actor + '"]')); }));
     } else if (t === 'fill' || t === 'accept') {
@@ -1251,7 +1276,7 @@
           '<p class="wow-dim">Posted cards are held until someone fills the order on their turn, or you take it down. Orders come down after 2 rounds.</p>';
       } else {
         var o = form.offer;
-        out += '<div class="wow-h4">OFFER TO</div><div class="wow-grid4">' + [0, 1, 2, 3].filter(function (i) { return i < st.n && i !== p; }).map(function (i) { return '<button type="button" class="wow-pick' + (o.to === i ? ' on' : '') + '" data-to="' + i + '"><span class="wow-dot" style="background:' + esc(laneColor(i)) + '"></span>' + esc(seatName(i)) + '<small>' + W.sum(st.hands[i]) + ' cards</small></button>'; }).join('') + '</div>';
+        out += '<div class="wow-h4">OFFER TO</div><div class="wow-grid4">' + [0, 1, 2, 3].filter(function (i) { return i < st.n && i !== p; }).map(function (i) { return '<button type="button" class="wow-pick' + (o.to === i ? ' on' : '') + '" data-to="' + i + '"><span class="wow-dot" style="background:' + esc(laneColor(i)) + '"></span>' + esc(seatName(i)) + '<small>' + cnt(st, i) + ' cards</small></button>'; }).join('') + '</div>';
         out += '<div class="wow-h4">YOU GIVE</div>' + RES.map(function (k) { return '<div class="wow-line">' + glyphSvg(k, 18) + '<span class="sp">' + NAMES[k] + ' <span class="wow-dim">(' + h[k] + ')</span></span>' + stepper('og' + k, o.give[k]) + '</div>'; }).join('');
         out += '<div class="wow-h4">YOU GET</div>' + RES.map(function (k) { return '<div class="wow-line">' + glyphSvg(k, 18) + '<span class="sp">' + NAMES[k] + '</span>' + stepper('ow' + k, o.get[k]) + '</div>'; }).join('');
         var oa = { t: 'offer', to: o.to, give: o.give, get: o.get }, oerr = !can ? 'not your turn' : o.to == null ? 'pick a General' : W.check(st, oa);
@@ -1308,6 +1333,7 @@
     });
   }
   function openMore() {
+    if (G.on) return openMoreOnline();
     openSheet('Game', function () {
       return '<p class="wow-p">' + G.save.n + ' players · bots at ' + esc(G.save.level) + ' · round ' + Math.max(1, G.st.round) + '</p>' +
         '<div class="wow-h4">RULES</div>' + rulesHtml() +
@@ -1322,6 +1348,7 @@
   }
   // HOME leaves for the War Between Worlds Home screen; the game is saved and resumes from The Belt
   function goHome() {
+    if (G && G.on) OT.open = 0;
     stopBots(); save(); closeSheet(); close();
     try { if (typeof global.showScreen === 'function') global.showScreen('screen-home'); } catch (e) { }
   }
@@ -1381,16 +1408,16 @@
   function showOver() {
     if (!gameRoot || gameRoot.querySelector('.wow-over')) return;
     var st = G.st, p = G.save.human, won = st.winner === p;
-    if (!G.recorded) { G.recorded = true; record(won); lsSet(LS_SAVE, null); }
+    if (!G.recorded && !G.on) { G.recorded = true; record(won); lsSet(LS_SAVE, null); }
     sfx(won ? 'award' : 'lose');
     var rows = [];
-    for (var i = 0; i < st.n; i++) rows.push({ i: i, pts: W.points(st, i, true) });
+    for (var i = 0; i < st.n; i++) rows.push({ i: i, pts: G.on ? pts(st, i) : W.points(st, i, true) });
     rows.sort(function (a, b) { return b.pts - a.pts; });
     var ov = el('div', 'wow-over');
     ov.innerHTML = '<div class="panel"><div class="wow-overt">THE BELT</div><h2>' + (won ? 'You win.' : esc(seatName(st.winner)) + ' wins.') + '</h2>' +
-      '<div class="wow-dim">Round ' + st.round + ' · bots at ' + esc(G.save.level) + '</div><div class="wow-res">' +
-      rows.map(function (r) { var medals = (st.tac[r.i].concat(st.newTac[r.i])).filter(function (k) { return k === 'VM'; }).length; return '<div class="wow-line" style="' + (r.i === st.winner ? 'border-color:#f0c75e' : '') + '"><span class="wow-dot" style="background:' + esc(laneColor(r.i)) + '"></span><span class="sp" style="text-align:left">' + esc(seatName(r.i)) + (medals ? ' <span class="wow-dim">· ' + medals + ' Victory Medal' + (medals > 1 ? 's' : '') + '</span>' : '') + '</span><b>' + r.pts + '</b></div>'; }).join('') +
-      '</div><button type="button" class="gold-btn wows-start" data-a="again">PLAY AGAIN</button><button type="button" class="ghost-btn" data-a="toarcade">HOME</button></div>';
+      '<div class="wow-dim">Round ' + st.round + (G.on ? ' · online table' : '') + ' · bots at ' + esc(G.save.level) + '</div><div class="wow-res">' +
+      rows.map(function (r) { var medals = (Array.isArray(st.tac[r.i]) ? st.tac[r.i].concat(st.newTac[r.i]) : []).filter(function (k) { return k === 'VM'; }).length; return '<div class="wow-line" style="' + (r.i === st.winner ? 'border-color:#f0c75e' : '') + '"><span class="wow-dot" style="background:' + esc(laneColor(r.i)) + '"></span><span class="sp" style="text-align:left">' + esc(seatName(r.i)) + (medals ? ' <span class="wow-dim">· ' + medals + ' Victory Medal' + (medals > 1 ? 's' : '') + '</span>' : '') + '</span><b>' + r.pts + '</b></div>'; }).join('') +
+      '</div><button type="button" class="gold-btn wows-start" data-a="again">' + (G.on ? 'BACK TO THE BELT' : 'PLAY AGAIN') + '</button><button type="button" class="ghost-btn" data-a="toarcade">HOME</button></div>';
     gameRoot.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('on'); });
     if (won) { var c = elCenter(ov.querySelector('h2')); sparks(c, 22, 120); setTimeout(function () { sparks(c, 16, 90); }, 260); }
@@ -1398,5 +1425,464 @@
   }
   function closeOver() { var o = gameRoot && gameRoot.querySelector('.wow-over'); if (o) o.remove(); }
 
-  global.WBW_WOW_UI = { open: open, close: close, _g: function () { return G; }, _act: function (a) { return doAct(a); }, _fast: function (v) { FAST = v; } };
+  /* =================================================================== */
+  /*          online tables (BELTONLINE1, PROPOSED, server half on branch)          */
+  /* =================================================================== */
+  // Friends sit at one table and bots fill the other seats. The server deals, rolls and plays the bots (Edge Function
+  // belt-move); this screen plays back each step it sends, the same way it shows a bot game. The online panel stays
+  // hidden when the player is signed out or the server half is missing. A test stub can stand in as window.WBW_BELT_NET.
+  var OT = { off: null, list: null, view: 'list', soldiers: null, pick: [], clock: 'live', lobby: null, err: '', busy: 0, poll: 0, open: 0 };
+  var OT_OFF_KEY = 'wbw_belt_online_off';
+  var BT_MSG = {
+    bt_not_your_turn: 'It is not your turn.', bt_stale: 'The table moved on. Showing the latest.', bt_over: 'This game is over.',
+    bt_not_found: 'That table is gone.', bt_not_playing: 'You left this table.', bt_not_soldier: 'You can only invite Fellow Soldiers.',
+    bt_invite_someone: 'Pick at least one Fellow Soldier.', bt_too_many: 'Too many players for this table.',
+    bt_too_many_tables: 'You have 5 tables waiting. Start or close one first.', bt_rate: 'Too many at once. Try again in a moment.',
+    bt_general_taken: 'Someone at this table plays that General. Pick another one.', bt_need_players: 'Wait for a friend to join first.',
+    bt_not_host: 'Only the host can start.', bt_not_invited: 'That invite is gone.', bt_chat_long: 'Keep it under 200 characters.',
+    bt_chat_empty: 'Type something first.', bt_chat_closed: 'Chat for this table is closed.', bt_bad_player: 'You cannot message that player.',
+    bt_illegal: 'That move is not allowed.', bt_auth: 'Sign in again to play online.'
+  };
+  function btCode(e) { var m = String((e && e.message) || '') + ' ' + String((e && e.body && e.body.message) || ''); return (/bt_[a-z_]+/.exec(m) || [])[0] || ''; }
+  function btText(e) { return BT_MSG[btCode(e)] || 'Could not do that. Check your connection and try again.'; }
+  function missingFn(e) { var m = String((e && e.message) || '') + ' ' + String((e && e.code) || '') + ' ' + String((e && e.body && e.body.code) || ''); return (e && e.status === 404) || /PGRST202|42883|does not exist|Could not find the function/.test(m); }
+
+  function beltNet() {
+    function sb() { try { var s = global.WBW_SB; return s && s.rpc && s.session && s.session() ? s : null; } catch (e) { return null; } }
+    function rpc(n, a) { var s = sb(); if (!s) return Promise.reject(new Error('signed out')); try { return Promise.resolve(s.rpc(n, a || {})); } catch (e) { return Promise.reject(e); } }
+    function edge(body, retried) {
+      var s = sb(); if (!s) return Promise.reject(new Error('signed out'));
+      var tok = null; try { tok = s.session().access_token; } catch (e) { }
+      if (!tok) return Promise.reject(new Error('signed out'));
+      return fetch(s.url + '/functions/v1/belt-move', { method: 'POST', body: JSON.stringify(body),
+          headers: { apikey: s.anonKey, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' } })
+        .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { } return { r: r, j: j }; }); })
+        .then(function (x) {
+          if (x.r.status === 401 && !retried && s.refresh) return Promise.resolve(s.refresh()).then(function (ok) { if (ok && ok.ok) return edge(body, true); throw new Error('bt_auth'); });
+          if (!x.r.ok) { var e = new Error((x.j && x.j.message) || ('HTTP ' + x.r.status)); e.status = x.r.status; e.detail = x.j && x.j.detail; throw e; }
+          return x.j;
+        });
+    }
+    // Realtime (Supabase broadcast, private topics): one socket, any number of topics. on(topic, event, payload); ok(topic)
+    function listen(topics, on, ok) {
+      var s = sb(), tok = null; try { tok = s.session().access_token; } catch (e) { }
+      var me = { ws: null, ref: 0, hb: 0, retry: 0, dead: false, joined: {} };
+      function snd(t, ev, p) { try { if (me.ws && me.ws.readyState === 1) { me.ws.send(JSON.stringify({ topic: t, event: ev, payload: p, ref: String(++me.ref) })); return true; } } catch (e) { } return false; }
+      function connect() {
+        if (me.dead || !s || !tok || !global.WebSocket) return;
+        var ws; try { ws = new WebSocket(s.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(s.anonKey) + '&vsn=1.0.0'); } catch (e) { return; }
+        me.ws = ws; me.joined = {};
+        ws.onopen = function () {
+          if (me.ws !== ws) return;
+          topics.forEach(function (t) { snd('realtime:' + t, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, private: true }, access_token: tok }); });
+          clearInterval(me.hb); me.hb = setInterval(function () { snd('phoenix', 'heartbeat', {}); }, 25e3);
+        };
+        ws.onmessage = function (ev) {
+          if (me.ws !== ws) return;
+          var m = null; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          if (!m || typeof m.topic !== 'string' || m.topic.indexOf('realtime:') !== 0) return;
+          var t = m.topic.slice(9);
+          if (topics.indexOf(t) < 0) return;
+          if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && !me.joined[t]) { me.joined[t] = 1; if (ok) ok(t, true); }
+          else if (m.event === 'broadcast' && m.payload) on(t, m.payload.event, m.payload.payload || {});
+          else if (m.event === 'phx_error' || m.event === 'phx_close') { me.joined[t] = 0; if (ok) ok(t, false); }
+        };
+        ws.onclose = function () {
+          if (me.ws !== ws) return;
+          clearInterval(me.hb); topics.forEach(function (t) { if (me.joined[t] && ok) ok(t, false); }); me.joined = {};
+          if (!me.dead) me.retry = setTimeout(connect, 4000);
+        };
+      }
+      connect();
+      return {
+        send: function (t, ev, p) { return !!me.joined[t] && snd('realtime:' + t, 'broadcast', { type: 'broadcast', event: ev, payload: p }); },
+        up: function (t) { return !!me.joined[t]; },
+        close: function () { me.dead = true; clearInterval(me.hb); clearTimeout(me.retry); try { if (me.ws) me.ws.close(); } catch (e) { } me.ws = null; }
+      };
+    }
+    return {
+      available: function () { return !!sb(); },
+      me: function () { try { return sb().session().user.id; } catch (e) { return null; } },
+      list: function () { return rpc('belt_list', {}); },
+      soldiers: function () { return rpc('fs_list', {}).then(function (d) { return (d && Array.isArray(d.soldiers) ? d.soldiers : []).filter(function (x) { return x && typeof x.id === 'string'; }); }); },
+      create: function (o) { return rpc('belt_create', { p_n: o.n, p_clock: o.clock, p_level: o.level, p_gen: o.gen, p_invite: o.invite }); },
+      respond: function (tid, yes, gen) { return rpc('belt_respond', { p_table: tid, p_accept: !!yes, p_gen: gen }); },
+      leave: function (tid) { return rpc('belt_leave', { p_table: tid }); },
+      table: function (tid) { return rpc('belt_table', { p_table: tid }); },
+      view: function (tid, have) { return rpc('belt_view', { p_table: tid, p_have: have == null ? -1 : have }); },
+      start: function (tid, gens) { return edge({ op: 'start', p_table: tid, p_bot_gens: gens }); },
+      move: function (tid, ply, a) { return edge({ op: 'move', p_table: tid, p_ply: ply, p_move: a }); },
+      nudge: function (tid) { return edge({ op: 'nudge', p_table: tid }); },
+      chatList: function (tid, after) { return rpc('belt_chat_list', { p_table: tid, p_after: after || 0 }); },
+      chatSend: function (tid, body, to) { return rpc('belt_chat_send', { p_table: tid, p_body: body, p_to: to || null }); },
+      listen: listen
+    };
+  }
+  function bnet() { return global.WBW_BELT_NET || beltNet(); }
+  function onlineOk() { var n = bnet(); if (!n.available()) return false; if (OT.off) return false; try { var o = +global.localStorage.getItem(OT_OFF_KEY) || 0; if (o > Date.now()) return false; } catch (e) { } return true; }
+  function personName(p) { return p ? String(p.name || p.username || 'Player') : 'Player'; }
+
+  /* ---------------- online: setup screen panel ---------------- */
+  function otLoad(paint) {
+    if (!onlineOk() || OT.busy) return;
+    OT.busy = 1;
+    bnet().list().then(function (d) { OT.busy = 0; OT.list = Array.isArray(d) ? d : []; paint(); }, function (e) {
+      OT.busy = 0;
+      if (missingFn(e)) { OT.off = true; try { global.localStorage.setItem(OT_OFF_KEY, String(Date.now() + 6 * 36e5)); } catch (x) { } }
+      paint();
+    });
+  }
+  function otRowHtml(t) {
+    var mine = t.my_seat, seats = t.seats || [], names = [];
+    seats.forEach(function (s) { if (s.seat === mine) return; if (s.person) names.push(personName(s.person)); });
+    var who = names.length ? names.join(', ') : 'Bots';
+    var line, btn;
+    if (t.my_kind === 'invited') { line = esc(personName(t.host)) + ' invited you · ' + t.n + ' players · ' + (t.clock === 'daily' ? 'Daily' : 'Live'); btn = '<button type="button" class="gold-btn" data-on="accept" data-t="' + esc(t.id) + '">JOIN</button><button type="button" class="ghost-btn" data-on="decline" data-t="' + esc(t.id) + '">NO</button>'; }
+    else if (t.status === 'lobby') { line = 'Waiting to start · with ' + esc(who); btn = '<button type="button" class="ghost-btn" data-on="lobby" data-t="' + esc(t.id) + '">OPEN</button>'; }
+    else if (t.status === 'active') { line = (t.turn_seat === mine ? '<b>Your turn</b>' : 'Their turn') + ' · with ' + esc(who); btn = '<button type="button" class="' + (t.turn_seat === mine ? 'gold-btn' : 'ghost-btn') + '" data-on="play" data-t="' + esc(t.id) + '">PLAY</button>'; }
+    else { line = (t.winner_seat === mine ? 'You won' : t.status === 'closed' ? 'Closed' : 'Finished') + ' · with ' + esc(who); btn = t.status === 'finished' ? '<button type="button" class="ghost-btn" data-on="play" data-t="' + esc(t.id) + '">VIEW</button>' : ''; }
+    return '<div class="wow-line"><span class="sp">' + line + '</span>' + btn + '</div>';
+  }
+  function otPanelHtml(st) {
+    if (!onlineOk()) return '';
+    var h = '<div class="panel wows-on"><div class="wow-h4">PLAY WITH FRIENDS</div>';
+    if (OT.err) h += '<div class="wow-err">' + esc(OT.err) + '</div>';
+    if (OT.view === 'invite') {
+      var max = st.players - 1, sol = OT.soldiers;
+      if (OT.pick.length > max) OT.pick.length = max;
+      h += '<p class="wow-dim" style="margin:4px 0">Pick up to ' + max + ' Fellow Soldier' + (max > 1 ? 's' : '') + '. Bots fill the other seats.</p>';
+      if (!sol) h += '<p class="wow-dim">Loading.</p>';
+      else if (!sol.length) h += '<p class="wow-dim">No Fellow Soldiers yet. Add them in Online Mode.</p>';
+      else h += '<div class="wows-sol">' + sol.map(function (s) { var on = OT.pick.indexOf(s.id) >= 0; return '<button type="button" class="wow-pick' + (on ? ' on' : '') + '" data-on="pick" data-u="' + esc(s.id) + '">' + esc(personName(s)) + '</button>'; }).join('') + '</div>';
+      h += '<div class="wow-h4">TURN CLOCK</div><div class="wows-seg"><button type="button" class="diff-btn' + (OT.clock === 'live' ? ' on' : '') + '" data-on="clock" data-c="live">LIVE · 2 MIN</button><button type="button" class="diff-btn' + (OT.clock === 'daily' ? ' on' : '') + '" data-on="clock" data-c="daily">DAILY · 24 H</button></div>' +
+        '<div class="wow-dim">' + st.players + ' players · bots at ' + esc(st.level) + ' · you play ' + esc((roster()[st.gen] || {}).name || '') + '. A turn that runs out of time is played by a bot.</div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="gold-btn" data-on="create" style="flex:1"' + (OT.pick.length ? '' : ' disabled') + '>SEND INVITES</button><button type="button" class="ghost-btn" data-on="list">BACK</button></div>';
+    } else {
+      var list = OT.list;
+      if (!list) h += '<p class="wow-dim">Loading.</p>';
+      else list.forEach(function (t) { h += otRowHtml(t); });
+      h += '<button type="button" class="gold-btn" data-on="invite">NEW TABLE WITH FRIENDS</button>';
+    }
+    return h + '</div>';
+  }
+  function otLobbyHtml() {
+    var t = OT.lobby; if (!t) return '<div class="panel"><p class="wow-dim">Loading.</p></div>';
+    var h = '<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="wow-h4">TABLE · ' + t.n + ' PLAYERS · ' + (t.clock === 'daily' ? 'DAILY' : 'LIVE') + ' · BOTS AT ' + esc(t.level) + '</div>';
+    if (OT.err) h += '<div class="wow-err">' + esc(OT.err) + '</div>';
+    var joined = 0;
+    for (var i = 0; i < t.n; i++) {
+      var s = (t.seats || []).filter(function (x) { return x.seat === i; })[0], txt, c = s && s.gen != null ? (roster()[s.gen] || {}) : {};
+      if (!s || s.kind === 'open' || s.kind === 'bot') txt = '<span class="wow-dim">Bot</span>';
+      else if (s.kind === 'invited') txt = esc(personName(s.person)) + ' <span class="wow-dim">· invited</span>';
+      else { txt = esc(personName(s.person)) + ' <span class="wow-dim">· ' + esc(c.name || '') + (s.seat === t.my_seat ? ' · you' : '') + '</span>'; joined++; }
+      h += '<div class="wow-line">' + (s && s.kind === 'human' && s.gen != null ? '<span class="wow-lpt">' + portrait(s.gen, 26, s.seat === t.my_seat) + '</span>' : '<span class="wow-dot" style="background:#5d4a1e"></span>') + '<span class="sp">' + txt + '</span></div>';
+    }
+    if (t.status === 'lobby') {
+      if (t.is_host) h += '<button type="button" class="gold-btn wows-start" data-on="start"' + (joined >= 2 ? '' : ' disabled') + '>START</button><div class="wow-dim">' + (joined >= 2 ? 'Seats nobody has joined go to bots.' : 'Waiting for a friend to join.') + '</div><button type="button" class="ghost-btn" data-on="leave">CLOSE TABLE</button>';
+      else h += '<div class="wow-dim">Waiting for ' + esc(personName(t.host)) + ' to start.</div><button type="button" class="ghost-btn" data-on="leave">LEAVE TABLE</button>';
+    } else if (t.status === 'closed') h += '<p class="wow-dim">This table was closed.</p>';
+    h += '<button type="button" class="ghost-btn" data-on="list">BACK</button>';
+    return h + '</div>';
+  }
+  // the host picks the bots' Generals the way a bot game does: far in colour from the people at the table
+  function pickBotGens(humans, count) {
+    var rgb = function (g) { var c = String((roster()[g] || {}).color || '#888888').replace('#', ''); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; };
+    var far = function (g, taken) { var a = rgb(g); return taken.every(function (t) { var b = rgb(t); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= 110; }); };
+    var pool = [], taken = humans.slice(), out = [];
+    roster().forEach(function (c, i) { if (i < 10 && humans.indexOf(i) < 0) pool.push(i); });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    while (out.length < count && pool.length) { var k = 0; while (k < pool.length - 1 && !far(pool[k], taken)) k++; var g = pool.splice(k, 1)[0]; taken.push(g); out.push(g); }
+    return out;
+  }
+  function otLobbyPoll(paint) {
+    clearInterval(OT.poll);
+    OT.poll = setInterval(function () {
+      if (!setupRoot || OT.view !== 'lobby' || !OT.lobby) { clearInterval(OT.poll); return; }
+      if (doc.hidden) return;
+      bnet().table(OT.lobby.id).then(function (t) {
+        if (OT.view !== 'lobby' || !OT.lobby || !t || t.id !== OT.lobby.id) return;
+        OT.lobby = t;
+        if (t.status === 'active' && t.my_kind === 'human') { clearInterval(OT.poll); startOnline(t.id); return; }
+        paint();
+      }, function () { });
+    }, 3000);
+  }
+  // returns true when the click was an online-panel button
+  function otClick(b, st, paint) {
+    var d = b.dataset, act = d.on; if (act == null) return false;
+    var n = bnet(); OT.err = '';
+    var fail = function (e) { OT.err = btText(e); b.disabled = false; paint(); };
+    if (act === 'invite') { OT.view = 'invite'; OT.pick = []; paint(); if (!OT.soldiers) n.soldiers().then(function (s) { OT.soldiers = s; paint(); }, function () { OT.soldiers = []; paint(); }); return true; }
+    if (act === 'list') { OT.view = 'list'; OT.lobby = null; clearInterval(OT.poll); paint(); otLoad(paint); return true; }
+    if (act === 'pick') { var u = d.u, ix = OT.pick.indexOf(u); if (ix >= 0) OT.pick.splice(ix, 1); else { if (OT.pick.length >= st.players - 1) OT.pick.shift(); OT.pick.push(u); } paint(); return true; }
+    if (act === 'clock') { OT.clock = d.c === 'daily' ? 'daily' : 'live'; paint(); return true; }
+    if (act === 'create') {
+      b.disabled = true;
+      n.create({ n: st.players, clock: OT.clock, level: st.level, gen: st.gen, invite: OT.pick.slice() }).then(function (t) { OT.view = 'lobby'; OT.lobby = t; OT.list = null; paint(); otLobbyPoll(paint); }, fail);
+      return true;
+    }
+    if (act === 'accept') {
+      b.disabled = true;
+      n.respond(d.t, true, st.gen).then(function (t) { OT.view = 'lobby'; OT.lobby = t && t.id ? t : null; paint(); if (!OT.lobby) n.table(d.t).then(function (x) { OT.lobby = x; paint(); }, function () { }); otLobbyPoll(paint); }, fail);
+      return true;
+    }
+    if (act === 'decline') { b.disabled = true; n.respond(d.t, false, null).then(function () { otLoad(paint); }, fail); return true; }
+    if (act === 'lobby') { OT.view = 'lobby'; OT.lobby = null; paint(); n.table(d.t).then(function (t) { OT.lobby = t; paint(); }, fail); otLobbyPoll(paint); return true; }
+    if (act === 'play') { startOnline(d.t); return true; }
+    if (act === 'leave') {
+      if (!OT.leaveArm || OT.leaveArm < Date.now()) { OT.leaveArm = Date.now() + 3000; b.textContent = 'TAP AGAIN TO LEAVE'; return true; }
+      b.disabled = true; n.leave(OT.lobby.id).then(function () { OT.view = 'list'; OT.lobby = null; clearInterval(OT.poll); otLoad(paint); paint(); }, fail);
+      return true;
+    }
+    if (act === 'start') {
+      var t = OT.lobby, hum = [], open = 0;
+      (t.seats || []).forEach(function (s) { if (s.kind === 'human' && s.gen != null) hum.push(s.gen); });
+      open = t.n - hum.length;
+      b.disabled = true;
+      n.start(t.id, pickBotGens(hum, open)).then(function (r) { clearInterval(OT.poll); startOnline(t.id, r); }, fail);
+      return true;
+    }
+    return true;
+  }
+
+  /* ---------------- online: the game ---------------- */
+  function onlineSave(t, seat) {
+    var seats = [], names = [];
+    for (var i = 0; i < t.n; i++) {
+      var s = (t.seats || []).filter(function (x) { return x.seat === i; })[0] || { kind: 'bot', gen: i };
+      seats.push({ gen: s.gen != null ? s.gen : i, human: i === seat, kind: s.kind, person: s.person || null });
+    }
+    return { v: 1, online: true, n: t.n, level: t.level, human: seat, seats: seats, acts: [], ts: Date.now() };
+  }
+  function startOnline(tid, packet) {
+    stopBots(); clearInterval(OT.poll);
+    var got = packet ? Promise.resolve(packet) : bnet().view(tid, -1);
+    OT.open = tid;
+    got.then(function (r) {
+      if (OT.open !== tid) return;
+      var t = r && r.table;
+      if (!r || !r.view || !t) { OT.view = 'lobby'; OT.lobby = t || null; if (setupRoot) showSetup(); return; }
+      var seat = r.seat != null ? r.seat : t.my_seat;
+      if (gameRoot) teardown();
+      var st = withBoard(r.view, null);
+      G = { save: onlineSave(t, seat), st: st, L: layout(st), mode: null, sel: null, hj: null, disp: null, armEnd: 0, log: [], busy: 0, botRun: 0, stats: null,
+        on: { tid: tid, table: t, skew: t.now ? Date.parse(t.now) - Date.now() : 0, q: [], playing: 0, busy: 0, chat: [], chatAfter: 0, unread: 0, nudged: '', sock: null, poll: 0, tick: 0, tab: 'chat', to: null } };
+      if (setupRoot && setupRoot.parentNode) setupRoot.parentNode.removeChild(setupRoot); setupRoot = null;
+      var list = host.querySelector('.wbwa-root'); if (list) list.style.display = 'none';
+      buildScreen(); G.ready = false; render(); fitBoard();
+      onlineWire();
+      afterOnline(null);
+      if (!lsGet('wbw_wow_key_seen', 0)) { lsSet('wbw_wow_key_seen', 1); openKey(); }
+    }, function (e) { if (OT.open !== tid) return; OT.open = 0; OT.err = btText(e); OT.view = 'list'; if (setupRoot) showSetup(); else if (!gameRoot) showSetup(); });
+  }
+  // step views come without the board (it never changes); the board rides along from the view before
+  function withBoard(v, prev) { var s = Object.assign({}, v); if (!s.board) s.board = prev ? prev.board : (G && G.st && G.st.board); return s; }
+  // how many cards a seat holds: the server sends a count for everyone else
+  function cnt(st, i) { var h = st.hands[i]; return h && h.n != null ? h.n : W.sum(h); }
+  function pts(st, i) { return st.points && st.points[i] != null && !isMe(i) ? st.points[i] : W.points(st, i, isMe(i) || st.phase === 'over'); }
+  // a copy the rules can check a move against: others' hands made whole from what the table has seen, the deck as cards
+  function checkState(st) {
+    var b = st.board, s = Object.assign({}, st); s.board = null; s = JSON.parse(JSON.stringify(s)); s.board = b;
+    if (typeof s.deck === 'number') { var d = []; for (var i = 0; i < s.deck; i++) d.push('VM'); s.deck = d; }
+    for (var o = 0; o < s.n; o++) { if (o === G.save.human) continue; var h = s.hands[o]; s.hands[o] = { F: h.F | 0, A: h.A | 0, C: h.C | 0, P: (h.P | 0) + (h.u | 0) }; if (typeof s.tac[o] === 'number') { s.tac[o] = []; s.newTac[o] = []; } }
+    return s;
+  }
+  function victimsOn(st, p, cell) { return W.victims(G.on ? checkState(st) : st, p, cell); }
+  function onlineDo(a) {
+    var on = G.on;
+    if (on.busy || on.playing) { nope(); return false; }
+    var err = W.check(checkState(G.st), a);
+    if (err) { G.log.unshift({ t: cap(err) + '.', mine: true, at: Date.now() }); render(); nope(); return false; }
+    on.busy = 1; render();
+    bnet().move(on.tid, G.st.ply, a).then(function (r) { if (!G || G.on !== on) return; on.busy = 0; onPacket(r); }, function (e) {
+      if (!G || G.on !== on) return; on.busy = 0;
+      var c = btCode(e); G.log.unshift({ t: btText(e), mine: true, at: Date.now() }); render(); nope();
+      if (c === 'bt_stale' || c === 'bt_not_your_turn' || c === 'bt_over' || !c) onlineRefresh();
+    });
+    return true;
+  }
+  function onPacket(r) {
+    if (!G || !G.on || !r) return;
+    if (r.table) onlineTable(r.table);
+    if (r.view) G.on.q.push(r);
+    if (!G.on.playing) drainOnline();
+  }
+  function onlineTable(t) {
+    var on = G.on; if (!t) return;
+    if (t.now) on.skew = Date.parse(t.now) - Date.now();
+    var keep = on.table || {}; on.table = Object.assign({}, keep, t);
+    if (t.seats) { var sv = onlineSave(on.table, G.save.human); G.save.seats = sv.seats; }
+  }
+  async function drainOnline() {
+    var on = G && G.on; if (!on || on.playing) return;
+    on.playing = 1;
+    try {
+      while (G && G.on === on && on.q.length) {
+        var r = on.q.shift(), prevTurn = G.st.turn, prevPhase = G.st.phase;
+        if (r.view.ply < G.st.ply) continue;
+        if (r.steps && r.steps.length && r.from_ply === G.st.ply) {
+          for (var i = 0; i < r.steps.length && G && G.on === on; i++) {
+            var s = r.steps[i], prev = G.st, next = withBoard(s.v, prev), a = s.a;
+            if (i && !isMe(s.p)) await sleep(dur(pace(r.steps[i - 1].a) * .8));
+            if (!G || G.on !== on) return;
+            G.st = next;
+            if (a.t === 'roll') G.lastDice = next.dice;
+            var txt = describe(prev, next, a, s.p), wt = s.why ? whyText(s.why, s.p) : '';
+            if (txt && wt) txt = txt.replace(/\.$/, (a.t === 'decline' ? ': ' : ', ') + wt + '.');
+            if (txt) G.log.unshift({ t: txt, mine: isMe(s.p), at: Date.now(), r: prev.round, roll: a.t === 'roll' });
+            if (G.log.length > 80) G.log.length = 80;
+            if (a.t === 'decline' && txt && prev.offers.some(function (o) { return o.id === a.id && isMe(o.from); })) banner(seatName(s.p).toUpperCase() + ' SAID NO');
+            G.ready = true;
+            try { render(); var fx = settle(effects(prev, next, a, s.p), a); if (!(isMe(s.p) && a.t !== 'roll')) await fx; } catch (e) { reportFx(e, a); }
+          }
+        }
+        if (!G || G.on !== on) return;
+        G.st = withBoard(r.view, G.st); G.ready = true; render();
+        afterOnline({ turn: prevTurn, phase: prevPhase });
+      }
+    } finally { if (G && G.on === on) { on.playing = 0; FAST = 1; render(); } }
+  }
+  function afterOnline(prev) {
+    if (!G || !gameRoot) return;
+    if (G.st.phase === 'over') { setTimeout(showOver, dur(500)); return; }
+    if (myTurn()) {
+      if (G.st.phase === 'blackhole' && G.mode !== 'hole' && G.mode !== 'victim') { G.mode = 'hole'; render(); }
+      if (G.st.phase === 'setup' && G.mode !== 'setup') { G.mode = 'setup'; G.sel = G.sel2 = null; render(); }
+      if (!prev || prev.turn !== G.st.turn || (prev.phase === 'setup' && G.st.phase === 'roll')) onMyTurn(!prev);
+    } else if (G.mode) { G.mode = null; G.sel = null; G.hj = null; render(); }
+  }
+  function onlineRefresh() {
+    var on = G && G.on; if (!on || on.refreshing) return;
+    on.refreshing = 1;
+    bnet().view(on.tid, G.st.ply).then(function (r) { on.refreshing = 0; if (!G || G.on !== on || !r) return; if (r.table) onlineTable(r.table); if (r.view && r.view.ply > G.st.ply) onPacket(r); else render(); },
+      function () { on.refreshing = 0; });
+  }
+  function onlineWire() {
+    var on = G.on, n = bnet(), uid = n.me();
+    var topics = ['belt:' + on.tid + ':' + uid];
+    on.sock = n.listen(topics, function (t, ev, p) {
+      if (!G || G.on !== on) return;
+      if (ev === 'belt_view') { if (!p || p.ply == null || p.ply > G.st.ply) onlineRefresh(); }
+      else if (ev === 'belt_chat') chatLoad();
+    }, function () { });
+    on.poll = setInterval(function () { if (!G || G.on !== on || doc.hidden) return; if (!on.sock || !on.sock.up(topics[0]) || Date.now() - (on.lastPoll || 0) > 20000) { on.lastPoll = Date.now(); onlineRefresh(); } }, 4000);
+    on.tick = setInterval(function () { if (!G || G.on !== on || doc.hidden) return; clockTick(); }, 1000);
+    chatLoad();
+    if (global.WBW_BELT_VOICE_HOOK) try { global.WBW_BELT_VOICE_HOOK(on); } catch (e) { }
+  }
+  function onlineUnwire() {
+    var on = G && G.on; if (!on) return;
+    if (on.sock) on.sock.close(); on.sock = null;
+    clearInterval(on.poll); clearInterval(on.tick);
+    if (on.voice) try { on.voice.leave(); } catch (e) { }
+    on.voice = null;
+  }
+  // the end of the players row: the voice button lives here once voice is in
+  function onlineChipTail() { var on = G && G.on; if (!on || !global.WBW_BELT_VOICE_CHIP) return ''; try { return global.WBW_BELT_VOICE_CHIP(on) || ''; } catch (e) { return ''; } }
+  function openMoreOnline() {
+    var on = G.on;
+    openSheet('Table', function () {
+      var t = on.table || {};
+      return '<p class="wow-p">' + G.save.n + ' players · ' + (t.clock === 'daily' ? 'Daily' : 'Live') + ' clock · bots at ' + esc(G.save.level) + ' · round ' + Math.max(1, G.st.round) + '</p>' +
+        '<div class="wow-h4">RULES</div>' + rulesHtml() +
+        (G.st.phase === 'over' ? '' : '<div class="wow-h4">LEAVE</div><button type="button" class="ghost-btn" data-quit="1">LEAVE THIS TABLE</button><p class="wow-dim">A bot plays your seat from then on. HOME keeps your seat.</p>');
+    });
+    G.sheet.on = function (b) {
+      if (!b.dataset.quit) return;
+      if (!G.quitArm || G.quitArm < Date.now()) { G.quitArm = Date.now() + 3000; b.textContent = 'TAP AGAIN TO LEAVE'; return; }
+      b.disabled = true;
+      bnet().leave(on.tid).then(function () { if (G && G.on === on) { closeSheet(); onlineExit(); } }, function (e) { if (!G || G.on !== on) return; closeSheet(); G.log.unshift({ t: btText(e), mine: true, at: Date.now() }); render(); nope(); });
+    };
+  }
+  // back to The Belt's own screen (the table list)
+  function onlineExit() { closeSheet(); onlineUnwire(); teardown(); G = null; OT.open = 0; OT.view = 'list'; OT.list = null; showSetup(); }
+  // seconds left on the clock of the seat whose turn it is; null when no clock runs
+  function clockLeft() {
+    var t = G.on && G.on.table; if (!t || !t.turn_deadline || G.st.phase === 'over') return null;
+    return Math.max(0, Math.ceil((Date.parse(t.turn_deadline) - (Date.now() + (G.on.skew || 0))) / 1000));
+  }
+  function clockText(s) { if (s == null) return ''; if (s >= 3600) return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function clockTick() {
+    var on = G.on, s = clockLeft(), k = gameRoot && $('[data-k="clock"]');
+    if (k) { k.textContent = clockText(s); k.className = s != null && s <= 20 ? 'over' : ''; }
+    var tray = gameRoot && $('.wow-wait [data-clock]'); if (tray) tray.textContent = clockText(s);
+    // a clock that ran out: ask the server to play that turn (the server checks the time itself)
+    if (s === 0 && on.table && on.nudged !== on.table.turn_deadline && Date.now() + (on.skew || 0) > Date.parse(on.table.turn_deadline) + 2500) {
+      on.nudged = on.table.turn_deadline;
+      bnet().nudge(on.tid).then(function () { onlineRefresh(); }, function () { });
+    }
+  }
+
+  /* ---------------- online: table chat (public lines and 1:1 lines) ---------------- */
+  function chatLoad() {
+    var on = G && G.on; if (!on || on.chatBusy) return;
+    on.chatBusy = 1;
+    bnet().chatList(on.tid, on.chatAfter).then(function (d) {
+      on.chatBusy = 0; if (!G || G.on !== on) return;
+      var rows = d && Array.isArray(d.messages) ? d.messages : [], fresh = 0;
+      rows.forEach(function (m) { if (m.id > on.chatAfter) { on.chat.push(m); on.chatAfter = m.id; if (!m.mine) fresh++; } });
+      if (on.chat.length > 200) on.chat.splice(0, on.chat.length - 200);
+      on.chatOpen = !d || d.open !== false;
+      var showing = G.sheet && G.sheet.chat && on.tab === 'chat';
+      if (fresh && !showing && on.primed) { on.unread += fresh; sfx('card'); }
+      on.primed = 1;
+      render();
+    }, function () { on.chatBusy = 0; });
+  }
+  function seatOfPerson(id) { for (var i = 0; i < G.save.seats.length; i++) { var p = G.save.seats[i].person; if (p && p.id === id) return i; } return -1; }
+  function chatListHtml() {
+    var on = G.on, out = '';
+    if (!on.chat.length) return '<p class="wow-dim">No messages yet. Say hello.</p>';
+    on.chat.forEach(function (m) {
+      var si = m.from ? seatOfPerson(m.from.id) : -1, col = si >= 0 ? ink(seatColor(si)) : '#e9c46a', priv = m.to ? (m.mine ? ' · to ' + esc(personName(m.to)) : ' · only to you') : '';
+      out += '<div class="wow-msg' + (m.mine ? ' me' : '') + (m.to ? ' pv' : '') + '"><b style="color:' + esc(col) + '">' + esc(m.mine ? 'You' : personName(m.from)) + '</b><span class="wow-dim">' + priv + '</span><div>' + esc(m.body) + '</div></div>';
+    });
+    return out;
+  }
+  function chatBodyHtml() {
+    var on = G.on;
+    var out = '<div class="wows-seg"><button type="button" class="diff-btn' + (on.tab === 'chat' ? ' on' : '') + '" data-ct="chat">CHAT</button><button type="button" class="diff-btn' + (on.tab === 'log' ? ' on' : '') + '" data-ct="log">LOG</button></div>';
+    if (on.tab === 'log') return out + (G.log.length ? G.log.map(function (l) { return '<div class="wow-line" style="font-size:12.5px">' + esc(l.t) + '</div>'; }).join('') : '<p class="wow-dim">Nothing yet.</p>');
+    out += '<div class="wow-chat">' + chatListHtml() + '</div>';
+    if (on.chatOpen === false) return out + '<p class="wow-dim">Chat for this table is closed.</p>';
+    var people = G.save.seats.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) { return (x.s.kind === 'human' || x.s.kind === 'left') && x.i !== G.save.human && x.s.person; });
+    if (people.length) out += '<div class="wows-seg wow-to"><button type="button" class="diff-btn' + (on.to == null ? ' on' : '') + '" data-cto="">TABLE</button>' +
+      people.map(function (x) { return '<button type="button" class="diff-btn' + (on.to === x.s.person.id ? ' on' : '') + '" data-cto="' + esc(x.s.person.id) + '">' + esc(personName(x.s.person)) + '</button>'; }).join('') + '</div>';
+    return out + '<form class="wow-chatf"><input type="text" maxlength="200" enterkeyhint="send" autocomplete="off" aria-label="Message" placeholder="' + (on.to ? 'Only they see this' : 'Everyone at the table sees this') + '"><button type="submit" class="gold-btn">SEND</button></form><div class="wow-err" data-cerr></div>';
+  }
+  function openChat() {
+    var on = G.on; on.unread = 0;
+    openSheet('Table', function () { return ''; });
+    G.sheet.chat = true;
+    var bdy = $('.wow-sheet .wow-sh-b');
+    // a new message only redraws the list, so the keyboard stays up while someone else talks
+    G.sheet.paint = function () {
+      var list = bdy.querySelector('.wow-chat');
+      if (on.tab === 'chat' && list && bdy.__to === on.to && bdy.__open === on.chatOpen) {
+        var h = chatListHtml();
+        if (list.__h !== h) { var end = bdy.scrollTop + bdy.clientHeight >= bdy.scrollHeight - 30; list.innerHTML = h; list.__h = h; if (end) bdy.scrollTop = bdy.scrollHeight; }
+      } else {
+        var y = bdy.scrollTop; bdy.innerHTML = chatBodyHtml(); bdy.__to = on.to; bdy.__open = on.chatOpen;
+        bdy.scrollTop = on.tab === 'chat' ? bdy.scrollHeight : y;
+        var l2 = bdy.querySelector('.wow-chat'); if (l2) l2.__h = l2.innerHTML;
+      }
+      on.unread = 0;
+    };
+    bdy.innerHTML = ''; G.sheet.paint();
+    bdy.onsubmit = function (ev) {
+      ev.preventDefault();
+      var inp = bdy.querySelector('.wow-chatf input'), txt = inp ? inp.value.trim() : ''; if (!txt) return;
+      var er = bdy.querySelector('[data-cerr]'); if (er) er.textContent = '';
+      bnet().chatSend(on.tid, txt, on.to).then(function () { if (inp) inp.value = ''; chatLoad(); }, function (e) { var x = bdy.querySelector('[data-cerr]'); if (x) x.textContent = btText(e); });
+    };
+    G.sheet.on = function (b) {
+      if (b.dataset.ct) { on.tab = b.dataset.ct; bdy.innerHTML = ''; G.sheet.paint(); return; }
+      if (b.dataset.cto != null) { on.to = b.dataset.cto || null; bdy.innerHTML = ''; G.sheet.paint(); var i = bdy.querySelector('.wow-chatf input'); if (i) i.focus(); return; }
+    };
+    G.sheet.onClose = function () { bdy.onsubmit = null; };
+  }
+
+
+
+  global.WBW_WOW_UI = { open: open, close: close, openTable: function (hostEl, tid) { injectCss(); opts0 = {}; if (hostEl) host = hostEl; startOnline(tid); }, _g: function () { return G; }, _act: function (a) { return doAct(a); }, _fast: function (v) { FAST = v; } };
 })(typeof window !== 'undefined' ? window : this);
