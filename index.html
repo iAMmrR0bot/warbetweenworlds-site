@@ -10633,8 +10633,8 @@ window.WBW_GENPICK1={tick:tick,open:open};
 .bios1-lw{margin:8px 0 4px}.bios1-h{margin-top:10px}
 .bios1-lore{color:var(--cream);font-size:13.5px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px}
 .bios1-box .bios1-fld{border:0;padding:2px 0}
-.bios1-lab{display:flex;justify-content:space-between;gap:8px;color:var(--cream-dim)}
-.bios1-n{font-size:11.5px;color:var(--cream-dim);opacity:.8;font-variant-numeric:tabular-nums}
+#bios1-box .fld>label.bios1-lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;max-width:none;flex:1 1 100%;color:var(--cream-dim)}
+#bios1-box .bios1-n{font-family:inherit;text-transform:none;letter-spacing:0;font-weight:400;font-size:11.5px;color:var(--cream-dim);opacity:.8;font-variant-numeric:tabular-nums}
 .bios1-box textarea:disabled,.bios1-box input:disabled{opacity:.75}
 .bios1-note{font-size:12.5px;color:var(--cream-dim);margin:2px 0 6px}
 .bios1-msg{font-size:12.5px;color:var(--gold-hi);min-height:0;margin:0 0 6px}.bios1-msg:empty{display:none}.bios1-msg.bios1-bad{color:#e8836f}</style><script data-fix="BIOS1">/*! BIOS1 (Tom 12-14 "one line bio, as well as lore for their general of choice"): a one-line bio (100) and lore per General (500) on YOUR RECORD, shown on profile cards. Server: bio_mine / bio_set / lore_set + get_public_profile.bio / .general_lore (BIOS1). Hidden when the server has no bio RPCs. Player text is never translated (data-noi18n). */
