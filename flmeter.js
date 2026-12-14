@@ -112,7 +112,7 @@
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
     var o = { badVB: R.badVB, map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
       unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB,
-      sweepSeen: R.sweepSeen || 0, sw: R.sw, bld: window.__WBW_BUILD, pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
+      sweepSeen: R.sweepSeen || 0, sw: R.sw, forced: R.sw && R.sw.forced, bld: window.__WBW_BUILD, pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
     pre.textContent = JSON.stringify(o); document.body.appendChild(pre);
@@ -141,6 +141,17 @@
           window.hfCoverMake = function (id, node, rk) { R.sw.make++; var el = hfFillEl(node); var o = el && el.__hfo; if (!o || o.k !== rk) { R.sw.noHfo++; if (R.sw.fills.length < 4) R.sw.fills.push([id, el && el.tagName, o ? o.k : null, rk, el && el.getAttribute('fill')]); } var r = _m.apply(this, arguments); if (HFC.has(id)) R.sw.made++; return r; };
           window.hfCoverRun = function (id) { R.sw.run++; if (HFC.has(id)) R.sw.ran++; return _r.apply(this, arguments); };
         } catch (e) { R.errs.push('sw ' + e.message); }
+        var FORCE = +(Q.get('force') || 0), SLOW = +(Q.get('slow') || 1);
+        if (SLOW > 1) { try { var _fm = hfFlipMs; window.hfFlipMs = function (x) { return _fm(x) * SLOW; }; } catch (e) {} }
+        if (FORCE) setInterval(function () { try {
+          if (!S || !S.terr) return; var vb = document.getElementById('board').viewBox.baseVal, cx = vb.x + vb.width / 2, cy = vb.y + vb.height / 2, best = null, bd = 1 / 0;
+          MAP.territories.forEach(function (t) { var n = TERR_NODES[t.id], c = S.terr[t.id]; if (!n || !c || !n.p) return; var fe = hfFillEl(n); if (!fe || !/^#/.test(fe.getAttribute('fill') || '')) return;
+            (t.borders || []).forEach(function (b) { var cb = S.terr[b]; if (!cb || cb.owner === c.owner || !POS[b] || cb.owner === 'neutral') return; var d = Math.hypot(n.p.x - cx, n.p.y - cy); if (d < bd) { bd = d; best = [t.id, b]; } }); });
+          if (!best) { (R.sw.forced = R.sw.forced || []).push('none'); return; }
+          var id = best[0], nb = best[1], f0 = hfFillEl(TERR_NODES[id]).getAttribute('fill');
+          HITFX.hints.from[id] = nb; S.terr[id].owner = S.terr[nb].owner; renderBoard();
+          (R.sw.forced = R.sw.forced || []).push([id, nb, f0, hfFillEl(TERR_NODES[id]).getAttribute('fill'), HFC.has(id)]);
+        } catch (e) { R.errs.push('force ' + e.message); } }, FORCE * 1000);
         await wait(3500); resetAll();
         var t0 = Date.now();
         while (Date.now() - t0 < SECS * 1000) {
