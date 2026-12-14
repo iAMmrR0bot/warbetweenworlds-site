@@ -196,3 +196,5 @@ v2.0.192 wbw-20261214T025052Z-d0f3ef2d — Block and report in Arcade chat: a �
 v2.0.193 wbw-20261214T031254Z-a009bc92 — Commissioner PLAYER REPORTS screen in Settings: open and closed reports with reason, details, both players and chat copy; close or reopen (REPORTS1; Tom: "1. Go", shots "report screen is fine" Dec 14 03:11Z; no DB change; second reviewer PASS).
 
 v2.0.194 wbw-20261214T040420Z-efa32c5e — Camera eases never run outside start..end: a frame time earlier than the ease start no longer flings the view off the board (worst in the away replay on slow phones, pinch and double-tap zoom too) (FIX_CAMCLAMP; Tom: "Yes to all 5" item 1 "Camera fix ... Ship it?" Dec 14 11:42Z; no visual change; second reviewer PASS on re-review).
+
+v2.0.195 wbw-20261214T120214Z-616ee67d — Map maker: players trace territories over their own picture, set borders and regions, play it privately with friends or bots, and send it to a commissioner to list it for everyone; REVIEW and LISTED show the exact version that approval lists (PMAPS1; Tom: "Apply player maps" DB Dec 14 03:22Z, screens signed off "Yes to all 5" Dec 14 11:42Z; second reviewer FAIL then fixes, re-review PASS).
