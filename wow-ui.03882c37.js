@@ -1524,10 +1524,12 @@
 
   /* ---------------- online: setup screen panel ---------------- */
   function otLoad(paint) {
-    if (!onlineOk() || OT.busy) return;
+    if (!onlineOk()) return;
+    if (OT.busy) { OT.again = paint; return; }
     OT.busy = 1;
-    bnet().list().then(function (d) { OT.busy = 0; OT.list = Array.isArray(d) ? d : []; paint(); }, function (e) {
-      OT.busy = 0;
+    var next = function () { var p = OT.again; OT.again = null; if (p) otLoad(p); };
+    bnet().list().then(function (d) { OT.busy = 0; OT.list = Array.isArray(d) ? d : []; paint(); next(); }, function (e) {
+      OT.busy = 0; next();
       if (missingFn(e)) { OT.off = true; try { global.localStorage.setItem(OT_OFF_KEY, String(Date.now() + 6 * 36e5)); } catch (x) { } }
       paint();
     });
