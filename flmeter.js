@@ -39,12 +39,13 @@
           if (sh.tick) R.unitTicked++; else { R.unitJump++; if (d >= 2) R.unitJumpBig++; }
         }
         prevShown[id] = sh.v;
-        if ((i + R.frames.length) % 3 === 0 && n.wash) {
-          var c = hexOf(getComputedStyle(n.wash).fill);
-          var pc = prevCol[id];
-          if (pc && c && pc !== c) {
-            // a blend if this frame's colour is neither the old stable colour nor where it lands next time
-            colTrans[id] = (colTrans[id] || 0) + 1;
+        if ((i + R.frames.length) % 2 === 0) {
+          var el = n.badge && n.badge.style.display !== 'none' ? n.badge : n.badgeCirc;
+          var c = (n.wash && n.wash.style.display !== 'none' ? hexOf(getComputedStyle(n.wash).fill) : '') + '|' + (el ? hexOf(getComputedStyle(el).fill) : '');
+          var pc = prevCol[id], tr = colTrans[id];
+          if (pc && c !== pc) {
+            if (tr && now - tr.at < 140) { tr.steps++; tr.at = now; }
+            else { if (tr) colDone(tr); colTrans[id] = { steps: 1, at: now }; }
           }
           prevCol[id] = c;
         }
@@ -70,11 +71,9 @@
     });
     mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], attributeOldValue: true, subtree: true });
   }
-  function tallyColors() {
-    var flips = 0, blends = 0;
-    Object.keys(colTrans).forEach(function (id) { flips++; if (colTrans[id] > 2) blends++; });
-    R.colorFlip = flips; R.colorBlend = blends;
-  }
+  function colDone(tr) { R.colorFlip++; if (tr.steps >= 3) R.colorBlend++; }
+  function tallyColors() { Object.keys(colTrans).forEach(function (id) { colDone(colTrans[id]); delete colTrans[id]; }); }
+  function resetAll() { R.frames = []; R.unitJump = R.unitJumpBig = R.unitTicked = R.colorFlip = R.colorBlend = R.camCut = R.camGlide = R.camFrames = 0; R.pops = {}; colTrans = {}; R.errs = []; R.humanActs = 0; }
   async function untilMyTurn(max) {
     for (var i = 0; i < (max || 400); i++) { try { if (S && S.players && !isBotId(curId(S)) && !BOT_RUNNING) return true; if (S && S.winner) return false; } catch (e) {} await wait(150); }
     return false;
@@ -121,6 +120,7 @@
         var gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('hidden');
         watchPanels();
         run = true; requestAnimationFrame(frame);
+        await wait(3500); resetAll();
         var t0 = Date.now();
         while (Date.now() - t0 < SECS * 1000) {
           if (S && S.winner) break;
