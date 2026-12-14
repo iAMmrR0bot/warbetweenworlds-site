@@ -150,7 +150,8 @@
                   if ((p >= 1 && !c) || (c && on && (p <= 0 || off >= Math.max(0, u)))) {
                     if (c) { cancelAnimationFrame(c.raf); clearTimeout(c.tm); c.raf = 0; c.tm = 0; if (p > 0) { c.g.firstChild.setAttribute('offset', Math.max(0, Math.min(1, u))); c.g.lastChild.setAttribute('offset', Math.max(0, Math.min(1, u + E))); } }
                     document.getAnimations().forEach(function (a) { try { a.pause(); } catch (e) {} });
-                    window.renderBoardNow = function () {}; window.applyViewBox = function () {}; window.__flmFrozen = id; R.errs.push('frozen ' + id + ' p ' + p);
+                    window.renderBoardNow = function () {}; window.applyViewBox = function () {}; window.__flmFrozen = id; R.errs.push('frozen ' + id + ' p ' + p); var setP = function (q) { var cc = HFC.get(id); if (!cc || !cc.g) return; var uu = q * (1 + E) - E; cc.g.firstChild.setAttribute('offset', Math.max(0, Math.min(1, uu))); cc.g.lastChild.setAttribute('offset', Math.max(0, Math.min(1, uu + E))); };
+                    if (Q.get('cycle')) { setTimeout(function () { setP(0); }, 20000); setTimeout(function () { setP(1); }, 40000); }
                     document.querySelectorAll('#move-panel,#dice-overlay,#toast,#flm-out,#bot-feed').forEach(function (x) { x.style.visibility = 'hidden'; });
                     return; }
                   if (!c && p < 1) { frozen = false; return; } requestAnimationFrame(chk); }; requestAnimationFrame(chk); } }
