@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>harness</title></head>
+<body><div id="app"></div><script>
+(async function(){
+var Q=new URLSearchParams(location.search), AFTER=Q.get('v')==='after';
+var html=await (await fetch('index.html',{cache:'no-store'})).text();
+var doc=new DOMParser().parseFromString(html,'text/html');
+doc.querySelectorAll('style').forEach(function(s){var n=document.createElement('style');n.textContent=s.textContent;document.head.appendChild(n)});
+document.body.className=doc.body.className||'';
+var sec=doc.getElementById('screen-appsettings');sec.classList.remove('hidden');document.getElementById('app').appendChild(document.importNode(sec,true));
+var now=Date.now();function ago(m){return new Date(now-m*60000).toISOString()}
+var P={me:'GinTommy',a:'ChessKnight77',b:'IronDuke',c:'MapleGeneral',d:'RookLord',e:'Sable'};
+var R=[
+ {id:3,reporter:'b',reported:'a',game_kind:'chess',reason:'chat',note:'Insults all game',status:'open',created_at:ago(12),reviewed_by:null,reviewed_at:null,
+  chat:[{from:'reported',body:'u suck lol',at:ago(30)},{from:'reporter',body:'Good game!',at:ago(29)},{from:'reported',body:'quit already loser',at:ago(14)}]},
+ {id:2,reporter:'c',reported:'d',game_kind:'words',reason:'name',note:null,status:'open',created_at:ago(200),reviewed_by:null,reviewed_at:null,chat:[]},
+ {id:1,reporter:'e',reported:'a',game_kind:'connect4',reason:'cheating',note:'Left every game when losing',status:'closed',created_at:ago(2000),reviewed_by:'me',reviewed_at:ago(1500),chat:[{from:'reporter',body:'Good luck!',at:ago(2010)}]}];
+window.WBW_SB={url:'https://mock.local',anonKey:'x',session:function(){return{access_token:'t',user:{id:'me'}}},authGeneration:function(){return 1},refresh:async function(){return{ok:true}},onAuthChange:function(){}};
+var realFetch=window.fetch.bind(window);
+window.fetch=async function(u,o){u=String(u);if(u.indexOf('https://mock.local')!==0)return realFetch(u,o);var p=u.slice(18),m=(o&&o.method)||'GET',out=[];
+ await new Promise(function(r){setTimeout(r,40)});
+ if(p.indexOf('/rest/v1/rpc/is_commissioner')===0)out=true;
+ else if(p.indexOf('/rest/v1/rpc/suggestion_new_count')===0)out=2;
+ else if(p.indexOf('/rest/v1/rpc/')===0)out=null;
+ else if(p.indexOf('/rest/v1/player_reports')===0){var st=/status=eq\.(\w+)/.exec(p);
+   if(m==='PATCH'){var id=+/id=eq\.(\d+)/.exec(p)[1],b=JSON.parse(o.body);R.forEach(function(r){if(r.id===id)Object.assign(r,b)});out=R.filter(function(r){return r.id===id})}
+   else out=R.filter(function(r){return !st||r.status===st[1]})}
+ else if(p.indexOf('/rest/v1/profiles')===0){var ids=(/id=(?:in\.\(|eq\.)([^)&]*)/.exec(p)||[,''])[1].split(',');out=ids.filter(function(i){return P[i]}).map(function(i){return{id:i,username:P[i]}})}
+ else if(p.indexOf('/rest/v1/suggestions')===0)out=[];
+ return new Response(JSON.stringify(out),{status:200,headers:{'Content-Type':'application/json'}})};
+var sx=[].slice.call(doc.querySelectorAll('script')).filter(function(s){return s.textContent.indexOf('FIX96_SUGGEST')>=0&&s.textContent.indexOf('WBW_SUGGEST')>=0})[0];
+(0,eval)(sx.textContent);
+if(AFTER){var src=(html.match(/reports\.[0-9a-f]{8}\.js/)||[])[0];var s=document.createElement('script');s.src=src;document.head.appendChild(s)}
+setTimeout(function(){var f=document.getElementById(AFTER?'rpx-fld':'sbx-fld');if(f)f.scrollIntoView({block:'center'})},900);
+})();
+</script></body></html>
