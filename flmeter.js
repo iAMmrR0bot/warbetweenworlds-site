@@ -78,6 +78,7 @@
         var was = m.oldValue || '', now = el.getAttribute(m.attributeName) || '';
         var hidNow = /\bhidden\b/.test(now) || /display:\s*none/.test(now), hidWas = /\bhidden\b/.test(was) || /display:\s*none/.test(was);
         if (hidWas === hidNow) return;
+        if (!hidNow && Q.get('pfz') === el.id && !window.__flmStop) { R.pfzN = (R.pfzN || 0) + 1; if (R.pfzN >= (+Q.get('pfzn') || 1)) { window.__flmStop = 1; var pt = +(Q.get('pft') || 70), an0 = el.getAnimations ? el.getAnimations() : []; an0.forEach(function (a) { try { a.pause(); a.currentTime = pt; } catch (e) {} }); R.pfz = { id: el.id, anims: an0.length, t: pt, op: getComputedStyle(el).opacity }; try { var po = document.getElementById('flm-out'); if (po) po.style.opacity = '0'; } catch (e) {} } }
         setTimeout(function () {
           var r = el.getBoundingClientRect(); if (r.width * r.height < 1500 && !hidNow) return;
           var anims = (el.getAnimations ? el.getAnimations({ subtree: false }) : []).length;
@@ -99,6 +100,7 @@
   async function humanTurn() {
     for (var k = 0; k < 40; k++) {
       if (!S || S.winner || isBotId(curId(S))) return;
+      while (window.__flmStop) await wait(1000);
       var a = null;
       try { a = WBW_BOT_BRAIN.choose(S, curId(S), ENGINE, { preset: 'human', diff: BOT_DIFF, map: hzBotMap(S, domBotMap(MAP), ENGINE) }); } catch (e) { R.errs.push('brain ' + e.message); }
       if (!a) a = { type: 'endTurn' };
@@ -113,7 +115,7 @@
     tallyColors();
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
     var o = { badVB: R.badVB, map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
-      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB, camLog: R.camLog, raf: R.raf,
+      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB, camLog: R.camLog, raf: R.raf, pfz: R.pfz,
       sweepSeen: R.sweepSeen || 0, sw: R.sw, forced: R.sw && R.sw.forced, bld: window.__WBW_BUILD, pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
