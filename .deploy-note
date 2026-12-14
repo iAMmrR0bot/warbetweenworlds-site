@@ -187,3 +187,4 @@ v2.0.184 wbw-20261213T233025Z-0a47a2c0 — The Lantern Coast board, offline vs b
 v2.0.185 wbw-20261214T011151Z-623f3a46 — The Lantern Coast online (LANTERN1_ONLINE, Tom: "Update server first", Dec 14 00:42Z; server runner v51 + move gate; reviewer PASS).
 v2.0.186 wbw-20261214T015733Z-1175cde9 — Truce fixes + each general gets their own N truce turns in new wars (TRUCEFIX1 + TRUCETURNS, Tom: "Yes to both" Dec 13 21:11Z, "Go" Dec 14 01:54Z; server runner v52; reviewer PASS).
 v2.0.187 wbw-20261214T020751Z-85f8ef98 — Truce buttons hidden on offline bot rows (TRUCEFIX1 UI; before/after shots, Tom: "Yes" Dec 14 02:07Z).
+v2.0.188 wbw-20261214T022534Z-165c6bac — Connect Four + Hangman (vs bot and online) + one shared Arcade chat (FIX100_ARCADE_DUO, ARCADECHAT1, CHAT1/ZOOMPIN1; Tom: screenshots "Looks good", DB "Yes, apply it", "Go" Dec 14 02:07Z; DB 0006+0007, arcade-move v2, push-sender v7, ARCADE_WORD_KEY set; reviewer PASS).
