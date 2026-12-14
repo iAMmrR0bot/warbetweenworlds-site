@@ -89,14 +89,7 @@
       else if (++n > 160) clearInterval(t);
     }, 150);
   });
-  if (q('abgo') === 'words') window.addEventListener('load', function () {
-    setTimeout(function () {
-      waitClick('#btn-arcade-head', function () {
-        waitClick('#arcade-mount .wbwa-cab[data-wg-cab]', function () {
-          var sc = q('abscroll'); if (sc) setTimeout(function () {
-            var h = [].filter.call(document.querySelectorAll('.wgw-root h3'), function (x) { return x.textContent.indexOf(decodeURIComponent(sc)) >= 0; })[0];
-            if (h) h.scrollIntoView({ block: 'start' });
-          }, 1500);
+  window.addEventListener('load', function () {
           var inGame = function (fn, n) { n = n || 0; var w = document.querySelector('.wgw-root .wgw-boardwrap'); if (w && w.offsetParent !== null) return setTimeout(fn, 900); if (n < 100) setTimeout(function () { inGame(fn, n + 1); }, 150); };
           if (q('abzoom') === '1') inGame(function () {
             var z = [].filter.call(document.querySelectorAll('.wgw-root .wgw-link'), function (x) { return x.textContent === 'ZOOM'; })[0]; if (z) z.click();
@@ -110,6 +103,15 @@
             fire('touchstart', 40); var k = 0;
             var iv = setInterval(function () { k++; fire('touchmove', 40 + (40 * f - 40) * k / 10); if (k >= 10) { clearInterval(iv); setTimeout(function () { fire('touchend', 0); document.title = 'pinch: done'; }, 100); } }, 40);
           });
+  });
+  if (q('abgo') === 'words') window.addEventListener('load', function () {
+    setTimeout(function () {
+      waitClick('#btn-arcade-head', function () {
+        waitClick('#arcade-mount .wbwa-cab[data-wg-cab]', function () {
+          var sc = q('abscroll'); if (sc) setTimeout(function () {
+            var h = [].filter.call(document.querySelectorAll('.wgw-root h3'), function (x) { return x.textContent.indexOf(decodeURIComponent(sc)) >= 0; })[0];
+            if (h) h.scrollIntoView({ block: 'start' });
+          }, 1500);
           if (q('abpick') === '1') setTimeout(function () {
             var b = [].filter.call(document.querySelectorAll('.wgw-root button, .wgw-root [role=button]'), function (x) { return /FELLOW SOLDIER/.test(x.textContent); })[0];
             if (b) b.click();
