@@ -46,12 +46,12 @@
   var game = { id: GID, name: room ? 'Friday Night War' : 'Shots Test War', status: status, result_kind: null, map_id: 'crusade', map_version: 4, settings: settings, current_seat: status === 'active' ? 1 : null, turn_number: status === 'active' ? 3 : 0, version: 7, host_id: hostId, turn_hours: 24, created_at: iso(now - 36e5), winner_player_id: null, turn_deadline: status === 'active' ? iso(now + 20 * 36e5) : null, visibility: 'private', tournament_id: null, finished_at: null };
   var hasWar = SHOT !== 'alerts-nowar';
   function myRows() {
-    if (!hasWar) return [];
-    var g = JSON.parse(JSON.stringify(game)); g.seats = seatsFor(GID).map(function (x) { return { seat_index: x.seat_index, profile_id: x.profile_id, is_bot: x.is_bot, general_id: x.general_id, color: x.color, game_id: x.game_id }; });
+    var g = JSON.parse(JSON.stringify(game));
+    if (!hasWar) { g.id = 'cccccccc-0000-4000-8000-0000000000f9'; g.name = 'Old Finished War'; g.status = 'finished'; g.result_kind = 'solo'; g.current_seat = null; g.turn_deadline = null; g.created_at = iso(now - 30 * 864e5); g.finished_at = iso(now - 29 * 864e5); } g.seats = seatsFor(GID).map(function (x) { return { seat_index: x.seat_index, profile_id: x.profile_id, is_bot: x.is_bot, general_id: x.general_id, color: x.color, game_id: x.game_id }; });
     var mine = seatsFor(GID).filter(function (x) { return x.profile_id === viewer; })[0];
-    var r = JSON.parse(JSON.stringify(mine)); r.games = g; return [r];
+    var r = JSON.parse(JSON.stringify(mine)); r.game_id = g.id; r.games = g; return [r];
   }
-  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id], rating: 1200, avatar_url: null, gold: 500, xp: 0 }; }); }
+  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id], rating: 1200, avatar_url: null, gold: 500, xp: 0, games_played: 5, wins: 2, losses: 3 }; }); }
   // ---- stand-in server ----
   function J(body, st) { return new Response(body == null ? '' : JSON.stringify(body), { status: st || 200, headers: { 'Content-Type': 'application/json' } }); }
   function route(url, init) {
