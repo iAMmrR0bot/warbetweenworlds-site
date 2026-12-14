@@ -254,7 +254,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       { id: "aaaaaaaa-0000-4000-8000-000000000001", owner: ME, map_id: "u-3isles00001a", name: "Three Isles", status: "private", map: withId(DEMO, "u-3isles00001a"), live_version: 1, review_note: null, updated_at: now, submitted_at: null },
       { id: "aaaaaaaa-0000-4000-8000-000000000002", owner: ME, map_id: "u-frost000002b", name: "Frost Reach", status: "draft", map: small("Frost Reach", 4), live_version: null, review_note: null, updated_at: "2026-12-13T22:10:00Z", submitted_at: null },
       { id: "aaaaaaaa-0000-4000-8000-000000000003", owner: ME, map_id: "u-harbor00003c", name: "Old Harbor", status: "rejected", map: small("Old Harbor", 9), live_version: 2, review_note: "Two territories on the east side have no borders.", updated_at: "2026-12-12T18:00:00Z", submitted_at: null },
-      { id: "aaaaaaaa-0000-4000-8000-000000000004", owner: MARLA, map_id: "u-dust000004dd", name: "Dust Kingdoms", status: "pending", map: withId(DEMO, "u-dust000004dd", "Dust Kingdoms"), live_version: 1, review_note: null, updated_at: now, submitted_at: now }
+      { id: "aaaaaaaa-0000-4000-8000-000000000004", owner: MARLA, map_id: "u-dust000004dd", name: "Dust Kingdoms", status: "pending", map: small("Dust Kingdoms", 5), live_version: 1, review_note: null, updated_at: now, submitted_at: now }
     ],
     maps: [
       { map_id: "u-3isles00001a", version: 1, name: "Three Isles", owner: ME, listed: false, map: withId(DEMO, "u-3isles00001a") },
@@ -302,6 +302,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
         var m = /^eq\.(.*)$/.exec(v);
         if (m && ["owner", "status", "id"].indexOf(k) >= 0) rows = rows.filter(function (r) { return String(r[k]) === m[1]; });
         var mi = /^in\.\((.*)\)$/.exec(v);
+        if (mi && k === "map_id") { var ms = mi[1].split(","); rows = rows.filter(function (r) { return ms.indexOf(r.map_id) >= 0; }); }
         if (mi && k === "status") { var set = mi[1].split(","); rows = rows.filter(function (r) { return set.indexOf(r.status) >= 0; }); }
       });
       if (/^updated_at\.desc/.test(qs.get("order") || "")) rows.sort(function (a, b) { return b.updated_at.localeCompare(a.updated_at); });
@@ -312,6 +313,8 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       rows = DB.maps.slice().sort(function (a, b) { return b.version - a.version; });
       if (qs.get("kind") === "eq.player") rows = rows.filter(function (r) { return r.listed || r.owner === ME; });
       if (qs.get("map_id")) { var id = qs.get("map_id").replace(/^eq\./, ""); rows = rows.filter(function (r) { return r.map_id === id; }); }
+      if (qs.get("listed") === "eq.true") rows = rows.filter(function (r) { return r.listed; });
+      if (qs.get("or")) { var pairs = []; qs.get("or").replace(/map_id\.eq\.([^,]+),version\.eq\.(\d+)/g, function (_, a1, b1) { pairs.push(a1 + "#" + b1); }); rows = rows.filter(function (r) { return pairs.indexOf(r.map_id + "#" + r.version) >= 0; }); }
       if (qs.get("version")) { var vv = +qs.get("version").replace(/^eq\./, ""); rows = rows.filter(function (r) { return r.version === vv; }); }
       rows = rows.map(function (r) { return pick(r, qs.get("select")); });
       return json(200, single ? rows[0] || null : rows);
