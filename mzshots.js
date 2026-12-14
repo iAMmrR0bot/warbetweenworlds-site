@@ -63,6 +63,7 @@
         if (SCREEN === 'table') { var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb) tb.click(); await wait(500); }
         document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
         tag.textContent = LABEL + ' · test page';
+        try { window.showScreen = function () {}; } catch (e) {}
         document.documentElement.setAttribute('data-mzshots', 'ready');
       } catch (e) { tag.textContent = 'mzshots error: ' + e.message; document.documentElement.setAttribute('data-mzshots', 'error'); }
       document.body.appendChild(tag);
