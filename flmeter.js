@@ -143,7 +143,7 @@
           window.hfCoverMake = function (id, node, rk) { R.sw.make++; var el = hfFillEl(node); var o = el && el.__hfo; if (!o || o.k !== rk) { R.sw.noHfo++; if (R.sw.fills.length < 4) R.sw.fills.push([id, el && el.tagName, o ? o.k : null, rk, el && el.getAttribute('fill')]); } var r = _m.apply(this, arguments); if (HFC.has(id)) R.sw.made++; return r; };
           var FRZ = Q.get('freeze'), frozen = false;
           window.hfCoverRun = function (id) { R.sw.run++; var had = HFC.has(id); if (had) R.sw.ran++; var ret = _r.apply(this, arguments);
-            if (FRZ != null && had && !frozen) { var p = +FRZ, E = .24, c0 = HFC.get(id), n = TERR_NODES[id], vb = document.getElementById('board').viewBox.baseVal;
+            if (FRZ != null && had && !frozen) { var p = +FRZ, E = .24, c0 = HFC.get(id), n = { p: POS[id] }, vb = document.getElementById('board').viewBox.baseVal;
               if (n && n.p && n.p.x > vb.x + 30 && n.p.x < vb.x + vb.width - 30 && n.p.y > vb.y + vb.height * .15 && n.p.y < vb.y + vb.height * .8) {
                 frozen = true; var chk = function () { var c = HFC.get(id), off = c && c.g ? +c.g.firstChild.getAttribute('offset') : -1, u = p * (1 + E) - E;
                   var on = c && c.g && /^url/.test(c.el.getAttribute('fill') || '');
