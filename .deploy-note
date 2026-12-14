@@ -202,3 +202,6 @@ v2.0.195 wbw-20261214T120214Z-616ee67d — Map maker: players trace territories 
 v2.0.196 wbw-20261214T120307Z-bd6ea828 — Arcade chat has one X: with a chat open, the Arcade X (Home Arcade, war drawer, or the backup screen a game opens on from an alert) closes the chat and keeps you in the game; the chat's own CLOSE is gone; with no chat open the X closes the Arcade (CHATX1 + CHATX2; Tom: shots + "Both" Dec 14 12:00Z; second reviewer PASS on re-review).
 
 v2.0.197 wbw-20261214T123120Z-e3909bd1 — Sound starts off and the Sound button turns on sound effects only; music stays off until the player switches it on in Settings, then the button remembers it; one-time reset sets saved music to off for everyone, effects untouched (SNDNOMUSIC1 + MUSICRESET1; Tom: "Even with headphones on it should not assume music is on", "Ship it", "Do the reset" Dec 14 12:24-12:29Z; no visual change; second reviewer FAIL then reset added, re-review PASS).
+
+v2.0.198 wbw-20261214T123237Z-d9b59d88 — iPhone sign-in: the front door tip and install step 4 now say to open WAR from the Home Screen and sign in there once, since Safari’s sign-in doesn’t carry over; a closable banner warns when the browser can’t save the sign-in (SIGNSAVE1; Tom: shots + "Ship it" Dec 14 12:31Z; second reviewer PASS, close button made 44px per review note).
+
