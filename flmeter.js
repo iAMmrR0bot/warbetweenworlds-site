@@ -19,6 +19,19 @@
     var s = n.unitsTx; if (!s || s.style.display === 'none') return { v: '', tick: false };
     return { v: s.textContent, tick: false };
   }
+
+  (function () {
+    var sa = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (n, v) {
+      if (n === 'viewBox' && this.id === 'board') {
+        var q = String(v).split(/[\s,]+/).map(Number), prev = this.getAttribute('viewBox'), pq = prev ? prev.split(/[\s,]+/).map(Number) : null;
+        var bad = q.some(function (x) { return !isFinite(x) || Math.abs(x) > 1e5; }) || q[2] <= 0;
+        var far = pq && Math.hypot(q[0] - pq[0], q[1] - pq[1]) > 3 * (pq[2] || 1);
+        if ((bad || far) && (R.badVB = R.badVB || []).length < 6) R.badVB.push({ v: String(v).slice(0, 60), prev: String(prev).slice(0, 60), st: (new Error().stack || '').split('\n').slice(2, 8).map(function (l) { return l.trim().replace(/https?:\/\/[^ )]*\//, '').slice(0, 70); }) });
+      }
+      return sa.call(this, n, v);
+    };
+  })();
   function frame(now) {
     if (!run) return;
     if (lastT) R.frames.push(now - lastT);
@@ -96,7 +109,7 @@
     tallyColors();
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
     var o = { map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
-      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog,
+      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB,
       pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
