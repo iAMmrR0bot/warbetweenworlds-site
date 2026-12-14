@@ -205,3 +205,5 @@ v2.0.197 wbw-20261214T123120Z-e3909bd1 — Sound starts off and the Sound button
 
 v2.0.198 wbw-20261214T123237Z-d9b59d88 — iPhone sign-in: the front door tip and install step 4 now say to open WAR from the Home Screen and sign in there once, since Safari’s sign-in doesn’t carry over; a closable banner warns when the browser can’t save the sign-in (SIGNSAVE1; Tom: shots + "Ship it" Dec 14 12:31Z; second reviewer PASS, close button made 44px per review note).
 
+
+v2.0.199 wbw-20261214T124528Z-7eaefe98 — New unlockable general The ANT in the shop: 2,500 gold, unlocks at level 2, colour #FF1F6D with dark chip ink, portrait wbw96-the-ant.57a23626.jpg; DB catalog rows the_ant_0131 applied first (Tom: shots + "Ship it" Dec 14 12:43Z; second reviewer PASS).
