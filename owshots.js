@@ -65,6 +65,8 @@
     tries++;
     var ss = window.showScreen, home = document.getElementById('screen-home');
     if (typeof ss !== 'function' || !home) { if (tries < 60) return setTimeout(go, 250); return; }
+    var ttl = document.getElementById('screen-title');
+    if (ttl && ttl.offsetParent !== null && getComputedStyle(ttl).display !== 'none' && tries < 60) { ttl.click(); var b = ttl.querySelector('button,.title-inner'); if (b) b.click(); return setTimeout(go, 600); }
     try { var tf = document.getElementById('screen-title'); } catch (e) {}
     if (S === 'settings') {
       ss('screen-appsettings');
