@@ -274,3 +274,4 @@ v2.0.252 wbw-20261214T232007Z-29545849 BELTFIX1 The Belt: You hold Warp Lord, ro
 v2.0.253 wbw-20261214T232243Z-c5a02529 ATKPANEL1 compact attack panel, all slider docks removed, Show all attack stats setting, board tools + top hint hidden while attacking on phones (Tom 23:14Z go, reviewer PASS)
 v2.0.254 wbw-20261214T232615Z-60515297 MAZELOOK3 The Maze redrawn as a clean grid: bold walls, white bold Arial counts, no WarGear logo (Tom 23:18Z looks right, 23:26Z ship the Maze, reviewer PASS)
 v2.0.255 wbw-20261214T233026Z-ca561232 NOJUMP1 Arcade checkers: Jumps setting (forced by default, optional per game), bot and online (Tom 23:23Z Ship, reviewer PASS)
+v2.0.256 wbw-20261214T233401Z-e6b03c52 SHOPREVERT1 Musty Merchant back to v2.0.250 look, other menu fixes kept (Tom 23:28Z revert the shop)
