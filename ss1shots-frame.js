@@ -1,0 +1,2 @@
+var q=new URLSearchParams(location.search),w=+(q.get('w')||390),h=+(q.get('h')||760),s=q.get('s')||'door';
+['before','after'].forEach(function(x){var e=document.createElement('div');e.innerHTML='<p>'+x.toUpperCase()+' · '+w+'×'+h+' · '+s+'</p>';var f=document.createElement('iframe');f.src='ss1shots-'+x+'.html?s='+s;f.style.width=w+'px';f.style.height=h+'px';e.appendChild(f);document.body.appendChild(e)});
