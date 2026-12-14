@@ -30,7 +30,7 @@
     (P.get('ls') || '').split(',').filter(Boolean).forEach(function (kv) { var i = kv.indexOf(':'); localStorage.setItem(kv.slice(0, i), kv.slice(i + 1)); });
   } catch (e) {}
   // ---- data ----
-  var names = {}; names[ME] = 'Commander'; names[OPP] = 'Rook'; names[OPP2] = 'Bishop';
+  var names = {}; names[ME] = 'Commander'; names[OPP] = P.get('pn') || 'Rook'; names[OPP2] = 'Bishop';
   var colors = ['#c0392b', '#2e86c1', '#27ae60'];
   var status = alerts ? 'active' : SHOT === 'room-host-lobby' ? 'lobby' : 'waiting';
   var hostId = ME;
@@ -38,12 +38,12 @@
   function seatsFor(gid) {
     var s = [
       { game_id: gid, seat_index: 0, profile_id: ME, engine_player_id: 'p0', general_id: null, display_name: 'Commander', color: colors[0], is_bot: false, bot_level: null, team: null, control: 'human', consecutive_expiries: 0 },
-      { game_id: gid, seat_index: 1, profile_id: OPP, engine_player_id: 'p1', general_id: null, display_name: 'Rook', color: colors[1], is_bot: false, bot_level: null, team: null, control: 'human', consecutive_expiries: 0 }
+      { game_id: gid, seat_index: 1, profile_id: OPP, engine_player_id: 'p1', general_id: null, display_name: names[OPP], color: colors[1], is_bot: false, bot_level: null, team: null, control: 'human', consecutive_expiries: 0 }
     ];
     if (room) s.push({ game_id: gid, seat_index: 2, profile_id: null, engine_player_id: 'p2', general_id: null, display_name: null, color: colors[2], is_bot: false, bot_level: null, team: null, control: 'human', consecutive_expiries: 0 });
     return s;
   }
-  var game = { id: GID, name: room ? 'Friday Night War' : 'Shots Test War', status: status, result_kind: null, map_id: 'crusade', map_version: 4, settings: settings, current_seat: status === 'active' ? 1 : null, turn_number: status === 'active' ? 3 : 0, version: 7, host_id: hostId, turn_hours: 24, created_at: iso(now - 36e5), winner_player_id: null, turn_deadline: status === 'active' ? iso(now + 20 * 36e5) : null, visibility: 'private', tournament_id: null, finished_at: null };
+  var game = { id: GID, name: P.get('wn') || (room ? 'Friday Night War' : 'Shots Test War'), status: status, result_kind: null, map_id: 'crusade', map_version: 4, settings: settings, current_seat: status === 'active' ? 1 : null, turn_number: status === 'active' ? 3 : 0, version: 7, host_id: hostId, turn_hours: 24, created_at: iso(now - 36e5), winner_player_id: null, turn_deadline: status === 'active' ? iso(now + 20 * 36e5) : null, visibility: 'private', tournament_id: null, finished_at: null };
   var hasWar = SHOT !== 'alerts-nowar';
   function myRows() {
     var g = JSON.parse(JSON.stringify(game));
