@@ -256,6 +256,9 @@
     '.wclk>i{display:block;font-style:normal;animation-name:wowclk;animation-fill-mode:both;will-change:transform}',
     '@keyframes wowclk{to{transform:translateY(calc(-100% + 1.2em))}}',
     '@keyframes wowclkred{to{color:#ff9d8a}}',
+    '.wow-vcbtn{position:absolute;right:66px;bottom:8px;z-index:3;padding:5px 11px;font-family:var(--font-head);font-size:12px;letter-spacing:.1em}',
+    '.wow-vcbtn.on{border-color:#9be37f;color:#c9f5b5}.wow-vcbtn.talk{box-shadow:0 0 0 2px #9be37f,0 0 12px #9be37f}.wow-vcbtn.mut{color:#ff9d8a;border-color:#a0563f}',
+    '.wow-vcau{position:fixed;width:0;height:0;opacity:0;pointer-events:none}',
     '.wow-chat{display:flex;flex-direction:column;gap:6px}',
     '.wow-msg{align-self:flex-start;max-width:86%;padding:6px 9px;border-radius:10px 10px 10px 3px;background:#1d1608;border:1.5px solid #5d4a1e;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}',
     '.wow-msg b{font-family:var(--font-head);font-size:11px;margin-right:4px}',
@@ -531,7 +534,7 @@
       '<div class="wow-row2"><div class="die blank" data-d="0">0</div><div class="die blank" data-d="1">0</div><div class="wow-hint" aria-live="polite"></div></div>' +
       '<div class="wow-row3"><span><b data-k="pts">0</b> / <span data-k="win">10</span> points</span><span class="sp"></span>' + (G.on ? '<span data-k="clock"></span>' : '') + '<span>R<b data-k="round">1</b></span><span data-k="hold"></span></div></div>' +
       '<div class="wow-pl"></div>' +
-      '<div class="wow-area"><div class="wow-bd"><div class="lyr" data-l="static"></div><svg class="lyr" data-l="lanes"></svg><div class="lyr" data-l="flash"></div><div class="lyr" data-l="hole"></div><div class="lyr" data-l="blds"></div><div class="lyr" data-l="spots"></div></div><div class="wow-label">The Belt</div><button type="button" class="ghost-btn wow-keybtn" data-a="key">KEY</button></div>' +
+      '<div class="wow-area"><div class="wow-bd"><div class="lyr" data-l="static"></div><svg class="lyr" data-l="lanes"></svg><div class="lyr" data-l="flash"></div><div class="lyr" data-l="hole"></div><div class="lyr" data-l="blds"></div><div class="lyr" data-l="spots"></div></div><div class="wow-label">The Belt</div>' + (G.on && vcCan() ? '<button type="button" class="ghost-btn wow-vcbtn" data-a="voice">VOICE</button>' : '') + '<button type="button" class="ghost-btn wow-keybtn" data-a="key">KEY</button></div>' +
       '<div class="wow-tray"></div>' +
       '<div class="wow-hand"></div>' +
       '<div class="wow-fx"></div><div class="wow-scrim"></div><div class="wow-sheet" role="dialog"><div class="wow-sh-h"><h3></h3><button type="button" class="ghost-btn" data-a="close" aria-label="Close">✕</button></div><div class="wow-sh-b"></div></div>';
@@ -653,7 +656,6 @@
         '<div class="pt">' + portrait(G.save.seats[i].gen, 30, isMe(i)) + '</div><div class="mid"><div class="nm" style="color:' + esc(ink(seatColor(i))) + '">' + esc(seatName(i)) + '</div>' +
         '<div class="st"><b data-pts>' + pts(st, i) + '</b><span>pts</span><span data-cards>' + hs + '</span>' + aw + '</div></div><div class="wow-think"><i></i><i></i><i></i></div></div>';
     }
-    h += onlineChipTail();
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   function renderLanes() {
@@ -810,6 +812,7 @@
     if (a === 'chat' && G.on) { openChat(); return; }
     if (a === 'more') { openMore(); return; }
     if (a === 'key') { openKey(); return; }
+    if (a === 'voice' && G.on) { vcButton(G.on); return; }
     if (a === 'roll') { doAct({ t: 'roll' }); return; }
     if (a === 'cancel') { if (G.mode === 'setup') { if (G.sel2 != null) G.sel2 = null; else G.sel = null; } else { G.mode = null; G.sel = null; G.hj = null; } render(); return; }
     if (a === 'confirm') { confirmBuild(); return; }
@@ -1791,37 +1794,43 @@
   function onlineWire() {
     var on = G.on, n = bnet(), uid = n.me();
     var topics = ['belt:' + on.tid + ':' + uid];
+    if ((G.save.seats[G.save.human] || {}).kind === 'human') topics.push(vcTopic(on));
     on.sock = n.listen(topics, function (t, ev, p) {
       if (!G || G.on !== on) return;
+      if (t === topics[1]) { if (ev === 'vc') vcMsg(on, p); return; }
       if (ev === 'belt_view') { if (!p || p.ply == null || p.ply > G.st.ply) onlineRefresh(); }
       else if (ev === 'belt_chat') chatLoad();
     }, function (t, up) {
       // the line is up (first time or after a drop): read once, so nothing pushed while it was down is missed
-      if (up && G && G.on === on) { onlineRefresh(); chatLoad(); }
+      if (!up || !G || G.on !== on) return;
+      // the voice line: say who we are again, or ask who is on it
+      if (t === topics[1]) { var v = vcState(on); if (v.joined) vcSend(on, { k: 'hi', s: v.sid }); else vcSend(on, { k: 'ask' }); return; }
+      onlineRefresh(); chatLoad();
     });
     visWatch();
     chatLoad();
     clockPaint(true);
-    if (global.WBW_BELT_VOICE_HOOK) try { global.WBW_BELT_VOICE_HOOK(on); } catch (e) { }
+    vcPaint(on);
   }
   function onlineUnwire() {
     var on = G && G.on; if (!on) return;
+    try { vcLeave(on); } catch (e) { }
     if (on.sock) on.sock.close(); on.sock = null;
     clearTimeout(on.nudgeT); clearTimeout(on.clockT);
-    if (on.voice) try { on.voice.leave(); } catch (e) { }
-    on.voice = null;
+    var vs = doc.getElementById('wow-vc-css'); if (vs) vs.remove();
   }
-  // the end of the players row: the voice button lives here once voice is in
-  function onlineChipTail() { var on = G && G.on; if (!on || !global.WBW_BELT_VOICE_CHIP) return ''; try { return global.WBW_BELT_VOICE_CHIP(on) || ''; } catch (e) { return ''; } }
   function openMoreOnline() {
     var on = G.on;
     openSheet('Table', function () {
       var t = on.table || {};
       return '<p class="wow-p">' + G.save.n + ' players · ' + (t.clock === 'daily' ? 'Daily' : 'Live') + ' clock · bots at ' + esc(G.save.level) + ' · round ' + Math.max(1, G.st.round) + '</p>' +
+        (vcCan() && G.st.phase !== 'over' ? vcSheetHtml(on) : '') +
         '<div class="wow-h4">RULES</div>' + rulesHtml() +
         (G.st.phase === 'over' ? '' : '<div class="wow-h4">LEAVE</div><button type="button" class="ghost-btn" data-quit="1">LEAVE THIS TABLE</button><p class="wow-dim">A bot plays your seat from then on. HOME keeps your seat.</p>');
     });
+    G.sheet.voice = true;
     G.sheet.on = function (b) {
+      if (vcSheetClick(on, b)) return;
       if (!b.dataset.quit) return;
       if (!G.quitArm || G.quitArm < Date.now()) { G.quitArm = Date.now() + 3000; b.textContent = 'TAP AGAIN TO LEAVE'; return; }
       b.disabled = true;
@@ -1866,6 +1875,191 @@
       bnet().nudge(on.tid).then(function () { onlineRefresh(); }, function () { });
     }, Math.max(0, ms) + 2500);
   }
+
+  /* ---------------- online: voice at the table (opt in, mesh, nothing recorded) ---------------- */
+  // Each phone talks straight to each other phone at the table (up to 3 others). The server only passes the call setup
+  // along on the private line beltvc:<table>, which only people seated at the table can use. Free public STUN servers
+  // help phones find each other; no audio goes through any server, and nothing is recorded.
+  var VC_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+  var VAD_FILE = 'belt-vad.478b18cd.js';
+  function vcTopic(on) { return 'beltvc:' + on.tid; }
+  function vcState(on) {
+    if (!on.vc) on.vc = { joined: 0, joining: 0, muted: 0, me: bnet().me(), sid: '', stream: null, ctx: null, peers: {}, line: {}, talk: {}, mute2: {}, off: {}, err: '' };
+    return on.vc;
+  }
+  function vcSend(on, m) { var v = vcState(on); m.f = v.me; if (on.sock) on.sock.send(vcTopic(on), 'vc', m); }
+  // a person may only speak for a seat of this table
+  function vcKnown(id) { return typeof id === 'string' && seatOfPerson(id) >= 0 && id !== G.on.vc.me; }
+  function vcMsg(on, m) {
+    var v = vcState(on); if (!m || !vcKnown(m.f) || (m.to && m.to !== v.me)) return;
+    var f = m.f, p = v.peers[f];
+    if (m.k === 'ask') { if (v.joined) vcSend(on, { k: 'here', to: f, s: v.sid }); }
+    else if (m.k === 'hi' || m.k === 'here') {
+      v.line[f] = 1;
+      if (v.joined) {
+        if (m.k === 'hi' && p && p.sid !== m.s) { vcDrop(on, f); p = null; }
+        if (!p) { p = vcPeer(on, f, m.s); if (v.me < f) vcOffer(on, p); }
+        if (m.k === 'hi') vcSend(on, { k: 'here', to: f, s: v.sid });
+      }
+    }
+    else if (m.k === 'bye') { v.line[f] = 0; v.talk[f] = 0; vcDrop(on, f); }
+    else if (m.k === 'sdp' && v.joined && m.d && typeof m.d.sdp === 'string') {
+      if (!p || (m.d.type === 'offer' && p.sid !== m.s)) { if (p) vcDrop(on, f); p = vcPeer(on, f, m.s); }
+      var pc = p.pc;
+      pc.setRemoteDescription({ type: m.d.type === 'answer' ? 'answer' : 'offer', sdp: m.d.sdp }).then(function () {
+        p.ice.splice(0).forEach(function (c) { pc.addIceCandidate(c).catch(function () { }); });
+        if (m.d.type === 'offer') return pc.setLocalDescription().then(function () { vcSend(on, { k: 'sdp', to: f, s: v.sid, d: { type: 'answer', sdp: pc.localDescription.sdp } }); });
+      }).catch(function () { vcDrop(on, f); });
+    }
+    else if (m.k === 'ice' && p && m.c) { if (p.pc.remoteDescription) p.pc.addIceCandidate(m.c).catch(function () { }); else p.ice.push(m.c); }
+    vcPaint(on);
+  }
+  function vcPeer(on, f, sid) {
+    var v = vcState(on), pc = new RTCPeerConnection({ iceServers: VC_ICE });
+    var p = { pc: pc, sid: sid || '', ice: [], au: null, dc: null, tries: 0 };
+    v.peers[f] = p;
+    v.stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, v.stream); });
+    // a small side channel, set up the same way on both phones: talking on and off, and muted
+    p.dc = pc.createDataChannel('talk', { negotiated: true, id: 0 });
+    p.dc.onopen = function () { try { p.dc.send(v.muted ? 'M' : v.talkMe ? '1' : '0'); } catch (e) { } };
+    p.dc.onmessage = function (ev) { var d = String(ev.data); if (d !== 'M' && d !== '1' && d !== '0') return; v.mute2[f] = d === 'M' ? 1 : 0; v.talk[f] = d === '1' ? 1 : 0; vcPaint(on); };
+    pc.onicecandidate = function (ev) { if (ev.candidate) vcSend(on, { k: 'ice', to: f, s: v.sid, c: ev.candidate.toJSON() }); };
+    pc.ontrack = function (ev) {
+      if (!p.au) { p.au = doc.createElement('audio'); p.au.autoplay = true; p.au.setAttribute('playsinline', ''); p.au.className = 'wow-vcau'; doc.body.appendChild(p.au); }
+      p.au.srcObject = ev.streams[0] || new MediaStream([ev.track]); p.au.muted = !!v.off[f];
+      var pl = p.au.play(); if (pl && pl.catch) pl.catch(function () { });
+    };
+    pc.onconnectionstatechange = function () {
+      var s = pc.connectionState;
+      if (s === 'failed') {
+        // try once more from the same side that called; then give up on this person quietly
+        if (v.me < f && p.tries < 1 && v.peers[f] === p) { p.tries++; vcOffer(on, p, true); }
+        else if (v.peers[f] === p) { vcDrop(on, f); v.err = 'Could not reach ' + seatName(seatOfPerson(f)) + ' for voice.'; }
+      }
+      vcPaint(on);
+    };
+    return p;
+  }
+  function vcOffer(on, p, restart) {
+    var v = vcState(on), pc = p.pc, f = null;
+    Object.keys(v.peers).forEach(function (k) { if (v.peers[k] === p) f = k; });
+    pc.createOffer(restart ? { iceRestart: true } : {}).then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { vcSend(on, { k: 'sdp', to: f, s: v.sid, d: { type: 'offer', sdp: pc.localDescription.sdp } }); }).catch(function () { });
+  }
+  function vcDrop(on, f) {
+    var v = vcState(on), p = v.peers[f]; if (!p) return;
+    delete v.peers[f]; v.talk[f] = 0;
+    try { p.pc.close(); } catch (e) { }
+    if (p.au) { p.au.srcObject = null; p.au.remove(); }
+  }
+  function vcTalkMe(on, t) {
+    var v = vcState(on); v.talkMe = t;
+    Object.keys(v.peers).forEach(function (k) { var dc = v.peers[k].dc; if (dc && dc.readyState === 'open') try { dc.send(v.muted ? 'M' : t ? '1' : '0'); } catch (e) { } });
+    vcPaint(on);
+  }
+  // must run inside the tap: phones only allow the microphone and sound to start from a tap
+  function vcJoin(on) {
+    var v = vcState(on); if (v.joined || v.joining) return;
+    if (!global.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { v.err = 'Voice does not work in this browser.'; vcPaint(on); return; }
+    if (!on.sock || !on.sock.up(vcTopic(on))) { v.err = 'Voice is not connected yet. Try again in a moment.'; vcPaint(on); return; }
+    v.joining = 1; v.err = ''; vcPaint(on);
+    var AC = global.AudioContext || global.webkitAudioContext;
+    try { if (AC && !v.ctx) v.ctx = new AC(); if (v.ctx && v.ctx.resume) v.ctx.resume(); } catch (e) { v.ctx = null; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(function (s) {
+      if (!G || G.on !== on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      v.stream = s; v.joined = 1; v.joining = 0; v.muted = 0; v.talkMe = 0;
+      v.sid = Math.random().toString(36).slice(2, 10);
+      // the phone ends the microphone (locked screen, a phone call): leave voice so the button is honest
+      s.getAudioTracks().forEach(function (t) { t.onended = function () { if (G && G.on === on && v.stream === s) { vcLeave(on); v.err = 'Voice stopped. Tap VOICE to join again.'; vcPaint(on); } }; });
+      vcVad(on, s);
+      // closing the page leaves voice, so the others see it at once
+      v.ph = function () { vcLeave(on); }; global.addEventListener('pagehide', v.ph);
+      vcSend(on, { k: 'hi', s: v.sid });
+      vcPaint(on);
+    }, function (e) {
+      v.joining = 0;
+      v.err = e && e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it for this site in your browser settings.' : 'Could not start the microphone.';
+      vcPaint(on);
+    });
+  }
+  function vcVad(on, s) {
+    var v = vcState(on), ctx = v.ctx;
+    if (!ctx || !ctx.audioWorklet || !global.AudioWorkletNode) return;
+    ctx.audioWorklet.addModule(VAD_FILE).then(function () {
+      if (v.stream !== s) return;
+      var src = ctx.createMediaStreamSource(s), node = new AudioWorkletNode(ctx, 'belt-vad', { numberOfOutputs: 0 });
+      node.port.onmessage = function (ev) { if (v.stream === s) vcTalkMe(on, ev.data === 1 && !v.muted); };
+      src.connect(node); v.vad = { src: src, node: node };
+    }).catch(function () { });
+  }
+  function vcLeave(on) {
+    var v = on.vc; if (!v || !v.joined) return;
+    vcSend(on, { k: 'bye' });
+    if (v.ph) { global.removeEventListener('pagehide', v.ph); v.ph = null; }
+    Object.keys(v.peers).forEach(function (k) { vcDrop(on, k); });
+    if (v.vad) { try { v.vad.src.disconnect(); v.vad.node.port.onmessage = null; } catch (e) { } v.vad = null; }
+    if (v.stream) v.stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); });
+    if (v.ctx) { try { v.ctx.close(); } catch (e) { } v.ctx = null; }
+    v.stream = null; v.joined = 0; v.joining = 0; v.talkMe = 0; v.muted = 0; v.sid = '';
+    vcPaint(on);
+  }
+  function vcMute(on, m) {
+    var v = vcState(on); if (!v.joined) return;
+    v.muted = m ? 1 : 0;
+    v.stream.getAudioTracks().forEach(function (t) { t.enabled = !v.muted; });
+    vcTalkMe(on, 0);
+  }
+  function vcHear(on, f, off) { var v = vcState(on); v.off[f] = off ? 1 : 0; var p = v.peers[f]; if (p && p.au) p.au.muted = !!off; vcPaint(on); }
+  // the VOICE button on the board, the rings on the players, and the Table sheet's voice list
+  function vcPaint(on) {
+    if (!G || G.on !== on || !gameRoot) return;
+    var v = vcState(on), b = $('.wow-vcbtn');
+    if (b) {
+      var others = 0; Object.keys(v.line).forEach(function (k) { if (v.line[k]) others++; });
+      var t = v.joining ? 'JOINING' : v.joined ? (v.muted ? 'MUTED' : 'MIC ON') : 'VOICE' + (others ? ' · ' + others : '');
+      if (b.textContent !== t) b.textContent = t;
+      b.classList.toggle('on', !!v.joined && !v.muted); b.classList.toggle('talk', !!v.joined && !v.muted && !!v.talkMe); b.classList.toggle('mut', !!v.joined && !!v.muted);
+    }
+    var css = '';
+    Object.keys(v.line).forEach(function (f) {
+      var i = seatOfPerson(f); if (i < 0 || !v.line[f]) return;
+      var sel = '.wow-chip[data-seat="' + i + '"] .pt';
+      if (v.off[f] || v.mute2[f]) css += sel + '{box-shadow:0 0 0 2px #6b6455}';
+      else if (v.talk[f]) css += sel + '{box-shadow:0 0 0 2px #9be37f,0 0 10px 2px #9be37f}';
+      else css += sel + '{box-shadow:0 0 0 2px #9be37f66}';
+    });
+    if (v.joined) { var mi = G.save.human, ms = '.wow-chip[data-seat="' + mi + '"] .pt'; css += v.muted ? ms + '{box-shadow:0 0 0 2px #6b6455}' : v.talkMe ? ms + '{box-shadow:0 0 0 2px #9be37f,0 0 10px 2px #9be37f}' : ms + '{box-shadow:0 0 0 2px #9be37f66}'; }
+    var st = doc.getElementById('wow-vc-css');
+    if (!st) { st = el('style'); st.id = 'wow-vc-css'; doc.head.appendChild(st); }
+    if (st.textContent !== css) st.textContent = css;
+    if (G.sheet && G.sheet.voice) G.sheet.paint();
+  }
+  function vcSheetHtml(on) {
+    var v = vcState(on), h = '<div class="wow-h4">VOICE</div>';
+    if (v.err) h += '<div class="wow-err">' + esc(v.err) + '</div>';
+    var people = G.save.seats.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) { return x.s.kind === 'human' && x.i !== G.save.human && x.s.person; });
+    people.forEach(function (x) {
+      var f = x.s.person.id, live = v.line[f], btn = '';
+      var txt = !live ? 'not on voice' : v.mute2[f] ? 'muted' : v.talk[f] ? 'talking' : 'on voice';
+      if (live && v.joined) btn = '<button type="button" class="ghost-btn" data-vc="' + (v.off[f] ? 'hear' : 'quiet') + '" data-u="' + esc(f) + '">' + (v.off[f] ? 'UNMUTE' : 'MUTE') + '</button>';
+      h += '<div class="wow-line"><span class="sp">' + esc(seatName(x.i)) + ' <span class="wow-dim">· ' + txt + (v.off[f] ? ', muted for you' : '') + '</span></span>' + btn + '</div>';
+    });
+    if (v.joined) h += '<div style="display:flex;gap:8px"><button type="button" class="ghost-btn" data-vc="mute" style="flex:1">' + (v.muted ? 'UNMUTE MY MIC' : 'MUTE MY MIC') + '</button><button type="button" class="ghost-btn" data-vc="leave" style="flex:1">LEAVE VOICE</button></div>';
+    else h += '<button type="button" class="gold-btn" data-vc="join"' + (v.joining ? ' disabled' : '') + '>JOIN VOICE</button>';
+    return h + '<p class="wow-dim">Voice goes straight between the phones at this table. Nothing is recorded. Players at the table can see each other\'s network address.</p>';
+  }
+  function vcSheetClick(on, b) {
+    var a = b.dataset.vc; if (!a) return false;
+    if (a === 'join') vcJoin(on);
+    else if (a === 'leave') vcLeave(on);
+    else if (a === 'mute') vcMute(on, !vcState(on).muted);
+    else if (a === 'quiet' || a === 'hear') vcHear(on, b.dataset.u, a === 'quiet');
+    return true;
+  }
+  // voice is for people who hold a seat (not someone who left)
+  function vcCan() { return !!(G && G.on && (G.save.seats[G.save.human] || {}).kind === 'human'); }
+  // the VOICE button: off joins, on mutes and unmutes
+  function vcButton(on) { var v = vcState(on); if (v.joined) vcMute(on, !v.muted); else vcJoin(on); }
 
   /* ---------------- online: table chat (public lines and 1:1 lines) ---------------- */
   function chatLoad() {
