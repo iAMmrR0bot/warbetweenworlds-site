@@ -194,3 +194,5 @@ v2.0.191 wbw-20261214T023952Z-5b50daf7 — Invention speed: the page-wide change
 
 v2.0.192 wbw-20261214T025052Z-d0f3ef2d — Block and report in Arcade chat: a ⋯ menu lets a player report the other general (reason, details, chat copy to commissioners) or block them (no matching, chat, requests or challenges; game in play continues) (BLOCK1; Tom: "Build block and report", shots + DB "Fine go" Dec 14 02:47Z; DB 0008 applied; second reviewer PASS).
 v2.0.193 wbw-20261214T031254Z-a009bc92 — Commissioner PLAYER REPORTS screen in Settings: open and closed reports with reason, details, both players and chat copy; close or reopen (REPORTS1; Tom: "1. Go", shots "report screen is fine" Dec 14 03:11Z; no DB change; second reviewer PASS).
+
+v2.0.194 wbw-20261214T040420Z-efa32c5e — Camera eases never run outside start..end: a frame time earlier than the ease start no longer flings the view off the board (worst in the away replay on slow phones, pinch and double-tap zoom too) (FIX_CAMCLAMP; Tom: "Yes to all 5" item 1 "Camera fix ... Ship it?" Dec 14 11:42Z; no visual change; second reviewer PASS on re-review).
