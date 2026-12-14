@@ -14,5 +14,5 @@ var Q=new URLSearchParams(location.search),S=Q.get('s')||'door';
 try{localStorage.clear()}catch(e){}
 if(S==='block'){var orig=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('blocked','SecurityError')}}
 if(S==='door'||S==='block'){window.addEventListener('load',function(){setTimeout(function(){try{window.showFrontDoorChoice()}catch(e){document.title='ERR '+e.message}},2500)})}
-if(S==='sheet'){window.addEventListener('load',function(){setTimeout(function(){try{window.wbwInstall.open('ss1')}catch(e){document.title='ERR '+e.message}},2500)})}
+if(S==='sheet'){window.addEventListener('load',function(){setTimeout(function(){try{window.wbwInstall.open('ss1');var o=document.getElementById('inst-sheet');if(o){o.classList.remove('hidden');o.style.zIndex='2147483001';o.style.display='flex'}}catch(e){document.title='ERR '+e.message}},2500)})}
 })();
