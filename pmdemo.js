@@ -419,6 +419,22 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
     d.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#000;color:#f66;font-size:11px;max-height:30vh;overflow:auto;margin:0;white-space:pre-wrap";
     d.textContent += (e.message || "") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno + "\n";
   });
+  function dbg(t) {
+    if (!Q.get("errs") || !document.body) return;
+    var d = document.getElementById("pmdemo-dbg") || document.body.appendChild(Object.assign(document.createElement("pre"), { id: "pmdemo-dbg" }));
+    d.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#9f9;font-size:11px;max-height:30vh;overflow:auto;margin:0;white-space:pre-wrap";
+    d.textContent += t + "\n";
+  }
+  window.__pmdbg = dbg;
+  setTimeout(function () {
+    if (!Q.get("errs")) return;
+    try {
+      var ss = window.showScreen; if (typeof ss === "function") window.showScreen = function (id) { dbg("showScreen " + id); return ss.apply(this, arguments); };
+      var on = window.WBW_ONLINE; if (on && on.enter) { var en = on.enter; on.enter = function (o) { var S = window.WBW_SB; dbg("enter " + JSON.stringify(o) + " sess=" + !!(S && S.session && S.session())); try { return en.apply(this, arguments); } catch (e) { dbg("enter threw " + e); throw e; } }; }
+      else dbg("no WBW_ONLINE.enter");
+    } catch (e) { dbg("wrap " + e); }
+    setInterval(function () { var v = [].filter.call(document.querySelectorAll(".screen,#game-screen,#auth-gate"), function (x) { return !x.classList.contains("hidden"); }).map(function (x) { return x.id; }).join(","); if (v !== window.__pmv) { window.__pmv = v; dbg("visible: " + v); } }, 500);
+  }, 1500);
   window.addEventListener("unhandledrejection", function (e) {
     if (!Q.get("errs")) return;
     var d = document.getElementById("pmdemo-err") || document.body.appendChild(Object.assign(document.createElement("pre"), { id: "pmdemo-err" }));
