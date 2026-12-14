@@ -375,6 +375,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       sb.session = function () { return { access_token: "demo", user: { id: ME }, expires_at: 9e9 }; };
       window.econSignedIn = function () { return true; };
       document.querySelectorAll(".overlay").forEach(function (o) { o.classList.add("hidden"); });
+      if (!document.getElementById("pmdemo-css")) { var st = document.createElement("style"); st.id = "pmdemo-css"; st.textContent = "#auth-gate,#fd1-intro,#pmdemo-hide{display:none!important}"; document.head.appendChild(st); }
       if (typeof window.WBW_PM_ART === "function" && !window.WBW_PM_ART.__demo) {
         var orig = window.WBW_PM_ART;
         window.WBW_PM_ART = function (m) { return m && m.imagePath && DB.files[m.imagePath] ? DB.files[m.imagePath] : orig(m); };
