@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;background:#0a0d1d;height:100%}#host{position:relative;width:100%;height:100%;overflow:hidden}</style></head>
+<body><div id="host"></div><script>
+var Q=new URLSearchParams(location.search), STATE={blocked:Q.get('b')==='1'?true:false, open:true}, NEW=Q.get('v')==='after';
+var msgs=[{id:1,mine:false,body:'u suck lol'},{id:2,mine:true,body:'Good game!'},{id:3,mine:false,body:'quit already loser'}];
+function rpc(n,a){return new Promise(function(res){setTimeout(function(){
+ if(n==='arcade_chat_list'){var r={messages:a.p_after?[]:msgs,open:!STATE.blocked};if(NEW)r.blocked=STATE.blocked;res(r)}
+ else if(n==='arcade_block'){STATE.blocked=true;res({blocked:true})}
+ else if(n==='arcade_unblock'){STATE.blocked=false;res({blocked:false})}
+ else if(n==='arcade_report'){if(a.p_block)STATE.blocked=true;res({reported:true,blocked:STATE.blocked})}
+ else res({})},30)})}
+var s=document.createElement('script');s.src=(NEW?'arcade-chat.4885603c.js':'arcade-chat.50be9ba4.js');s.onload=function(){
+ window.C=WBW_ARCADE_CHAT.create({host:document.getElementById('host'),rpc:rpc,title:function(){return 'ChessKnight77'}});
+ document.body.appendChild(C.button);C.setGame('g1');setTimeout(function(){C.show()},100)};document.head.appendChild(s);
+</script></body></html>
