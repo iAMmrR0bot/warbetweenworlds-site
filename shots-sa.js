@@ -51,7 +51,7 @@
     var mine = seatsFor(GID).filter(function (x) { return x.profile_id === viewer; })[0];
     var r = JSON.parse(JSON.stringify(mine)); r.game_id = g.id; r.games = g; return [r];
   }
-  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id], rating: 1200, avatar_url: null, gold: 500, xp: 0, games_played: 5, wins: 2, losses: 3 }; }); }
+  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id], rating: 1200, avatar_url: null, gold: 500, xp: 0, games_played: 5, wins: 2, losses: 3, default_general: 'Glute Nunray' }; }); }
   // ---- stand-in server ----
   function J(body, st) { return new Response(body == null ? '' : JSON.stringify(body), { status: st || 200, headers: { 'Content-Type': 'application/json' } }); }
   function route(url, init) {
