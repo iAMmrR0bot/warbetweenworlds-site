@@ -55,7 +55,9 @@
         prevShown[id] = sh.v;
         if ((i + R.frames.length) % 2 === 0) {
           var el = n.badge && n.badge.style.display !== 'none' ? n.badge : n.badgeCirc;
-          var c = (n.wash && n.wash.style.display !== 'none' ? hexOf(getComputedStyle(n.wash).fill) : '') + '|' + (el ? hexOf(getComputedStyle(el).fill) : '');
+          var fe = (typeof INV99 !== 'undefined' && INV99 && INV99.on && n.inv99) ? n.inv99 : n.wash, cv = fe && fe.nextSibling, cs2 = '';
+          if (cv && cv.getAttribute && cv.getAttribute('aria-hidden') === 'true' && /^url\(#hfc/.test(cv.getAttribute('fill') || '')) { var g = document.getElementById((cv.getAttribute('fill') || '').slice(5, -1)); cs2 = g && g.firstChild ? 'sw' + g.firstChild.getAttribute('offset') : 'sw'; R.sweepSeen = (R.sweepSeen || 0) + 1; }
+          var c = (fe && fe.style.display !== 'none' ? hexOf(getComputedStyle(fe).fill) : '') + '|' + (el ? hexOf(getComputedStyle(el).fill) : '') + cs2;
           var pc = prevCol[id], tr = colTrans[id];
           if (pc && c !== pc) {
             if (tr && now - tr.at < 140) { tr.steps++; tr.at = now; }
