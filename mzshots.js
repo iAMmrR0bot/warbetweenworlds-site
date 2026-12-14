@@ -41,7 +41,7 @@
         finalizeRoster(true); GAME_NAME = ''; GAME_ID++;
         var card = MAP_CARDS.find(function (c) { return c.id === 'themaze'; });
         await ensureMapForCard(card);
-        startGame(rbSettingsForCard(card), 'themaze');
+        var st = rbSettingsForCard(card); if (Q.get('f')) st.fog = Q.get('f'); startGame(st, 'themaze');
         if (!(await untilMyTurn())) throw new Error('no human turn');
         await wait(800);
         var ag = document.getElementById('auth-gate'); if (ag) ag.classList.add('hidden');
@@ -61,6 +61,7 @@
           if (src) { onTerrClick(src); await wait(400); onTerrClick(dst); await wait(800); }
         }
         if (SCREEN === 'table') { var tb = document.querySelector('#tab-row [data-drawer=players]'); if (tb) tb.click(); await wait(500); }
+        if (Q.get('u') === '1') { var tu = terrMap(S), vals = [1, 2, 3, 5, 8, 12, 24, 47, 100, 3, 1, 6], k = 0; Object.keys(tu).forEach(function (id) { tu[id].units = vals[(k++ * 7) % vals.length]; }); try { refresh(); } catch (e) {} await wait(600); }
         document.querySelectorAll('.toast,#toast').forEach(function (o) { o.style.display = 'none'; });
         tag.textContent = LABEL + ' · test page';
         try { window.showScreen = function () {}; } catch (e) {}
