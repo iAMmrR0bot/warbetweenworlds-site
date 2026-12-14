@@ -372,6 +372,16 @@ img.uc1-logo{object-fit:contain;padding:3px;box-sizing:border-box}
 @media (prefers-reduced-motion:no-preference){body:not(.ti100-calm) #on-start{animation:ti100Pulse 1.6s ease-in-out infinite}}
 </style>
 
+<style>/*! FLUID1_PANELS: panels fade in and out instead of popping */
+#move-panel,#dice-overlay{transition:opacity .16s ease-out,scale .16s ease-out,display .16s allow-discrete}
+#move-panel.hidden,#dice-overlay.hidden{opacity:0;scale:.97;pointer-events:none}
+@starting-style{#move-panel:not(.hidden),#dice-overlay:not(.hidden){opacity:0;scale:.97}}
+#toast:not(.hidden),#bot-feed:not(.hidden),#tbar-draft:not(.hidden),#tbar-inc-wrap:not(.hidden){animation:fl1in .18s ease-out}
+@keyframes fl1in{from{opacity:0}to{opacity:1}}
+body.calm #move-panel,body.calm #dice-overlay{transition:none}
+body.calm #toast,body.calm #bot-feed,body.calm #tbar-draft,body.calm #tbar-inc-wrap{animation:none}
+@media (prefers-reduced-motion: reduce){#move-panel,#dice-overlay{transition:none}#toast,#bot-feed,#tbar-draft,#tbar-inc-wrap{animation:none}}
+</style>
 </head>
 <body>
 
