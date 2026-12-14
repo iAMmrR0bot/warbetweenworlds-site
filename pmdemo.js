@@ -274,7 +274,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
     if (!sel || sel === "*") return row;
     var o = {};
     sel.split(",").forEach(function (part) {
-      var m = /^(?:(\w+):)?(\w+)(?:->(\w+))?$/.exec(part); if (!m) return;
+      var m = /^(?:(\w+):)?(\w+)(?:->>?(\w+))?$/.exec(part); if (!m) return;
       o[m[1] || m[3] || m[2]] = m[3] ? (row[m[2]] || {})[m[3]] : row[m[2]];
     });
     return o;
