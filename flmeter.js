@@ -1,0 +1,135 @@
+/*! FLMETER TEST-ONLY fluidity meter. Lives only on branch claude/fluidity-meter, never ships. */
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var MAPID = Q.get('m') || 'civilwar', SECS = +(Q.get('t') || 45), NP = +(Q.get('n') || 4), SPEED = Q.get('sp') || '';
+  var same = function (u) { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
+  var _f = window.fetch; window.fetch = function (u) { var url = typeof u === 'string' ? u : (u && u.url); return same(url) ? _f.apply(this, arguments) : Promise.reject(new TypeError('flm: offline')); };
+  var _o = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (!same(u)) throw new Error('flm: offline'); return _o.apply(this, arguments); };
+  if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
+  window.WebSocket = function () { throw new Error('flm: offline'); };
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var R = window.__FLM = { map: MAPID, build: window.__WBW_BUILD, frames: [], unitJump: 0, unitJumpBig: 0, unitTicked: 0, colorFlip: 0, colorBlend: 0, camCut: 0, camGlide: 0, camFrames: 0, pops: {}, slides: {}, battles: [], humanActs: 0, botActs: 0, errs: [] };
+  window.addEventListener('error', function (e) { R.errs.push(String(e.message).slice(0, 120)); });
+  function hexOf(c) { if (!c) return ''; c = String(c).trim().toLowerCase(); var m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c); if (m) return '#' + [m[1], m[2], m[3]].map(function (x) { return (+x).toString(16).padStart(2, '0'); }).join(''); return c; }
+  var last = null, lastVB = null, lastT = 0, run = false, prevShown = {}, prevCol = {}, colTrans = {};
+  function shownOf(id, n) {
+    try { var t = HITFX.ticks.get(id); if (t) { R._tick = (R._tick || 0) + 1; return { v: String(t.cur), tick: true }; } } catch (e) {}
+    var s = n.unitsTx; if (!s || s.style.display === 'none') return { v: '', tick: false };
+    return { v: s.textContent, tick: false };
+  }
+  function frame(now) {
+    if (!run) return;
+    if (lastT) R.frames.push(now - lastT);
+    lastT = now;
+    try {
+      var vb = viewBox;
+      if (vb && lastVB) {
+        var dc = Math.hypot((vb.x + vb.w / 2) - (lastVB.x + lastVB.w / 2), (vb.y + vb.h / 2) - (lastVB.y + lastVB.h / 2)) / lastVB.w, dz = Math.abs(Math.log(vb.w / lastVB.w));
+        if (dc > 0.002 || dz > 0.002) { R.camFrames++; if (dc > 0.12 || dz > 0.18) R.camCut++; else R.camGlide++; }
+      }
+      lastVB = vb ? { x: vb.x, y: vb.y, w: vb.w, h: vb.h } : null;
+      var N = TERR_NODES || {}, ids = Object.keys(N);
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i], n = N[id]; if (!n) continue;
+        var sh = shownOf(id, n), pv = prevShown[id];
+        if (pv != null && sh.v !== pv && sh.v !== '' && pv !== '' && !isNaN(+sh.v) && !isNaN(+pv)) {
+          var d = Math.abs(+sh.v - +pv);
+          if (sh.tick) R.unitTicked++; else { R.unitJump++; if (d >= 2) R.unitJumpBig++; }
+        }
+        prevShown[id] = sh.v;
+        if ((i + R.frames.length) % 3 === 0 && n.wash) {
+          var c = hexOf(getComputedStyle(n.wash).fill);
+          var pc = prevCol[id];
+          if (pc && c && pc !== c) {
+            // a blend if this frame's colour is neither the old stable colour nor where it lands next time
+            colTrans[id] = (colTrans[id] || 0) + 1;
+          }
+          prevCol[id] = c;
+        }
+      }
+    } catch (e) { R.errs.push('frame ' + e.message); }
+    requestAnimationFrame(frame);
+  }
+  function watchPanels() {
+    var mo = new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        var el = m.target; if (!el.id || el.closest && el.closest('svg')) return;
+        var was = m.oldValue || '', now = el.getAttribute(m.attributeName) || '';
+        var hidNow = /\bhidden\b/.test(now) || /display:\s*none/.test(now), hidWas = /\bhidden\b/.test(was) || /display:\s*none/.test(was);
+        if (hidWas === hidNow) return;
+        setTimeout(function () {
+          var r = el.getBoundingClientRect(); if (r.width * r.height < 1500 && !hidNow) return;
+          var anims = (el.getAnimations ? el.getAnimations({ subtree: false }) : []).length;
+          var cs = getComputedStyle(el), tr = parseFloat(cs.transitionDuration) > 0 && /opacity|transform|all/.test(cs.transitionProperty), an = cs.animationName && cs.animationName !== 'none' && parseFloat(cs.animationDuration) > 0;
+          var k = el.id + (hidNow ? ':out' : ':in'), moved = anims > 0 || tr || an;
+          var b = R.pops[k] || (R.pops[k] = { n: 0, animated: 0 }); b.n++; if (moved) b.animated++;
+        }, 30);
+      });
+    });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], attributeOldValue: true, subtree: true });
+  }
+  function tallyColors() {
+    var flips = 0, blends = 0;
+    Object.keys(colTrans).forEach(function (id) { flips++; if (colTrans[id] > 2) blends++; });
+    R.colorFlip = flips; R.colorBlend = blends;
+  }
+  async function untilMyTurn(max) {
+    for (var i = 0; i < (max || 400); i++) { try { if (S && S.players && !isBotId(curId(S)) && !BOT_RUNNING) return true; if (S && S.winner) return false; } catch (e) {} await wait(150); }
+    return false;
+  }
+  async function humanTurn() {
+    for (var k = 0; k < 40; k++) {
+      if (!S || S.winner || isBotId(curId(S))) return;
+      var a = null;
+      try { a = WBW_BOT_BRAIN.choose(S, curId(S), ENGINE, { preset: 'human', diff: BOT_DIFF, map: hzBotMap(S, domBotMap(MAP), ENGINE) }); } catch (e) { R.errs.push('brain ' + e.message); }
+      if (!a) a = { type: 'endTurn' };
+      try { doAction(a); R.humanActs++; } catch (e) { R.errs.push('act ' + e.message); try { doAction({ type: 'endTurn' }); } catch (e2) {} }
+      await wait(a.type === 'attack' ? 1400 : 700);
+      try { if (typeof closeMovePanel === 'function' && MOVE_PANEL && MOVE_PANEL.kind !== 'transfer') {} } catch (e) {}
+    }
+    try { doAction({ type: 'endTurn' }); } catch (e) {}
+  }
+  function pct(a, p) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))]); }
+  function out(tag) {
+    tallyColors();
+    var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
+    var o = { map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
+      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide,
+      pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
+    var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
+    pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
+    pre.textContent = JSON.stringify(o); document.body.appendChild(pre);
+    document.documentElement.setAttribute('data-flm', tag);
+    return o;
+  }
+  window.addEventListener('load', function () {
+    setTimeout(async function () {
+      try {
+        document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
+        if (SPEED) APPSET.speed = SPEED;
+        MODE = 'quick'; HUMANS = 1; TOTAL = NP;
+        var ci = (PROFILE && PROFILE.generalIdx) || 0;
+        CLAIMS = [{ ci: ci, name: 'GinTommy' }];
+        finalizeRoster(true); GAME_NAME = ''; GAME_ID++;
+        var card = MAP_CARDS.find(function (c) { return c.id === MAPID; });
+        if (!card) throw new Error('no map ' + MAPID);
+        await ensureMapForCard(card);
+        startGame(rbSettingsForCard(card), MAPID);
+        var ag = document.getElementById('auth-gate'); if (ag) ag.classList.add('hidden');
+        var gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('hidden');
+        watchPanels();
+        run = true; requestAnimationFrame(frame);
+        var t0 = Date.now();
+        while (Date.now() - t0 < SECS * 1000) {
+          if (S && S.winner) break;
+          if (S && !isBotId(curId(S)) && !BOT_RUNNING) { document.querySelectorAll('#turn-card,.turn-card').forEach(function (x) { x.classList.add('hidden'); }); await humanTurn(); }
+          await wait(300);
+          if ((Date.now() - t0) % 5000 < 300) out('running');
+        }
+        run = false; out('done');
+      } catch (e) { R.errs.push('main ' + e.message); out('error'); }
+    }, 2500);
+  });
+})();

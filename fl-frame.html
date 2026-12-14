@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><title>FLMETER frame (test only)</title>
+<style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:10px;padding:6px;align-items:flex-start}iframe{border:0;background:#000}p{color:#ccc;font:12px system-ui;margin:0 0 3px}</style></head><body>
+<script>
+var q=new URLSearchParams(location.search),w=+(q.get('w')||390),h=+(q.get('h')||844),pg=q.get('pg')||'fl-meter',ms=(q.get('m')||'civilwar').split(','),t=q.get('t')||'45',sp=q.get('sp')||'';
+ms.forEach(function(m){var e=document.createElement('div');e.innerHTML='<p>'+pg+' · '+m+' · '+w+'×'+h+'</p>';var f=document.createElement('iframe');f.src=pg+'.html?m='+m+'&t='+t+(sp?'&sp='+sp:'');f.style.width=w+'px';f.style.height=h+'px';e.appendChild(f);document.body.appendChild(e)});
+</script></body></html>
