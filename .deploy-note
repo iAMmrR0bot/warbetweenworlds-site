@@ -234,3 +234,4 @@ v2.0.212 wbw-20261214T141208Z-fdc51b66 EXCLUSIVE1: every never-sold skin (8 beta
 v2.0.212 wbw-20261214T141359Z-801c4603 EXCLUSIVE1 restamp: beta hats O.G., Gloss and other never-sold skins Exclusive
 v2.0.213 wbw-20261214T141601Z-7be4c61b GRREST1: general face shows only while a reaction plays (2.4s), no longer sits idle in the top bar or the map strip (Tom: "Ship all those" Dec 14 14:15Z; second reviewer PASS)
 v2.0.214 wbw-20261214T141709Z-7b131028 BOARDSFAST1-3: Boards warms maps on touch and a few visible cards at idle (capped, off on Save-Data/2g); New Jersey's picture-only map file no longer fetched per tap; Torus first open shows the live picture (Tom: "Ship all those" Dec 14 14:15Z; second reviewer PASS)
+v2.0.215 wbw-20261214T143445Z-e6eb0149 CLANS1: clans. One clan each, up to 20, invites to Fellow Soldiers only, clan chat in Messages, clan line on profiles, leader Remove (Tom: "Ship with Remove" Dec 14 14:32Z; reviewer PASS). DB CLANS1 applied 14:34Z.
