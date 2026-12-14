@@ -390,6 +390,7 @@
     var w = Math.round(fitWidth() * e.zoom), H = m.height;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("width", w); svg.setAttribute("height", Math.round(w * H / W));
+    var k = W / w; e.k = k;
     var u = m.imagePath ? window.WBW_PM_ART(m) : null, h = "";
     h += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#d9c9a3"/>';
     if (u) h += '<image href="' + esc(u) + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none"/>';
@@ -397,7 +398,7 @@
     m.territories.forEach(function (t) {
       var on = e.sel === t.id, nb = e.sel && e.tab === "borders" && terr(e.sel) && (terr(e.sel).borders.indexOf(t.id) >= 0 || oneWay(e.sel, t.id));
       t.polys.forEach(function (r) {
-        h += '<polygon data-t="' + esc(t.id) + '" points="' + r.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + tint(t.continent) + '" fill-opacity="' + (on ? 0.75 : nb ? 0.6 : 0.38) + '" stroke="' + (on ? "#fff" : nb ? "#ffe9a8" : "#1a1408") + '" stroke-width="' + (on || nb ? 3 : 1.5) + '" stroke-linejoin="round"/>';
+        h += '<polygon data-t="' + esc(t.id) + '" points="' + r.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + tint(t.continent) + '" fill-opacity="' + (on ? 0.75 : nb ? 0.6 : 0.38) + '" stroke="' + (on ? "#fff" : nb ? "#ffe9a8" : "#1a1408") + '" stroke-width="' + (on || nb ? 3 : 1.5) * k + '" stroke-linejoin="round" role="button" aria-label="' + esc(t.name || "") + '"/>';
       });
     });
     if (showB) {
@@ -408,26 +409,26 @@
           var k = t.id < bid ? t.id + "|" + bid : bid + "|" + t.id, o = terr(bid);
           if (drawn[k] || !o || !o.polys[0]) return; drawn[k] = 1;
           var b = center(o.polys[0]);
-          h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#fff" stroke-width="2" stroke-opacity=".8" pointer-events="none"/>';
+          h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#fff" stroke-width="' + 2 * k + '" stroke-opacity=".8" pointer-events="none"/>';
         });
       });
       m.oneWayBorders.forEach(function (o) {
         var A = terr(o[0]), B = terr(o[1]);
         if (!A || !B || !A.polys[0] || !B.polys[0]) return;
         var a = center(A.polys[0]), b = center(B.polys[0]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
-        var tx = b[0] - ux * 14, ty = b[1] - uy * 14;
-        h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + tx + '" y2="' + ty + '" stroke="#ffd24a" stroke-width="2.5" stroke-dasharray="8 5" pointer-events="none"/>' +
-          '<polygon points="' + b[0] + "," + b[1] + " " + (tx - uy * 7) + "," + (ty + ux * 7) + " " + (tx + uy * 7) + "," + (ty - ux * 7) + '" fill="#ffd24a" pointer-events="none"/>';
+        var tx = b[0] - ux * 14 * k, ty = b[1] - uy * 14 * k, aw = 7 * k;
+        h += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + tx + '" y2="' + ty + '" stroke="#ffd24a" stroke-width="' + 2.5 * k + '" stroke-dasharray="' + 8 * k + " " + 5 * k + '" pointer-events="none"/>' +
+          '<polygon points="' + b[0] + "," + b[1] + " " + (tx - uy * aw) + "," + (ty + ux * aw) + " " + (tx + uy * aw) + "," + (ty - ux * aw) + '" fill="#ffd24a" pointer-events="none"/>';
       });
     }
     m.territories.forEach(function (t) {
       if (!t.polys[0]) return;
       var c = center(t.polys[0]);
-      h += '<text x="' + c[0] + '" y="' + c[1] + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-family="sans-serif" font-weight="700" fill="#1a1408" stroke="#f4ead2" stroke-width="3" paint-order="stroke" pointer-events="none">' + esc(t.name || "") + "</text>";
+      h += '<text x="' + c[0] + '" y="' + c[1] + '" text-anchor="middle" dominant-baseline="central" font-size="' + 12 * k + '" font-family="sans-serif" font-weight="700" fill="#1a1408" stroke="#f4ead2" stroke-width="' + 3 * k + '" paint-order="stroke" pointer-events="none">' + esc(t.name || "") + "</text>";
     });
     if (e.tab === "draw" && e.pts.length) {
-      h += '<polyline points="' + e.pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="none" stroke="#fff" stroke-width="3" pointer-events="none"/>';
-      e.pts.forEach(function (p, i) { h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === 0 ? 9 : 5) + '" fill="' + (i === 0 ? "#ffd24a" : "#fff") + '" stroke="#1a1408" stroke-width="2" pointer-events="none"/>'; });
+      h += '<polyline points="' + e.pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="none" stroke="#fff" stroke-width="' + 3 * k + '" pointer-events="none"/>';
+      e.pts.forEach(function (p, i) { h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === 0 ? 10 : 6) * k + '" fill="' + (i === 0 ? "#ffd24a" : "#fff") + '" stroke="#1a1408" stroke-width="' + 2 * k + '" pointer-events="none"/>'; });
     }
     svg.innerHTML = h;
   }
@@ -438,7 +439,7 @@
     return [Math.max(0, Math.min(W, r.x)), Math.max(0, Math.min(X.ed.map.height, r.y))];
   }
   function snap(p) {
-    var best = null, bd = 12 / X.ed.zoom;
+    var best = null, bd = 14 * (X.ed.k || 1);
     X.ed.map.territories.forEach(function (t) { t.polys.forEach(function (r) { r.forEach(function (v) { var d = Math.hypot(v[0] - p[0], v[1] - p[1]); if (d < bd) { bd = d; best = v; } }); }); });
     return best ? [best[0], best[1]] : [round1(p[0]), round1(p[1])];
   }
@@ -446,10 +447,11 @@
     var e = X.ed;
     if (!e) return;
     var tg = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-t") : null;
+    if (!tg && e.tab !== "draw") tg = hitTerr(svgPt(ev));
     if (e.tab === "draw") {
       if (e.ro) return;
       var p = snap(svgPt(ev));
-      if (e.pts.length >= 3 && Math.hypot(p[0] - e.pts[0][0], p[1] - e.pts[0][1]) <= 14 / e.zoom) { finishShape(); return; }
+      if (e.pts.length >= 3 && Math.hypot(p[0] - e.pts[0][0], p[1] - e.pts[0][1]) <= 18 * (e.k || 1)) { finishShape(); return; }
       if (e.pts.length >= 200) return;
       e.pts.push(p); paintSvg(); paintPane();
       return;
@@ -462,6 +464,18 @@
     e.sel = tg || null;
     if (e.tab !== "edit" && e.tab !== "look" && tg && !e.ro) e.tab = "edit";
     paintTabs(); paintSvg(); paintPane();
+  }
+  function inRing(p, r) {
+    var c = false;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+    }
+    return c;
+  }
+  function hitTerr(p) {
+    var ts = X.ed.map.territories;
+    for (var i = ts.length - 1; i >= 0; i--) for (var j = 0; j < ts[i].polys.length; j++) if (inRing(p, ts[i].polys[j])) return ts[i].id;
+    return null;
   }
   function finishShape() {
     var e = X.ed, m = e.map;
