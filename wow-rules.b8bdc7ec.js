@@ -857,6 +857,25 @@
     return null;
   }
   function kindOf(tgt) { return tgt ? tgt.k : ''; }
+  // fill an order that gives what the target build lacks (or 2-for-1 of a card it is short on), paid from cards the build does not use;
+  // never fill for a player close to winning or when it would hand them a win or an award
+  function fillMove(st, p, cfg, tgt) {
+    var h = st.hands[p], sp = spare(st, p, tgt.cost), best = null, bv = 0;
+    for (var i = 0; i < st.posts.length; i++) {
+      var x = st.posts[i]; if (x.p === p || nearWin(st, x.p, { guard: true })) continue;
+      if (sp[x.get.k] < x.get.n || x.get.n > x.give.n + 1) continue;
+      var gb0 = { F: 0, A: 0, C: 0, P: 0 }; gb0[x.get.k] = x.get.n;
+      if (tradeRisk(st, p, x.p, gb0, null, cfg)) continue;                    // filling it would help them too much
+      var hh = clone(h); hh[x.get.k] -= x.get.n; hh[x.give.k] += x.give.n;
+      var helps = need(hh, tgt.cost) < need(h, tgt.cost);
+      // or a plain good deal: more cards back than paid, of a kind it is short on, without going over the hold limit
+      var deal = !helps && x.give.n > x.get.n && h[x.give.k] <= 1 && sum(hh) <= holdLimit(st, p);
+      if (!helps && !deal) continue;
+      var v = (helps ? 2 : 0) + x.give.n - x.get.n * 0.5 + sp[x.get.k] * 0.05;
+      if (!best || v > bv) { best = x; bv = v; }
+    }
+    return best ? { t: 'fill', id: best.id, lots: 1, why: { k: 'for', b: kindOf(tgt) } } : null;
+  }
   // a build that wins the game now, or after at most 2 bank trades
   function winMove(st, p) {
     var need0 = winAt(st) - points(st, p, true), h = st.hands[p], opts = [], c;
@@ -901,21 +920,14 @@
       var ls = laneSpots(st, p); if (ls.length && has(h, COST.lane) && st.lanes[p] < LIMITS.lane && r() < 0.5) opts.push({ t: 'build', k: 'lane', e: ls[Math.floor(r() * ls.length)] });
       if (opts.length) return opts[0];
     }
+    // fill an Exchange order before offering or using The Bank: a posted order is the cheapest trade on the table
+    if (tgt) { var fm = fillMove(st, p, cfg, tgt); if (fm) return fm; }
     if (tgt && cfg.offers) { var om = offerMove(st, p, cfg, tgt); if (om) return om; }
     if (tgt && r() < cfg.trade) {
       var bp = bankPlan(st, p, tgt.cost), forT = { k: 'for', b: kindOf(tgt) };
       if (bp && bp.length && bp.length <= (cfg.bankOnly ? 1 : 2)) { bp[0].why = forT; return bp[0]; }
       if (cfg.bankOnly) return { t: 'end', drop: dropFor(st, p, tgt) || undefined };
-      // fill an Exchange post that gives what the target lacks for what it does not use
       var sp = spare(st, p, tgt.cost);
-      for (i = 0; i < st.posts.length; i++) {
-        var x = st.posts[i]; if (x.p === p || nearWin(st, x.p, cfg)) continue;
-        if ((tgt.cost[x.give.k] | 0) > h[x.give.k] && sp[x.get.k] >= x.get.n && x.get.n <= x.give.n + 1) {
-          var gb0 = { F: 0, A: 0, C: 0, P: 0 }; gb0[x.get.k] = x.get.n;
-          if (tradeRisk(st, p, x.p, gb0, null, cfg)) continue;                    // filling it would help them too much
-          return { t: 'fill', id: x.id, lots: 1, why: forT };
-        }
-      }
       // post spare for what is missing, one post at a time
       var mine = 0; st.posts.forEach(function (x) { if (x.p === p) mine++; });
       // post an order only when The Bank cannot finish the build cheaply and nobody near a win could fill it
