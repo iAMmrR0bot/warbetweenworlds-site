@@ -1,7 +1,7 @@
 /*! C4HSHOTS: SCREENSHOTS ONLY, never shipped. Active only with ?abshots=1. Fake signed-in general + fake Arcade data,
    no network to the game server. ?abgo=connect4|hangman opens that cabinet; ?abresume=1 resumes a saved bot game;
    ?abpick=1 opens the Fellow Soldier picker; ?abscroll=<text> scrolls the menu to that heading; ?abchat=1 opens chat;
-   #arcade=<id> opens an online game as an alert does; ?abarc=1 only opens the Arcade. */
+   #arcade=<id> opens an online game as an alert does; ?abarc=1 only opens the Arcade (abend=1 scrolls to its last cabinet). */
 (function () {
   if (!/[?&]abshots=1(&|$)/.test(location.search)) return;
   var q = function (k) { return decodeURIComponent((new RegExp('[?&]' + k + '=([^&]*)').exec(location.search) || [])[1] || ''); };
@@ -93,6 +93,7 @@
   if (go || q('abarc') === '1') window.addEventListener('load', function () {
     setTimeout(function () {
       waitClick('#btn-arcade-head', function () {
+        if (q('abend') === '1') setTimeout(function () { var c = document.querySelectorAll('#arcade-mount .wbwa-cab'); if (c.length) c[c.length - 1].scrollIntoView({ block: 'end' }); }, 900);
         if (!go) return;
         waitClick('#arcade-mount .wbwa-cab[data-ab="' + go + '"]', function () {
           var tries = 0, t = setInterval(function () {
