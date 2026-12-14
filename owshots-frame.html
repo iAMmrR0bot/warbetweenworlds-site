@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><title>OWSHOTS frame (test only)</title>
+<style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:12px;padding:8px;align-items:flex-start}iframe{border:0;background:#000;flex:0 0 auto}p{color:#ccc;font:12px system-ui;margin:0 0 3px}</style></head><body>
+<script>
+var q=new URLSearchParams(location.search),w=+(q.get('w')||390),h=+(q.get('h')||844),k=(q.get('k')||'before:home,after:home').split(','),x=q.get('x')||'';
+k.forEach(function(p){var a=p.split(':');var e=document.createElement('div');e.innerHTML='<p>'+a[0].toUpperCase()+' · '+a[1]+' · '+w+'×'+h+'</p>';var f=document.createElement('iframe');f.src='owshots-'+a[0]+'.html?s='+a[1]+(x?'&'+x:'');f.style.width=w+'px';f.style.height=h+'px';e.appendChild(f);document.body.appendChild(e)});
+</script></body></html>
