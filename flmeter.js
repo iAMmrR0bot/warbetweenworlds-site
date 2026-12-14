@@ -24,7 +24,8 @@
     if (lastT) R.frames.push(now - lastT);
     lastT = now;
     try {
-      var vb = viewBox;
+      var bsv = document.getElementById('board'), va = bsv && bsv.getAttribute('viewBox'), vb = null;
+      if (va) { var q = va.split(/[\s,]+/).map(Number); vb = { x: q[0], y: q[1], w: q[2], h: q[3] }; }
       if (vb && lastVB) {
         var dc = Math.hypot((vb.x + vb.w / 2) - (lastVB.x + lastVB.w / 2), (vb.y + vb.h / 2) - (lastVB.y + lastVB.h / 2)) / lastVB.w, dz = Math.abs(Math.log(vb.w / lastVB.w));
         if (dc > 0.002 || dz > 0.002) { R.camFrames++; if (dc > 0.12 || dz > 0.18) { R.camCut++; if ((R.cutLog = R.cutLog || []).length < 10) R.cutLog.push([Math.round(now), +dc.toFixed(2), +dz.toFixed(2), Math.round(lastVB.w), Math.round(vb.w), (S && S.turn != null ? S.turn : '') + ':' + (S && S.phase || '')]); } else R.camGlide++; }
