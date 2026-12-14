@@ -108,7 +108,7 @@
   function out(tag) {
     tallyColors();
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
-    var o = { map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
+    var o = { badVB: R.badVB, map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
       unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB,
       pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
