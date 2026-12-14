@@ -592,6 +592,7 @@
   function hint() {
     var st = G.st, p = G.save.human;
     if (st.phase === 'over') return st.winner === p ? 'You win.' : seatName(st.winner) + ' wins.';
+    if (G.diceRolling) return 'Rolling the dice.';
     if (!myTurn()) return (G.log[0] && G.log[0].t) || (seatName(st.turn) + ' is playing. Tap the board to speed up.');
     if (G.mode === 'setup') return G.sel == null ? 'Place an Outpost: tap a glowing corner.' : 'Now a Warp lane from it: tap a glowing edge.';
     if (G.mode === 'hole') return 'Move the Black Hole: tap a Sector.';
@@ -875,7 +876,7 @@
     var prev = st; G.st = W.apply(st, a); G.save.acts.push(a);
     if (a.t === 'roll') G.lastDice = G.st.dice;
     save();
-    var txt = describe(prev, G.st, a, actor); if (txt) G.log.unshift({ t: txt, mine: isMe(actor), at: Date.now(), r: prev.round });
+    var txt = describe(prev, G.st, a, actor); if (txt) G.log.unshift({ t: txt, mine: isMe(actor), at: Date.now(), r: prev.round, roll: a.t === 'roll' });
     if (G.log.length > 80) G.log.length = 80;
     var fx; try { fx = settle(effects(prev, G.st, a, actor), a); } catch (e) { reportFx(e, a); fx = Promise.resolve(); }
     G.ready = true; render();
@@ -973,8 +974,14 @@
     else if (t === 'tactic') s = who + ' played ' + TN[a.card] + '.';
     else if (t === 'end') s = who + ' ended ' + verb('your', 'their') + ' turn' + (a.drop && W.sum(W_bag(a.drop)) ? ' and dropped ' + W.sum(W_bag(a.drop)) + ' cards' : '') + '.';
     else if (t === 'cancel') s = who + ' took down an order.';
-    if (prev.lord !== next.lord && next.lord >= 0) s += ' ' + seatName(next.lord) + ' holds Warp Lord.';
-    if (prev.fleet !== next.fleet && next.fleet >= 0) s += ' ' + seatName(next.fleet) + ' holds Fleet Command.';
+    var holds = function (o) { return isMe(o) ? 'You hold' : seatName(o) + ' holds'; };
+    if (prev.lord !== next.lord && next.lord >= 0) s += ' ' + holds(next.lord) + ' Warp Lord.';
+    if (prev.fleet !== next.fleet && next.fleet >= 0) s += ' ' + holds(next.fleet) + ' Fleet Command.';
+    // orders that came down at the start of a turn hand their held cards back
+    if (t === 'end') prev.posts.forEach(function (x) {
+      if (next.posts.some(function (y) { return y.id === x.id; })) return;
+      s += ' ' + (isMe(x.p) ? 'Your order came down: ' + (x.give.n * x.lots) + ' ' + NAMES[x.give.k] + ' back to you.' : seatName(x.p) + '\'s order came down.');
+    });
     return s;
   }
   function W_bag(x) { var o = { F: 0, A: 0, C: 0, P: 0 }; for (var k in x) if (o[k] != null) o[k] = x[k] | 0; return o; }
@@ -1025,7 +1032,12 @@
     var c = G.L.C[h], box = $('[data-l="flash"]'), f = el('div', 'wow-flash'); f.style.transform = 'translate(' + f1(c[0]) + 'px,' + f1(c[1]) + 'px)'; f.innerHTML = '<i></i>'; box.appendChild(f);
     return anim(f.firstChild, [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: .35 }, { transform: 'scale(1.2)', opacity: 0 }], { duration: dur(700), delay: dur(delay || 0), easing: 'ease-out', fill: 'both' }).then(function () { f.remove(); });
   }
+  // the header waits for the dice; if the roll animation fails, never leave it stuck on "Rolling the dice."
   function rollDice(d, actor) {
+    var clear = function () { if (!G.diceRolling) return; G.diceRolling = false; try { render(); } catch (_) {} };
+    try { return rollDiceFx(d, actor).then(null, function (e) { clear(); throw e; }); } catch (e) { clear(); throw e; }
+  }
+  function rollDiceFx(d, actor) {
     G.diceRolling = true; sfx('dice');
     var small = [$('[data-d="0"]'), $('[data-d="1"]')];
     if (reduced()) { G.diceRolling = false; render(); return Promise.resolve(); }
@@ -1046,7 +1058,7 @@
       return sleep(dur(180)).then(function () {
         var ends = dz.map(function (z, i) { var to = elCenter(small[i]); return anim(z, [{ transform: z.style.transform || getComputedStyle(z).transform, opacity: 1 }, { transform: 'translate(' + to.x + 'px,' + to.y + 'px) scale(.48)', opacity: .9 }], { duration: dur(260), easing: 'ease-in', fill: 'both' }); });
         return Promise.all(ends);
-      }).then(function () { dz.forEach(function (z) { z.remove(); }); G.diceRolling = false; render(); small.forEach(bump); });
+      }).then(function () { dz.forEach(function (z) { z.remove(); }); G.diceRolling = false; if (G.log[0] && G.log[0].roll) G.log[0].at = Date.now(); render(); small.forEach(bump); });
     });
   }
   function effects(prev, next, a, actor) {
