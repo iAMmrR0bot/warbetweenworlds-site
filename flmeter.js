@@ -27,7 +27,7 @@
       var vb = viewBox;
       if (vb && lastVB) {
         var dc = Math.hypot((vb.x + vb.w / 2) - (lastVB.x + lastVB.w / 2), (vb.y + vb.h / 2) - (lastVB.y + lastVB.h / 2)) / lastVB.w, dz = Math.abs(Math.log(vb.w / lastVB.w));
-        if (dc > 0.002 || dz > 0.002) { R.camFrames++; if (dc > 0.12 || dz > 0.18) R.camCut++; else R.camGlide++; }
+        if (dc > 0.002 || dz > 0.002) { R.camFrames++; if (dc > 0.12 || dz > 0.18) { R.camCut++; if ((R.cutLog = R.cutLog || []).length < 10) R.cutLog.push([Math.round(now), +dc.toFixed(2), +dz.toFixed(2), Math.round(lastVB.w), Math.round(vb.w), (S && S.turn != null ? S.turn : '') + ':' + (S && S.phase || '')]); } else R.camGlide++; }
       }
       lastVB = vb ? { x: vb.x, y: vb.y, w: vb.w, h: vb.h } : null;
       var N = TERR_NODES || {}, ids = Object.keys(N);
@@ -73,7 +73,7 @@
   }
   function colDone(tr) { R.colorFlip++; if (tr.steps >= 3) R.colorBlend++; }
   function tallyColors() { Object.keys(colTrans).forEach(function (id) { colDone(colTrans[id]); delete colTrans[id]; }); }
-  function resetAll() { R.frames = []; R.unitJump = R.unitJumpBig = R.unitTicked = R.colorFlip = R.colorBlend = R.camCut = R.camGlide = R.camFrames = 0; R.pops = {}; colTrans = {}; R.errs = []; R.humanActs = 0; }
+  function resetAll() { R.frames = []; R.unitJump = R.unitJumpBig = R.unitTicked = R.colorFlip = R.colorBlend = R.camCut = R.camGlide = R.camFrames = 0; R.cutLog = []; R.pops = {}; colTrans = {}; R.errs = []; R.humanActs = 0; }
   async function untilMyTurn(max) {
     for (var i = 0; i < (max || 400); i++) { try { if (S && S.players && !isBotId(curId(S)) && !BOT_RUNNING) return true; if (S && S.winner) return false; } catch (e) {} await wait(150); }
     return false;
@@ -95,7 +95,7 @@
     tallyColors();
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
     var o = { map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
-      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide,
+      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog,
       pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
