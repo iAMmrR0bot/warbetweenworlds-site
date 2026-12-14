@@ -456,6 +456,7 @@ if (state.hz !== undefined) out.hz = { order: state.hz.order.slice(), round: sta
 if (state.aidConsent !== undefined) { out.aidConsent = {}; for (var llk in state.aidConsent) out.aidConsent[llk] = state.aidConsent[llk].slice(); out.aidUsed = !!state.aidUsed; } /* FIX100_LENDLEASE_ENG */
 if (state.snd !== undefined) out.snd = sndClone(state.snd); /* FIX100_SND_ENG */
 if (state.dom !== undefined) out.dom = domClone(state.dom); /* FIX100_DOM_ENG */
+if (state.attackedThisTurn) out.attackedThisTurn = true; /* CARDS1 */
 if (state.atkSeen !== undefined) { out.atkSeen = {}; for (var ask in state.atkSeen) { out.atkSeen[ask] = {}; for (var ast in state.atkSeen[ask]) out.atkSeen[ask][ast] = true; } } /* FIX107_FOGREVEAL */
 return out;
 }
@@ -597,6 +598,7 @@ for (k in DEFAULT_SETTINGS) st[k] = DEFAULT_SETTINGS[k];
 if (settings) for (k in settings) st[k] = settings[k];
 st.cardValues = (st.cardValues || [5]).slice();
 if (typeof st.rulesRev !== "number" && truceKindFor(st) && st.truceTurns === undefined) st.truceTurns = true; /* TRUCETURNS: new truce wars only; replays (explicit rulesRev) and live wars keep round-wrap expiry */
+if (typeof st.rulesRev !== "number" && st.tradeTillAttack === undefined) st.tradeTillAttack = true; /* CARDS1: new wars only; replays (explicit rulesRev) and live wars keep the turn-start window */
 if (typeof st.rulesRev !== "number") st.rulesRev = RULES_REV;
 if (map && map.deck) {
 if (!settings || typeof settings.deckSuits !== "number") st.deckSuits = map.deck.suits;
@@ -1303,8 +1305,10 @@ return OK;
 var overLimit = state.settings.handLimit !== null && state.settings.handLimit !== undefined
 && (cur.cards.length > state.settings.handLimit || (ccWG(state) && cur.cards.length >= state.settings.handLimit)); /* FIX100_CCPARITY: the window opens AT the limit */
 var turnStartWindow = state.phase === "place" && !state.placedThisTurn;
+var tillAttack = state.settings.tradeTillAttack === true; /* CARDS1 */
+if (tillAttack) turnStartWindow = (state.phase === "place" || state.phase === "attack") && !state.attackedThisTurn;
 if (!overLimit && !turnStartWindow) {
-return fail("card sets may be traded only at turn start (before placing) or while over the hand limit");
+return fail(tillAttack ? "card sets may be traded only before your first attack or while over the hand limit" : "card sets may be traded only at turn start (before placing) or while over the hand limit");
 }
 if (action.cards) {
 if (!isValidSet(action.cards, cur.cards)) return fail("not a valid card set");
@@ -1551,7 +1555,7 @@ var order = [], A = mem[s.atk], D = mem[1 - s.atk];
 for (var oi = 0; oi < Math.max(A.length, D.length); oi++) { if (oi < A.length) order.push(A[oi]); if (oi < D.length) order.push(D[oi]); }
 s.order = order; s.cyc = 0; s.plant = null; s.over = null; s.bomb = { st: "none", at: null };
 ns.turnIdx = order.length ? order[0] : 0;
-ns.phase = "attack"; ns.toPlace = 0; ns.fortifiesUsed = 0; ns.lastCapture = null; ns.capturedThisTurn = false; ns.placedThisTurn = false;
+ns.phase = "attack"; ns.toPlace = 0; ns.fortifiesUsed = 0; ns.lastCapture = null; ns.capturedThisTurn = false; ns.placedThisTurn = false; delete ns.attackedThisTurn; /* CARDS1 */
 ev.push({ type: "sndRound", round: s.round, rounds: s.rounds, atkTeam: s.teams[s.atk], defTeam: s.teams[1 - s.atk] });
 var np = ns.players[ns.turnIdx];
 if (handoff) ev.push({ type: "turn", player: np.id });
@@ -1962,7 +1966,7 @@ events.push({ type: "draw", player: cur.id, card: card });
 }
 }
 ns.capturedThisTurn = false;
-ns.placedThisTurn = false;
+ns.placedThisTurn = false; delete ns.attackedThisTurn; /* CARDS1 */
 ns.lastCapture = null;
 checkWinner(ns, events);
 if (!gameOver(ns) && rosesElimOn(ns)) rosesLandlessSweep(ns, events); /* FIX100_ROSESELIM */
@@ -2016,6 +2020,7 @@ case "attack": {
 var fromT = ns.terr[action.from];
 var toT = ns.terr[action.to];
 var defenderId = toT.owner;
+if (ns.settings.tradeTillAttack === true) ns.attackedThisTurn = true; /* CARDS1: the first attack closes the trade window */
 var toGarrisonBefore = toT.units; /* FIX178_INVCAP: the target's garrison when this attack began (the assimilation base if a capital falls) */
 if (ns.truces) {
 var sbt = truceActive(ns, cur.id, defenderId);
@@ -2373,6 +2378,6 @@ var bestF=null,bestS=0;mine.forEach((function(s){var sur=units(s)-keep(s);if(sur
         (n===bestF.n&&map.id==="maelstrom-wbw1"&&D.smart&&
          currentReserve(d)>currentReserve(bestF.to)))){bestS=sc;bestF={type:"fortify",from:s,to:d,n}}}))}));if(SCR)mine.forEach((function(f){var n=units(f)-1;if(hidden(f)||imp(f)>1||n<3)return;if(!B.atkOut[f].some((function(g){if(!attackable(g))return false;gain(g);return!!bk[g]})))return;B.fortOut[f].forEach((function(s){if(!own(s)||!hidden(s)||B.fortOut[s].indexOf(f)<0)return;var sc=(.6+.05*n)*P.screen;if(sc>bestS){bestS=sc;bestF={type:"fortify",from:f,to:s,n}}}))}));if(bestF&&bestS>.3){var bfF=rpFit(bestF,bestF.to);if(bfF)return bfF}/*! FIX99_ROSESPARITY */return{type:"endTurn"}}return{type:"endTurn"}}return{choose,personaFor,assault,PERSONAS,VERSION:"bots-2",styleFor,teamStyleFor,STYLES,ekFor,MODES100:1,STYLE_REV:1};/*! FIX100_BOTMODES */ /*! FIX100_BOTELIM */}))
 ;
-var BOTOFF_FP="bf3f6d59.5f4d6a69.161805",BOTOFF_WFP="5a284784.1651f837.328";
+var BOTOFF_FP="12960253.86ef35bc.162567",BOTOFF_WFP="5a284784.1651f837.328";
 /*! BOTOFFMAIN1 worker side: checks the page's copy of its sources ({t:"src"}), then answers {t:"ask"} with WBW_BOT_BRAIN.choose on its own copy of the map and log. */
 (function(){var E=self.LOB_ENGINE,B=self.WBW_BOT_BRAIN,M={},L=[],ok=false;function hash(s){var h1=0xdeadbeef,h2=0x41c6ce57,i,ch;for(i=0;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16)+"."+(h1>>>0).toString(16)+"."+s.length}self.onmessage=function(ev){var m=ev.data;if(!m)return;if(m.t==="src"){ok=typeof m.src==="string"&&hash(m.src)===BOTOFF_FP;self.postMessage({t:"hi",ok:ok,wfp:BOTOFF_WFP});return}if(!ok)return;if(m.t==="map"){M={};M[m.id]=m.map;L=[];return}if(m.t!=="ask")return;var r;try{if(m.lf)L=m.lv;else for(var i=0;i<m.lv.length;i++)L.push(m.lv[i]);var s=m.s;s.map=M[m.mid];s.log=L.slice();var o=m.o;o.map=s.map;var a=B.choose(s,m.cid,E,o);r={t:"ans",id:m.id,a:a,ek:B.ekFor?B.ekFor(s,m.cid):undefined}}catch(e){r={t:"ans",id:m.id,err:String(e&&e.message||e)}}self.postMessage(r)}})();
