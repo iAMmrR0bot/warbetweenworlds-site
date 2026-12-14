@@ -113,7 +113,7 @@
     tallyColors();
     var fr = R.frames, long34 = fr.filter(function (x) { return x > 34; }).length, long50 = fr.filter(function (x) { return x > 50; }).length;
     var o = { badVB: R.badVB, map: MAPID, build: R.build, secs: SECS, frames: fr.length, fp50: pct(fr, .5), fp95: pct(fr, .95), fmax: Math.round(Math.max.apply(null, fr.concat([0]))), long34: long34, long50: long50,
-      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB,
+      unitTicked: R.unitTicked, unitJump: R.unitJump, unitJumpBig: R.unitJumpBig, colorChanged: R.colorFlip, colorBlended: R.colorBlend, camFrames: R.camFrames, camCut: R.camCut, camGlide: R.camGlide, cutLog: R.cutLog, badVB: R.badVB, camLog: R.camLog, raf: R.raf,
       sweepSeen: R.sweepSeen || 0, sw: R.sw, forced: R.sw && R.sw.forced, bld: window.__WBW_BUILD, pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
@@ -137,6 +137,13 @@
         var ag = document.getElementById('auth-gate'); if (ag) ag.classList.add('hidden');
         var gs = document.getElementById('game-screen'); if (gs) gs.classList.remove('hidden');
         watchPanels();
+        if (Q.get('camdbg')) { try {
+          R.camLog = []; R.raf = { n: 0, neg: 0, min: 0, big: [] };
+          var oRaf = window.requestAnimationFrame;
+          window.requestAnimationFrame = function (cb) { return oRaf.call(window, function (ts) { var sk = ts - performance.now(); R.raf.n++; if (sk < -1) R.raf.neg++; if (sk < R.raf.min) R.raf.min = sk; if (sk < -50 && R.raf.big.length < 6) R.raf.big.push(Math.round(sk)); return cb(ts); }); };
+          var oCE = window.camEase;
+          window.camEase = function (to, ms, done) { if (R.camLog.length < 24) R.camLog.push({ t: Math.round(performance.now()), ms: ms, from: viewBox ? [viewBox.x, viewBox.y, viewBox.w, viewBox.h].map(function (x) { return Math.round(x); }) : null, to: to ? [to.x, to.y, to.w, to.h].map(function (x) { return Math.round(x); }) : null, st: (new Error().stack || '').split('\n').slice(2, 4).map(function (l) { return l.trim().slice(3, 40); }) }); return oCE.apply(this, arguments); };
+        } catch (e) { R.errs.push('camdbg ' + e.message); } }
         run = true; requestAnimationFrame(frame);
         R.sw = { has: typeof hfCoverMake, make: 0, made: 0, run: 0, ran: 0, rk: 0, noHfo: 0, fills: [] };
         try {
