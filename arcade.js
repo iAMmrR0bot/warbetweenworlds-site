@@ -931,6 +931,8 @@
     '.wbwa-tbtn:active{background:#2e1e0a;border-color:var(--gold-hi,#f0c75e)}',
     '.wbwa-pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px;justify-content:center}',
     '.wbwa-pad .wbwa-tbtn{padding:0;font-size:17px}',
+    '.wbwa-arw{display:block;width:22px;height:22px;margin:auto;overflow:visible;filter:drop-shadow(0 1px 0 #000)}',
+    '.wbwa-arw path{fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}',
     '.wbwa-pad-up{grid-area:1/2}.wbwa-pad-left{grid-area:2/1}.wbwa-pad-right{grid-area:2/3}.wbwa-pad-down{grid-area:3/2}',
     '.wbwa-firebar,.wbwa-runbar{display:flex;align-items:center;gap:10px}',
     '.wbwa-grow{flex:1}',
@@ -1359,8 +1361,10 @@
        Snake by swipe, so they get no bar. */
     var touchbar = el(doc, 'div', 'wbwa-touchbar');
     touchbar.hidden = true;
+    var ARW = { '\u25B2': 0, '\u25B6': 90, '\u25BC': 180, '\u25C0': 270 }, ARWN = { '\u25B2': 'Up', '\u25B6': 'Right', '\u25BC': 'Down', '\u25C0': 'Left' };
     function tbtn(cls, label) {
-      var b = el(doc, 'button', 'wbwa-tbtn ' + cls, label);
+      var b = el(doc, 'button', 'wbwa-tbtn ' + cls, ARW.hasOwnProperty(label) ? '' : label);
+      if (ARW.hasOwnProperty(label)) { b.innerHTML = '<svg class="wbwa-arw" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.2 16.2 10 3.8 16.8 16.2z" transform="rotate(' + ARW[label] + ' 10 10)"/></svg>'; b.setAttribute('aria-label', ARWN[label]); } /* NOEMOJI1 */
       b.setAttribute('type', 'button');
       return b;
     }
