@@ -374,6 +374,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       var sb = window.WBW_SB || (window.WBW_SB = {});
       sb.session = function () { return { access_token: "demo", user: { id: ME }, expires_at: 9e9 }; };
       window.econSignedIn = function () { return true; };
+      sb.getUser = function () { return { id: ME, email: "demo@example.com" }; };
       document.querySelectorAll(".overlay").forEach(function (o) { o.classList.add("hidden"); });
       if (!document.getElementById("pmdemo-css")) { var st = document.createElement("style"); st.id = "pmdemo-css"; st.textContent = "#auth-gate,#fd1-intro,#pmdemo-hide{display:none!important}"; document.head.appendChild(st); }
       if (typeof window.WBW_PM_ART === "function" && !window.WBW_PM_ART.__demo) {
@@ -417,6 +418,12 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
     if (!d || !Q.get("errs")) return;
     d.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#000;color:#f66;font-size:11px;max-height:30vh;overflow:auto;margin:0;white-space:pre-wrap";
     d.textContent += (e.message || "") + " @" + (e.filename || "").split("/").pop() + ":" + e.lineno + "\n";
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    if (!Q.get("errs")) return;
+    var d = document.getElementById("pmdemo-err") || document.body.appendChild(Object.assign(document.createElement("pre"), { id: "pmdemo-err" }));
+    d.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#000;color:#f66;font-size:11px;max-height:30vh;overflow:auto;margin:0;white-space:pre-wrap";
+    var r = e.reason; d.textContent += "rejection: " + (r && (r.stack || r.message) || r) + "\n";
   });
   window.addEventListener("load", function () { setTimeout(go, 1800); setTimeout(setup, 4000); });
 })();
