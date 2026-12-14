@@ -311,7 +311,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
     }
     if (p === "/rest/v1/maps") {
       rows = DB.maps.slice().sort(function (a, b) { return b.version - a.version; });
-      if (qs.get("kind") === "eq.player") rows = rows.filter(function (r) { return r.listed || r.owner === ME; });
+      if (qs.get("kind") === "eq.player" && !qs.get("or")) rows = rows.filter(function (r) { return r.listed || r.owner === ME; });
       if (qs.get("map_id")) { var id = qs.get("map_id").replace(/^eq\./, ""); rows = rows.filter(function (r) { return r.map_id === id; }); }
       if (qs.get("listed") === "eq.true") rows = rows.filter(function (r) { return r.listed; });
       if (qs.get("or")) { var pairs = []; qs.get("or").replace(/map_id\.eq\.([^,]+),version\.eq\.(\d+)/g, function (_, a1, b1) { pairs.push(a1 + "#" + b1); }); rows = rows.filter(function (r) { return pairs.indexOf(r.map_id + "#" + r.version) >= 0; }); }
