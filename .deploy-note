@@ -271,3 +271,4 @@ v2.0.249 wbw-20261214T230829Z-00dcf71e ZOOMFIT1 zoomed-text layout (Tom 23:07Z, 
 v2.0.250 wbw-20261214T231028Z-0f9a0685 OPENWAR4 open war alerts switch races (Tom 23:08Z, reviewer PASS)
 v2.0.251 wbw-20261214T231355Z-343ae230 MENUFIX1 menu audit fixes + Classic Mode, attack panel and guest play left out (Tom 23:11Z ship it, reviewer PASS)
 v2.0.252 wbw-20261214T232007Z-29545849 BELTFIX1 The Belt: You hold Warp Lord, roll total after dice, bots fill Exchange orders more, expired-order log line (Tom 23:19Z ship it, reviewer PASS)
+v2.0.253 wbw-20261214T232243Z-c5a02529 ATKPANEL1 compact attack panel, all slider docks removed, Show all attack stats setting, board tools + top hint hidden while attacking on phones (Tom 23:14Z go, reviewer PASS)
