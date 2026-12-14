@@ -51,7 +51,7 @@
     var mine = seatsFor(GID).filter(function (x) { return x.profile_id === viewer; })[0];
     var r = JSON.parse(JSON.stringify(mine)); r.games = g; return [r];
   }
-  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id].toLowerCase(), rating: 1200, avatar_url: null, gold: 500, xp: 0 }; }); }
+  function profiles() { return [ME, OPP, OPP2].map(function (id) { return { id: id, display_name: names[id], username: names[id], rating: 1200, avatar_url: null, gold: 500, xp: 0 }; }); }
   // ---- stand-in server ----
   function J(body, st) { return new Response(body == null ? '' : JSON.stringify(body), { status: st || 200, headers: { 'Content-Type': 'application/json' } }); }
   function route(url, init) {
@@ -70,6 +70,7 @@
         return J(null, 200);
       }
       if (fn === 'register_push_subscription') return J(null, 200);
+      if (/^(my_finished_wars|my_local_replays|notice_pending|dm_inbox|forum_unread|fs_list|war_end_unseen)$/.test(fn)) return J([]);
       return J({ code: 'PGRST202', message: 'shots stand-in: not served' }, 404);
     }
     var t = u.pathname.replace('/rest/v1/', ''), q = decodeURIComponent(u.search);
