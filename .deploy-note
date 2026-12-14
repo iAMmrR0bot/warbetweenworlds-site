@@ -257,3 +257,4 @@ v2.0.234 wbw-20261214T192220Z-d09f3cd3 ARIANATOR1: Arianator, a new unlockable G
 v2.0.235 wbw-20261214T193710Z-09ac20a6 CARDS1: trade sets any time before the turn's first attack in new wars (Tom Dec 14 19:36Z 'Yes card shipping can go')
 v2.0.236 wbw-20261214T193807Z-aaaf536b MERCHZOOM1: tap a General's or skin's picture in the Musty Merchant to open a large view with rarity, price, owned/equipped, a one-line description and the card's own Buy/Haggle/Equip buttons. Descriptions live in merchant-descriptions.json (placeholders, Tom will rewrite). Background scroll locked while open. No DB change. Reviewer PASS, Tom yes 19:36Z.
 v2.0.237 wbw-20261214T195006Z-c9a794bc HOMENOLB1: Leaderboards off the Home screen, still in the Menu (Tom Dec 14 19:50Z 'Ship it')v2.0.238 TOPROOM1 wbw-20261214T200638Z-6fc7c802 (Tom: B, centered; 'Ship both')
+v2.0.239 JOINPICK4 wbw-20261214T200811Z-dfd7558a (Tom: 'Ship both')
