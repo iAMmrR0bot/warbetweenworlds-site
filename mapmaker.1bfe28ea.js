@@ -331,29 +331,26 @@
   async function loadList() {
     var v = X.view, me = uid();
     if (!me) { X.err = "Sign in to make maps."; paintList(); return; }
-    var cols = "id,owner,map_id,name,status,live_version,review_note,updated_at,submitted_at,map";
-    var p = v === "mine" ? "/rest/v1/player_maps?select=" + cols + "&owner=eq." + me + "&order=updated_at.desc&limit=50"
+    var cols = "id,owner,map_id,name,status,live_version,review_note,updated_at,submitted_at";
+    var p = v === "mine" ? "/rest/v1/player_maps?select=" + cols + ",map&owner=eq." + me + "&order=updated_at.desc&limit=50"
       : v === "review" ? "/rest/v1/player_maps?select=" + cols + "&status=eq.pending&order=submitted_at.asc&limit=100"
       : null;
     try {
       var rows;
       if (v === "listed") {
         // every map with a listed version, even if its maker has since made a newer private one
-        var lm = await req("GET", "/rest/v1/maps?select=map_id,version,map&kind=eq.player&listed=eq.true&order=version.desc&limit=400") || [];
+        // ids and versions only; the map itself is fetched once, for the newest listed version
+        var lm = await req("GET", "/rest/v1/maps?select=map_id,version&kind=eq.player&listed=eq.true&order=map_id.asc,version.desc&limit=1000") || [];
         var top = {}, ids = [];
-        lm.forEach(function (m) { if (m && /^u-[a-z0-9]+$/.test(m.map_id || "") && !top[m.map_id]) { top[m.map_id] = m; ids.push(m.map_id); } });
+        lm.forEach(function (m) { if (m && /^u-[a-z0-9]+$/.test(m.map_id || "") && !top[m.map_id]) { top[m.map_id] = +m.version; ids.push(m.map_id); } });
         rows = ids.length ? await req("GET", "/rest/v1/player_maps?select=" + cols + "&map_id=in.(" + ids.join(",") + ")&limit=400") || [] : [];
-        rows.forEach(function (r) { var m = top[r.map_id]; r.map = m ? m.map : null; r.shownVersion = m ? m.version : null; });
+        await shownVersions(rows, function (r) { return top[r.map_id]; });
+        rows.forEach(function (r) { r.status = "approved"; });
       } else {
         rows = await req("GET", p) || [];
         if (v === "review") {
           // show the version that approval lists, never the editable draft
-          var or = rows.filter(function (r) { return /^u-[a-z0-9]+$/.test(r.map_id || "") && r.live_version; })
-            .map(function (r) { return "and(map_id.eq." + r.map_id + ",version.eq." + (+r.live_version) + ")"; });
-          var got = {};
-          if (or.length) (await req("GET", "/rest/v1/maps?select=map_id,version,map&kind=eq.player&or=(" + or.join(",") + ")") || [])
-            .forEach(function (m) { got[m.map_id + "#" + m.version] = m.map; });
-          rows.forEach(function (r) { r.map = got[r.map_id + "#" + r.live_version] || null; r.shownVersion = r.map ? r.live_version : null; });
+          await shownVersions(rows, function (r) { return +r.live_version; });
         }
       }
       if (v !== X.view || X.ed) return;
@@ -367,6 +364,21 @@
       }
     } catch (e) { X.err = errText(e); }
     if (v === X.view && !X.ed) paintList();
+  }
+  // replace each row's map and name with those of one saved version (the one approval lists, or the one listed)
+  async function shownVersions(rows, ver) {
+    var want = rows.filter(function (r) { return /^u-[a-z0-9]+$/.test(r.map_id || "") && ver(r) > 0; });
+    var got = {};
+    for (var i = 0; i < want.length; i += 50) {
+      var or = want.slice(i, i + 50).map(function (r) { return "and(map_id.eq." + r.map_id + ",version.eq." + ver(r) + ")"; });
+      (await req("GET", "/rest/v1/maps?select=map_id,version,name,map&kind=eq.player&or=(" + or.join(",") + ")") || [])
+        .forEach(function (m) { got[m.map_id + "#" + m.version] = m; });
+    }
+    rows.forEach(function (r) {
+      var m = got[r.map_id + "#" + ver(r)];
+      r.map = m ? m.map : null; r.shownVersion = m ? m.version : null;
+      if (m && m.name) r.name = m.name;
+    });
   }
   function nT(r) { return r.map && Array.isArray(r.map.territories) ? r.map.territories.length : 0; }
   function paintList() {
@@ -382,7 +394,7 @@
     else if (!X.list.length) h += '<div class="pmx-empty">' + (v === "mine" ? "No maps yet." : v === "review" ? "Nothing waiting for review." : "No listed player maps.") + "</div>";
     else X.list.forEach(function (r) {
       h += '<div class="pmx-item"><h3>' + esc(r.name) + "</h3>" +
-        '<div class="pmx-muted"><span class="pmx-tag ' + esc(r.status) + '">' + (STATUS[r.status] || esc(r.status)) + "</span>" + nT(r) + " territories" +
+        '<div class="pmx-muted"><span class="pmx-tag ' + esc(r.status) + '">' + (STATUS[r.status] || esc(r.status)) + "</span>" + (r.shownVersion ? "version " + (+r.shownVersion) + " · " : "") + nT(r) + " territories" +
         (v !== "mine" ? " · by " + esc(X.names[r.owner] || "a player") : "") + "</div>" +
         (r.review_note ? '<p class="pmx-p" style="margin-top:6px">Note: ' + esc(r.review_note) + "</p>" : "") +
         '<div class="pmx-btns">' +
@@ -390,7 +402,7 @@
           (r.live_version ? '<button type="button" class="pmx-b" data-act="play" data-id="' + r.id + '">PLAY</button>' : "") +
           '<button type="button" class="pmx-b dng" data-act="del" data-id="' + r.id + '">DELETE</button>'
           : '<button type="button" class="pmx-b pri" data-act="look" data-id="' + r.id + '">LOOK</button>' +
-          (v === "review" ? '<button type="button" class="pmx-b" data-act="approve" data-id="' + r.id + '">APPROVE</button><button type="button" class="pmx-b dng" data-act="reject" data-id="' + r.id + '">SEND BACK</button>'
+          (v === "review" ? (r.map ? '<button type="button" class="pmx-b" data-act="approve" data-id="' + r.id + '">APPROVE</button>' : "") + '<button type="button" class="pmx-b dng" data-act="reject" data-id="' + r.id + '">SEND BACK</button>'
             : '<button type="button" class="pmx-b dng" data-act="unlist" data-id="' + r.id + '">UNLIST</button>')) +
         "</div></div>";
     });
@@ -655,7 +667,7 @@
       e.row = rows && rows[0] || e.row;
       e.msg = "Playable as version " + v + ". Pick it in Create a War.";
       X.syncAt = 0; sync();
-    } catch (er) { e.msg = errText(er); if (er.details) e.checked = er.details.split("; "); }
+    } catch (er) { e.msg = errText(er); if (er.details && /map_check_failed/.test(er.message || "")) e.checked = er.details.split("; "); }
     finally { X.busy = false; if (X.ed === e) paintPane(); }
   }
   async function submit() {
@@ -673,7 +685,7 @@
       await rpc("player_map_submit", { p_id: e.row.id });
       e.row.status = "pending"; e.ro = true; e.tab = "look"; e.msg = "Sent for review.";
       paintHead(); paintTabs(); paintSvg();
-    } catch (er) { e.msg = errText(er); if (er.details) e.checked = er.details.split("; "); }
+    } catch (er) { e.msg = errText(er); if (er.details && /map_check_failed/.test(er.message || "")) e.checked = er.details.split("; "); }
     finally { X.busy = false; if (X.ed === e) paintPane(); }
   }
   async function review(id, ok) {
