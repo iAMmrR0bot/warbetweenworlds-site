@@ -10851,8 +10851,8 @@ window.WBW_MERCHZOOM1={open:function(id){var c=findCard(id?{id:String(id)}:{base
 #screen-home .home-foot{display:flex;flex-wrap:wrap;column-gap:8px}
 #screen-home .home-foot > *{flex:1 1 100%;min-width:0}
 #screen-home .home-foot > #fs122-home-invites{order:-3}
-#screen-home .home-foot > #btn-create-game{order:-2;flex:1 1 0;margin-top:0;margin-bottom:0;min-height:52px;font-size:15px;letter-spacing:.08em;padding-left:6px;padding-right:6px;white-space:normal;line-height:1.15;text-align:center}
-#screen-home .home-foot > #ow1-btn{order:-1;flex:1 1 0;margin-top:0;margin-bottom:0;min-height:52px;font-size:15px;letter-spacing:.08em;padding-left:6px;padding-right:6px;white-space:normal;line-height:1.15;text-align:center}
+#screen-home .home-foot > #btn-create-game{order:-2;flex:1 1 0;overflow-wrap:anywhere;margin-top:0;margin-bottom:0;min-height:52px;font-size:15px;letter-spacing:.08em;padding-left:6px;padding-right:6px;white-space:normal;line-height:1.15;text-align:center}
+#screen-home .home-foot > #ow1-btn{order:-1;flex:1 1 0;overflow-wrap:anywhere;margin-top:0;margin-bottom:0;min-height:52px;font-size:15px;letter-spacing:.08em;padding-left:6px;padding-right:6px;white-space:normal;line-height:1.15;text-align:center}
 #screen-home .home-foot > #btn-create-game ~ :not(#ow1-btn){margin-top:8px}
 #screen-home .home-sub{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
 #screen-home .home-sub > *{grid-column:span 2 !important;order:9 !important;margin:0 !important}
@@ -10866,7 +10866,7 @@ window.WBW_MERCHZOOM1={open:function(id){var c=findCard(id?{id:String(id)}:{base
 #screen-home .home-sub:not(:has(> #home-daily:not([hidden]):not(.hidden))) > #home-lb1{grid-column:span 2 !important}
 #screen-home .home-sub:not(:has(> #home-arcade:not([hidden]))) > #home-boards{grid-column:span 2 !important}
 #screen-home .home-sub > #home-arcade#home-arcade#home-arcade:not([hidden]){display:flex !important;align-items:center;justify-content:center}
-#screen-home .home-sub > :is(#home-horde,#home-merchant,#home-boards,#home-arcade,#home-daily,#home-lb1){white-space:normal;line-height:1.2;padding-left:6px;padding-right:6px;text-align:center}
+#screen-home .home-sub > :is(#home-horde,#home-merchant,#home-boards,#home-arcade,#home-daily,#home-lb1){white-space:normal;overflow-wrap:anywhere;min-width:0;line-height:1.2;padding-left:6px;padding-right:6px;text-align:center}
 </style>
 <script data-fix="HOME2ROW">(function(){var a=document.getElementById("home-arcade");if(!a)return;var h=document.getElementById("btn-arcade-head");if(!h){a.hidden=true;return}a.addEventListener("click",function(){h.click()})})();</script>
 </body>
