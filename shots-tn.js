@@ -10,6 +10,7 @@
     localStorage.setItem('wbw_sb_session_v1', JSON.stringify({ access_token: 'shots-token', refresh_token: 'shots-refresh', expires_at: Math.floor(now / 1000) + 864000, user: { id: ME, email: 'shots@example.invalid', user_metadata: {} } }));
     localStorage.setItem('wbw_install_later_v1', String(now + 10 * 864e5));
   } catch (e) {}
+  try { var gi = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (/^lob_seen_v1/.test(String(k))) return '1'; return gi.call(this, k); }; } catch (e) {}
   function J(b, s) { return new Response(b == null ? '' : JSON.stringify(b), { status: s || 200, headers: { 'Content-Type': 'application/json' } }); }
   function route(u, init) {
     var body = null; try { body = init && init.body ? JSON.parse(init.body) : null; } catch (e) {}
@@ -43,7 +44,7 @@
   var steps = (P.get('act') || '').split(';').filter(Boolean), scroll = P.get('scroll');
   function run() {
     var b = document.getElementById('btn-tournament'); if (!b) return setTimeout(run, 300);
-    setTimeout(function () { [].forEach.call(document.querySelectorAll('button'), function (x) { if (/^(SKIP TUTORIAL)$/.test((x.textContent || '').trim()) && x.offsetParent) x.click(); }); b.click(); next(0, 0); }, 2500);
+    setTimeout(function () { b.click(); next(0, 0); }, 2500);
   }
   function next(i, tries) {
     if (i >= steps.length) { setTimeout(fin, 900); return; }
