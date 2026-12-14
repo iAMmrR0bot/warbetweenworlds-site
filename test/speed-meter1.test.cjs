@@ -1,6 +1,11 @@
 /* SPEEDMETER1 unit tests. Node only, no DOM library: rAF, performance, document, Sentry carrier and PostHog lite are stubbed.
    Run: node test/speed-meter1.test.cjs   (not referenced by the site) */
 "use strict";
+/* the heap-flat check needs a real GC between samples; without --expose-gc it was flaky (~1 in 20). Re-run self with the flag. */
+if (typeof global.gc !== "function" && !process.env.SM_NO_REEXEC) {
+  const r = require("child_process").spawnSync(process.execPath, ["--expose-gc", __filename], { stdio: "inherit", env: Object.assign({}, process.env, { SM_NO_REEXEC: "1" }) });
+  process.exit(r.status == null ? 1 : r.status);
+}
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");

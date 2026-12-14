@@ -47,6 +47,9 @@
 
   function r1(v) { return v == null ? null : Math.round(v * 10) / 10; }
   function clean(s) { return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 40) || "unknown"; }
+  /* player-made maps (ids "u-...") are bucketed into one value: no player map ids in Sentry tags or PostHog, bounded tag cardinality */
+  var PLAYER_MAP = "player-map";
+  function mapTag(id) { var m = clean(id); return /^u-/.test(m) ? PLAYER_MAP : m; }
 
   /* game state, read about once a second (never per frame) */
   function gameCtx() {
@@ -60,7 +63,7 @@
   }
   function readCtx() {
     var c = gameCtx() || {};
-    var x = { map: clean(c.map), mode: c.online ? "online" : "offline", replay: !!c.replay };
+    var x = { map: mapTag(c.map), mode: c.online ? "online" : "offline", replay: !!c.replay };
     x.key = x.map + "|" + x.mode + "|" + (x.replay ? 1 : 0);
     return x;
   }
@@ -130,7 +133,7 @@
     try { standalone = !!(NAV.standalone || (W.matchMedia && W.matchMedia("(display-mode: standalone)").matches)); } catch (e) {}
     return {
       "wbw.map": c.map, "wbw.device": DEV, "wbw.mode": c.mode, "wbw.replay": c.replay,
-      "wbw.forced": S.forced, "wbw.reason": why, "wbw.seq": S.sends + 1,
+      "wbw.forced": S.forced, "wbw.reason": why, "wbw.window_seq": S.sends + 1,
       frames: FH.c, frame_p50_ms: r1(hQ(FH, 0.5)), frame_p95_ms: r1(hQ(FH, 0.95)), frame_max_ms: r1(FH.mx || null),
       frames_over_33ms: S.c33, frames_over_50ms: S.c50, longest_stall_ms: r1(S.stall), play_ms: Math.round(S.play),
       taps: taps, tap_p50_ms: r1(hQ(TH, 0.5)), tap_p95_ms: r1(hQ(TH, 0.95)), tap_max_ms: taps ? r1(TH.mx) : null,
@@ -273,7 +276,8 @@
     var d = decide();
     S.sampled = d;
     if (d === 1) { enable(); return; }
-    if (d === -1 && n < DECIDE_TRIES) (OPT.setTimeout || W.setTimeout)(function () { tryDecide(n + 1); }, DECIDE_EVERY);
+    /* the retry runs from a timer, outside boot's try: a throw there is swallowed (meter stays off), never reaches the page */
+    if (d === -1 && n < DECIDE_TRIES) (OPT.setTimeout || W.setTimeout)(function () { try { tryDecide(n + 1); } catch (e) {} }, DECIDE_EVERY);
   }
 
   var api = {
@@ -281,7 +285,7 @@
     state: function () { var p = snapshot("peek"); p.on = S.on; p.sampled = S.sampled; p.sends = S.sends; return p; },
     flush: function () { return flush("manual"); },
     last: function () { return S.last; },
-    _: { S: S, FH: FH, TH: TH, hQ: hQ, frame: frame, onTap: onTap, sync: sync, decide: decide, DEV: DEV }
+    _: { S: S, FH: FH, TH: TH, hQ: hQ, frame: frame, onTap: onTap, sync: sync, decide: decide, DEV: DEV, mapTag: mapTag }
   };
   return api;
 });
