@@ -18,7 +18,7 @@
     var rp = u.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/);
     if (rp) {
       var fn = rp[1];
-      if (fn === 'wl_home') return J(FX.wl_home);
+      if (fn === 'wl_home') { var h = JSON.parse(JSON.stringify(FX.wl_home)); h.tournaments.unshift({ id: '7301a922-cf48-49f3-8901-702dcdff304b', host: false, mine: 'in', name: 'Sunday Knockout', sort: '2026-12-13T18:00:00Z', format: 'elimination', league: null, status: 'running', my_game: null, champion: null }); return J(h); }
       if (fn === 'tn_open_list') return J(FX.open_list);
       if (fn === 'tn_view') return J(VIEWS[body && body.p_t] || FX.open_public);
       if (fn === 'hall_view') return J(FX.hall);
