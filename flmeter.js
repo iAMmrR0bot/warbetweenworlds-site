@@ -139,6 +139,20 @@
         watchPanels();
         run = true; requestAnimationFrame(frame);
         R.sw = { has: typeof hfCoverMake, make: 0, made: 0, run: 0, ran: 0, rk: 0, noHfo: 0, fills: [] };
+        try {
+          var FZC = Q.get('freezechip'), fzcDone = false;
+          if (FZC != null && typeof window.hfCaptureChip === 'function') { var _cc = window.hfCaptureChip;
+            window.hfCaptureChip = function (id, node, oldO, newO, red, slow, delay) { var ret = _cc.apply(this, arguments);
+              try { var vb = document.getElementById('board').viewBox.baseVal, pp = POS[id];
+                if (!fzcDone && pp && pp.x > vb.x + vb.width * .2 && pp.x < vb.x + vb.width * .8 && pp.y > vb.y + vb.height * .25 && pp.y < vb.y + vb.height * .7) { fzcDone = true;
+                  setTimeout(function () { var c = (typeof HFC !== 'undefined') && HFC.get(id); if (c) { cancelAnimationFrame(c.raf); clearTimeout(c.tm); }
+                    document.getAnimations().forEach(function (a) { try { a.pause(); } catch (e) {} });
+                    window.renderBoardNow = function () {}; window.renderBoard = function () {}; window.applyViewBox = function () {}; window.__flmFrozen = id;
+                    document.querySelectorAll('#move-panel,#dice-overlay,#toast,#flm-out,#bot-feed').forEach(function (x) { x.style.visibility = 'hidden'; });
+                    var mk = document.createElement('div'); mk.textContent = 'FROZEN ' + id; mk.setAttribute('style', 'position:fixed;left:2px;bottom:60px;z-index:10003;font:9px monospace;color:#fff;background:#0008'); document.body.appendChild(mk);
+                  }, (delay || 0) + (+FZC)); } } catch (e) { R.errs.push('fzc ' + e.message); }
+              return ret; }; }
+        } catch (e) { R.errs.push('fzc0 ' + e.message); }
         try { var _m = hfCoverMake, _r = hfCoverRun;
           window.hfCoverMake = function (id, node, rk) { R.sw.make++; var el = hfFillEl(node); var o = el && el.__hfo; if (!o || o.k !== rk) { R.sw.noHfo++; if (R.sw.fills.length < 4) R.sw.fills.push([id, el && el.tagName, o ? o.k : null, rk, el && el.getAttribute('fill')]); } var r = _m.apply(this, arguments); if (HFC.has(id)) R.sw.made++; return r; };
           var FRZ = Q.get('freeze'), frozen = false;
