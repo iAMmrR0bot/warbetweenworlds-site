@@ -9,6 +9,8 @@
   if (navigator.sendBeacon) navigator.sendBeacon = function () { return false; };
   window.WebSocket = function () { throw new Error('flm: offline'); };
   try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined, configurable: true }); } catch (e) {}
+  var SEED = +(Q.get('seed') || 0);
+  if (SEED) { var _s = SEED >>> 0; Math.random = function () { _s = (_s + 0x6D2B79F5) >>> 0; var t = _s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var R = window.__FLM = { map: MAPID, build: window.__WBW_BUILD, frames: [], unitJump: 0, unitJumpBig: 0, unitTicked: 0, colorFlip: 0, colorBlend: 0, camCut: 0, camGlide: 0, camFrames: 0, pops: {}, slides: {}, battles: [], humanActs: 0, botActs: 0, errs: [] };
   window.addEventListener('error', function (e) { R.errs.push(String(e.message).slice(0, 120)); });
@@ -139,7 +141,20 @@
         R.sw = { has: typeof hfCoverMake, make: 0, made: 0, run: 0, ran: 0, rk: 0, noHfo: 0, fills: [] };
         try { var _m = hfCoverMake, _r = hfCoverRun;
           window.hfCoverMake = function (id, node, rk) { R.sw.make++; var el = hfFillEl(node); var o = el && el.__hfo; if (!o || o.k !== rk) { R.sw.noHfo++; if (R.sw.fills.length < 4) R.sw.fills.push([id, el && el.tagName, o ? o.k : null, rk, el && el.getAttribute('fill')]); } var r = _m.apply(this, arguments); if (HFC.has(id)) R.sw.made++; return r; };
-          window.hfCoverRun = function (id) { R.sw.run++; if (HFC.has(id)) R.sw.ran++; return _r.apply(this, arguments); };
+          var FRZ = Q.get('freeze'), frozen = false;
+          window.hfCoverRun = function (id) { R.sw.run++; var had = HFC.has(id); if (had) R.sw.ran++; var ret = _r.apply(this, arguments);
+            if (FRZ != null && had && !frozen) { var p = +FRZ, E = .24, c0 = HFC.get(id), n = TERR_NODES[id], vb = document.getElementById('board').viewBox.baseVal;
+              if (n && n.p && n.p.x > vb.x + 30 && n.p.x < vb.x + vb.width - 30 && n.p.y > vb.y + vb.height * .15 && n.p.y < vb.y + vb.height * .8) {
+                frozen = true; var chk = function () { var c = HFC.get(id), off = c && c.g ? +c.g.firstChild.getAttribute('offset') : -1, u = p * (1 + E) - E;
+                  var on = c && c.g && /^url/.test(c.el.getAttribute('fill') || '');
+                  if ((p >= 1 && !c) || (c && on && (p <= 0 || off >= Math.max(0, u)))) {
+                    if (c) { cancelAnimationFrame(c.raf); clearTimeout(c.tm); c.raf = 0; c.tm = 0; if (p > 0) { c.g.firstChild.setAttribute('offset', Math.max(0, Math.min(1, u))); c.g.lastChild.setAttribute('offset', Math.max(0, Math.min(1, u + E))); } }
+                    document.getAnimations().forEach(function (a) { try { a.pause(); } catch (e) {} });
+                    window.renderBoardNow = function () {}; window.applyViewBox = function () {}; window.__flmFrozen = id; R.errs.push('frozen ' + id + ' p ' + p);
+                    document.querySelectorAll('#move-panel,#dice-overlay,#toast').forEach(function (x) { x.style.visibility = 'hidden'; });
+                    return; }
+                  if (!c && p < 1) { frozen = false; return; } requestAnimationFrame(chk); }; requestAnimationFrame(chk); } }
+            return ret; };
         } catch (e) { R.errs.push('sw ' + e.message); }
         var FORCE = +(Q.get('force') || 0), SLOW = +(Q.get('slow') || 1);
         if (SLOW > 1) { try { var _fm = hfFlipMs; window.hfFlipMs = function (x) { return _fm(x) * SLOW; }; } catch (e) {} }
@@ -172,7 +187,7 @@
         await wait(3500); resetAll();
         var t0 = Date.now();
         while (Date.now() - t0 < SECS * 1000) {
-          if (S && S.winner) break;
+          if (S && S.winner) break; if (window.__flmFrozen) { await wait(1e9); }
           if (S && !isBotId(curId(S)) && !BOT_RUNNING) { document.querySelectorAll('#turn-card,.turn-card').forEach(function (x) { x.classList.add('hidden'); }); await humanTurn(); }
           await wait(300);
           if ((Date.now() - t0) % 5000 < 300) out('running');
