@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>fx strip</title>
+<style>body{margin:0;background:#111;color:#ddd;font:13px system-ui}.row{display:flex;gap:6px;padding:4px}iframe{border:0;flex:0 0 auto}h3{margin:4px 8px;font-size:13px}</style></head>
+<body><script>
+var P=new URLSearchParams(location.search),fx=P.get('fx')||'chess-move',ts=(P.get('ts')||'0,120,240,400').split(','),w=+P.get('w')||330,h=+P.get('h')||560,vs=(P.get('vs')||'before,after').split(','),extra=P.get('x')||'';
+document.title='strip '+fx;
+var q=[];vs.forEach(function(v){var r=document.createElement('div');r.className='row';ts.forEach(function(t){var f=document.createElement('iframe');f.width=w;f.height=h;f.dataset.src='index.html?fx='+fx+'&v='+v+'&t='+t+extra;r.appendChild(f);q.push(f)});document.body.appendChild(r)});
+var k=0;function nx(){if(k<q.length){var f=q[k++];f.src=f.dataset.src}else document.title='DONE '+fx}
+addEventListener('message',function(e){if(e.data&&e.data.fxdone)setTimeout(nx,150)});nx();
+</script></body></html>
