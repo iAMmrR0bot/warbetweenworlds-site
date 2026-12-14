@@ -1916,8 +1916,10 @@
   }
   function vcPeer(on, f, sid) {
     var v = vcState(on), pc = new RTCPeerConnection({ iceServers: VC_ICE });
-    var p = { pc: pc, sid: sid || '', ice: [], au: null, dc: null, tries: 0 };
+    var p = { pc: pc, sid: sid || '', ice: [], au: null, dc: null, tries: 0, t: 0 };
     v.peers[f] = p;
+    // one check, once: if the two phones never find a way through, say so instead of waiting forever
+    p.t = setTimeout(function () { p.t = 0; if (v.peers[f] === p && pc.connectionState !== 'connected') { vcDrop(on, f); v.err = 'Could not reach ' + seatName(seatOfPerson(f)) + ' for voice.'; vcPaint(on); } }, 25000);
     v.stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, v.stream); });
     // a small side channel, set up the same way on both phones: talking on and off, and muted
     p.dc = pc.createDataChannel('talk', { negotiated: true, id: 0 });
@@ -1931,6 +1933,7 @@
     };
     pc.onconnectionstatechange = function () {
       var s = pc.connectionState;
+      if (s === 'connected' && p.t) { clearTimeout(p.t); p.t = 0; }
       if (s === 'failed') {
         // try once more from the same side that called; then give up on this person quietly
         if (v.me < f && p.tries < 1 && v.peers[f] === p) { p.tries++; vcOffer(on, p, true); }
@@ -1949,6 +1952,7 @@
   function vcDrop(on, f) {
     var v = vcState(on), p = v.peers[f]; if (!p) return;
     delete v.peers[f]; v.talk[f] = 0;
+    if (p.t) { clearTimeout(p.t); p.t = 0; }
     try { p.pc.close(); } catch (e) { }
     if (p.au) { p.au.srcObject = null; p.au.remove(); }
   }
