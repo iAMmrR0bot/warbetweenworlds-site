@@ -1,5 +1,7 @@
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>harness</title></head>
-<body><div id="app"></div><script>
+<body><div id="app"></div><pre id="err" style="position:fixed;bottom:0;left:0;right:0;background:#fff;color:#c00;font:11px monospace;white-space:pre-wrap;z-index:99999;margin:0"></pre><script>
+window.addEventListener('error',function(e){document.getElementById('err').textContent+='ERR '+e.message+' @'+e.lineno+':'+e.colno+'\n'});
+
 (async function(){
 var Q=new URLSearchParams(location.search), AFTER=Q.get('v')==='after';
 var html=await (await fetch('index.html',{cache:'no-store'})).text();
@@ -28,7 +30,8 @@ window.fetch=async function(u,o){u=String(u);if(u.indexOf('https://mock.local')!
  else if(p.indexOf('/rest/v1/suggestions')===0)out=[];
  return new Response(JSON.stringify(out),{status:200,headers:{'Content-Type':'application/json'}})};
 var sx=[].slice.call(doc.querySelectorAll('script')).filter(function(s){return s.textContent.indexOf('FIX96_SUGGEST')>=0&&s.textContent.indexOf('WBW_SUGGEST')>=0})[0];
-(0,eval)(sx.textContent);
+try{(0,eval)(sx.textContent)}catch(e){document.getElementById('err').textContent+='EVAL '+e+'\n'}
+if(Q.get('dbg'))document.getElementById('err').textContent+='sbx:'+!!document.getElementById('sbx-fld')+' sx:'+(sx&&sx.textContent.slice(0,40))+'\n';
 if(AFTER){var src=(html.match(/reports\.[0-9a-f]{8}\.js/)||[])[0];var s=document.createElement('script');s.src=src;document.head.appendChild(s)}
 setTimeout(function(){var f=document.getElementById(AFTER?'rpx-fld':'sbx-fld');if(f)f.scrollIntoView({block:'center'})},900);
 })();
