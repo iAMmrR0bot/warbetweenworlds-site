@@ -254,7 +254,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       { id: "aaaaaaaa-0000-4000-8000-000000000001", owner: ME, map_id: "u-3isles00001a", name: "Three Isles", status: "private", map: withId(DEMO, "u-3isles00001a"), live_version: 1, review_note: null, updated_at: now, submitted_at: null },
       { id: "aaaaaaaa-0000-4000-8000-000000000002", owner: ME, map_id: "u-frost000002b", name: "Frost Reach", status: "draft", map: small("Frost Reach", 4), live_version: null, review_note: null, updated_at: "2026-12-13T22:10:00Z", submitted_at: null },
       { id: "aaaaaaaa-0000-4000-8000-000000000003", owner: ME, map_id: "u-harbor00003c", name: "Old Harbor", status: "rejected", map: small("Old Harbor", 9), live_version: 2, review_note: "Two territories on the east side have no borders.", updated_at: "2026-12-12T18:00:00Z", submitted_at: null },
-      { id: "aaaaaaaa-0000-4000-8000-000000000004", owner: MARLA, map_id: "u-dust000004dd", name: "Dust Kingdoms", status: "pending", map: small("Dust Kingdoms", 5), live_version: 1, review_note: null, updated_at: now, submitted_at: now }
+      { id: "aaaaaaaa-0000-4000-8000-000000000004", owner: MARLA, map_id: "u-dust000004dd", name: "Draft Name", status: "pending", map: small("Draft Name", 5), live_version: 1, review_note: null, updated_at: now, submitted_at: now }
     ],
     maps: [
       { map_id: "u-3isles00001a", version: 1, name: "Three Isles", owner: ME, listed: false, map: withId(DEMO, "u-3isles00001a") },
