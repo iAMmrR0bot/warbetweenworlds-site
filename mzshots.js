@@ -13,6 +13,12 @@
   var DBG = Q.get('dbg') === '1';
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   function rect(el) { if (!el) return '-'; var r = el.getBoundingClientRect(); if (!r.width && !r.height) return 'none'; return Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }
+  function dbg2() {
+    var out=['MZ1ON='+(typeof MZ1ON!=='undefined'?MZ1ON:'undef')+' mz1On='+(typeof mz1On==='function'?mz1On():'nofn')+' cls='+(document.getElementById('board')||{}).getAttribute('class')+' walls='+!!document.querySelector('g.mz2-walls')];
+    [].slice.call(document.querySelectorAll('svg#board text.units')).filter(function(x){return x.textContent.length>=1}).slice(0,6).forEach(function(x){var c=getComputedStyle(x);out.push(JSON.stringify({t:x.textContent,fs:x.getAttribute('font-size'),tl:x.getAttribute('textLength'),cfs:c.fontSize,ff:c.fontFamily,sw:c.strokeWidth,bw:Math.round(x.getBBox().width),r:Math.round(x.getBoundingClientRect().width)}));});
+    [].slice.call(document.querySelectorAll('svg#board path.wash')).slice(0,4).forEach(function(w){out.push('wash '+w.getAttribute('fill')+' op='+w.getAttribute('opacity')+' bb='+Math.round(w.getBoundingClientRect().width));});
+    var d=document.createElement('pre');d.textContent=out.join('\n');d.setAttribute('style','position:fixed;inset:0;z-index:10001;margin:0;font:10px/1.25 monospace;background:#000d;color:#0f0;overflow:auto;white-space:pre-wrap');document.body.appendChild(d);
+  }
   function dbg() {
     var out = ['vp ' + innerWidth + 'x' + innerHeight + ' gs.class=' + (document.getElementById('game-screen') || {}).className + ' body=' + document.body.className];
     ['game-head', 'btn-home', 'game-title', 'tab-row', 'turn-bar', 'tbar-row1', 'tbar-phases', 'tbar-cards', 'board-hint', 'tbar-row2', 'tbar-draft', 'tbar-cardsline', 'board-region', 'game-flow', 'board-panel', 'board', 'turn-plaque', 'ptable', 'pt-strip', 'drawer', 'move-panel', 'econ-strip'].forEach(function (id) { var e = document.getElementById(id); out.push(id + ' ' + rect(e) + (e ? ' [' + e.className + ']' : '')); });
@@ -68,7 +74,7 @@
         document.documentElement.setAttribute('data-mzshots', 'ready');
       } catch (e) { tag.textContent = 'mzshots error: ' + e.message; document.documentElement.setAttribute('data-mzshots', 'error'); }
       document.body.appendChild(tag);
-      if (DBG) dbg();
+      if (DBG) dbg(); if (Q.get('dbg') === '2') dbg2();
     }, 2500);
   });
 })();
