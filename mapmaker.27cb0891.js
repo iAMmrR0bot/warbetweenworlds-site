@@ -137,7 +137,14 @@
     m.territories = Array.isArray(m.territories) ? m.territories : [];
     m.continents = Array.isArray(m.continents) && m.continents.length ? m.continents : b.continents;
     m.oneWayBorders = Array.isArray(m.oneWayBorders) ? m.oneWayBorders : [];
-    m.territories.forEach(function (t) { t.borders = Array.isArray(t.borders) ? t.borders : []; t.polys = Array.isArray(t.polys) ? t.polys : []; });
+    m.territories = m.territories.filter(function (t) { return t && typeof t === "object"; });
+    m.continents = m.continents.filter(function (c) { return c && typeof c === "object"; });
+    m.territories.forEach(function (t) {
+      t.borders = Array.isArray(t.borders) ? t.borders : [];
+      t.polys = (Array.isArray(t.polys) ? t.polys : []).filter(function (r) { return Array.isArray(r) && r.length >= 3 && r.every(function (p) { return Array.isArray(p) && isFinite(+p[0]) && isFinite(+p[1]); }); })
+        .map(function (r) { return r.map(function (p) { return [+p[0], +p[1]]; }); });
+    });
+    m.oneWayBorders = m.oneWayBorders.filter(function (o) { return Array.isArray(o) && o.length === 2; });
     return m;
   }
   function nextId(list, pre) { var n = 1, ids = {}; list.forEach(function (x) { ids[x.id] = 1; }); while (ids[pre + n]) n++; return pre + n; }
@@ -327,11 +334,30 @@
     var cols = "id,owner,map_id,name,status,live_version,review_note,updated_at,submitted_at,map";
     var p = v === "mine" ? "/rest/v1/player_maps?select=" + cols + "&owner=eq." + me + "&order=updated_at.desc&limit=50"
       : v === "review" ? "/rest/v1/player_maps?select=" + cols + "&status=eq.pending&order=submitted_at.asc&limit=100"
-      : "/rest/v1/player_maps?select=" + cols + "&status=eq.approved&order=reviewed_at.desc.nullslast&limit=100";
+      : null;
     try {
-      var rows = await req("GET", p);
+      var rows;
+      if (v === "listed") {
+        // every map with a listed version, even if its maker has since made a newer private one
+        var lm = await req("GET", "/rest/v1/maps?select=map_id,version,map&kind=eq.player&listed=eq.true&order=version.desc&limit=400") || [];
+        var top = {}, ids = [];
+        lm.forEach(function (m) { if (m && /^u-[a-z0-9]+$/.test(m.map_id || "") && !top[m.map_id]) { top[m.map_id] = m; ids.push(m.map_id); } });
+        rows = ids.length ? await req("GET", "/rest/v1/player_maps?select=" + cols + "&map_id=in.(" + ids.join(",") + ")&limit=400") || [] : [];
+        rows.forEach(function (r) { var m = top[r.map_id]; r.map = m ? m.map : null; r.shownVersion = m ? m.version : null; });
+      } else {
+        rows = await req("GET", p) || [];
+        if (v === "review") {
+          // show the version that approval lists, never the editable draft
+          var or = rows.filter(function (r) { return /^u-[a-z0-9]+$/.test(r.map_id || "") && r.live_version; })
+            .map(function (r) { return "and(map_id.eq." + r.map_id + ",version.eq." + (+r.live_version) + ")"; });
+          var got = {};
+          if (or.length) (await req("GET", "/rest/v1/maps?select=map_id,version,map&kind=eq.player&or=(" + or.join(",") + ")") || [])
+            .forEach(function (m) { got[m.map_id + "#" + m.version] = m.map; });
+          rows.forEach(function (r) { r.map = got[r.map_id + "#" + r.live_version] || null; r.shownVersion = r.map ? r.live_version : null; });
+        }
+      }
       if (v !== X.view || X.ed) return;
-      X.list = rows || [];
+      X.list = rows;
       if (v !== "mine") {
         var need = [];
         X.list.forEach(function (r) { if (r.owner && !X.names[r.owner] && need.indexOf(r.owner) < 0) need.push(r.owner); });
@@ -399,7 +425,7 @@
     m.territories.forEach(function (t) {
       var on = e.sel === t.id, nb = e.sel && e.tab === "borders" && terr(e.sel) && (terr(e.sel).borders.indexOf(t.id) >= 0 || oneWay(e.sel, t.id));
       t.polys.forEach(function (r) {
-        h += '<polygon data-t="' + esc(t.id) + '" points="' + r.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '" fill="' + tint(t.continent) + '" fill-opacity="' + (on ? 0.75 : nb ? 0.6 : 0.38) + '" stroke="' + (on ? "#fff" : nb ? "#ffe9a8" : "#1a1408") + '" stroke-width="' + (on || nb ? 3 : 1.5) * k + '" stroke-linejoin="round" role="button" aria-label="' + esc(t.name || "") + '"/>';
+        h += '<polygon data-t="' + esc(t.id) + '" points="' + r.map(function (p) { return (+p[0] || 0) + "," + (+p[1] || 0); }).join(" ") + '" fill="' + tint(t.continent) + '" fill-opacity="' + (on ? 0.75 : nb ? 0.6 : 0.38) + '" stroke="' + (on ? "#fff" : nb ? "#ffe9a8" : "#1a1408") + '" stroke-width="' + (on || nb ? 3 : 1.5) * k + '" stroke-linejoin="round" role="button" aria-label="' + esc(t.name || "") + '"/>';
       });
     });
     if (showB) {
@@ -635,13 +661,19 @@
   async function submit() {
     var e = X.ed;
     if (!e || !e.row) return;
-    if (!confirm("Send this map for review? You can't change it until the review is done.")) return;
+    if (!confirm("Send this map for review? It is made playable as it is now, and you can't change it until the review is done.")) return;
+    if (e.dirty && !(await save(true))) return;
     X.busy = true; paintPane();
     try {
+      // the reviewed version must be the map as it is now
+      e.checked = await rpc("player_map_check", { p_map: toMap() }) || [];
+      if (e.checked.length) { e.msg = "Fix these first."; return; }
+      await rpc("player_map_make_playable", { p_id: e.row.id });
+      X.syncAt = 0; sync();
       await rpc("player_map_submit", { p_id: e.row.id });
       e.row.status = "pending"; e.ro = true; e.tab = "look"; e.msg = "Sent for review.";
       paintHead(); paintTabs(); paintSvg();
-    } catch (er) { e.msg = errText(er); }
+    } catch (er) { e.msg = errText(er); if (er.details) e.checked = er.details.split("; "); }
     finally { X.busy = false; if (X.ed === e) paintPane(); }
   }
   async function review(id, ok) {
@@ -752,7 +784,7 @@
         if (X.list && X.list.length >= 20) { say("You have 20 maps. Delete one to make another."); break; }
         openEditor(null, false); break;
       case "edit": openEditor(row(id), false); break;
-      case "look": openEditor(row(id), true); break;
+      case "look": if (row(id) && row(id).map) openEditor(row(id), true); else say("No playable version to show."); break;
       case "del": del(id); break;
       case "play": play(id); break;
       case "approve": review(id, true); break;
