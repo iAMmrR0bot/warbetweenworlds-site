@@ -374,6 +374,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       var sb = window.WBW_SB || (window.WBW_SB = {});
       sb.session = function () { return { access_token: "demo", user: { id: ME }, expires_at: 9e9 }; };
       window.econSignedIn = function () { return true; };
+      window.maybeOfferTutorial = function () {};
       sb.getUser = function () { return { id: ME, email: "demo@example.com" }; };
       document.querySelectorAll(".overlay").forEach(function (o) { o.classList.add("hidden"); });
       if (!document.getElementById("pmdemo-css")) { var st = document.createElement("style"); st.id = "pmdemo-css"; st.textContent = "#auth-gate,#fd1-intro,#pmdemo-hide{display:none!important}"; document.head.appendChild(st); }
