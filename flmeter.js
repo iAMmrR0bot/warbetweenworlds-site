@@ -152,6 +152,23 @@
           HITFX.hints.from[id] = nb; S.terr[id].owner = S.terr[nb].owner; renderBoard();
           (R.sw.forced = R.sw.forced || []).push([id, nb, f0, hfFillEl(TERR_NODES[id]).getAttribute('fill'), HFC.has(id)]);
         } catch (e) { R.errs.push('force ' + e.message); } }, FORCE * 1000);
+        var STILL = Q.get('still');
+        if (STILL != null) {
+          await wait(4000); document.querySelectorAll('#turn-card,.turn-card,#move-panel').forEach(function (x) { x.classList.add('hidden'); });
+          window.__flmStill = 'ready'; await wait(+(Q.get('at') || 8) * 1000);
+          var vb = document.getElementById('board').viewBox.baseVal, cx = vb.x + vb.width / 2, cy = vb.y + vb.height * 0.42, best = null, bd = 1 / 0;
+          MAP.territories.forEach(function (t) { var n = TERR_NODES[t.id], c = S.terr[t.id]; if (!n || !c || !n.p) return; var fe = typeof hfFillEl === 'function' ? hfFillEl(n) : n.wash; if (!fe || !/^#/.test(fe.getAttribute('fill') || '')) return;
+            (t.borders || []).forEach(function (b) { var cb = S.terr[b]; if (!cb || cb.owner === c.owner || !POS[b] || cb.owner === 'neutral' || cb.owner === 'unknown') return; var d = Math.hypot(n.p.x - cx, n.p.y - cy); if (d < bd) { bd = d; best = [t.id, b]; } }); });
+          if (!best) { document.title = 'STILL none'; return; }
+          var id = best[0], nb = best[1];
+          if (Q.get('id')) { id = Q.get('id'); nb = Q.get('from'); }
+          HITFX.hints.from[id] = nb; S.terr[id].owner = S.terr[nb].owner; renderBoard();
+          var p = +STILL; if (p >= 0 && typeof HFC !== 'undefined') {
+            for (var k = 0; k < 60 && !(HFC.get(id) && HFC.get(id).g); k++) await wait(10);
+            var c = HFC.get(id); if (c && c.g) { cancelAnimationFrame(c.raf); clearTimeout(c.tm); c.raf = 0; c.tm = 0; c.el.setAttribute('fill', 'url(#' + c.g.id + ')'); var E = .24, u = p * (1 + E) - E; c.g.firstChild.setAttribute('offset', Math.max(0, Math.min(1, u))); c.g.lastChild.setAttribute('offset', Math.max(0, Math.min(1, u + E))); }
+          }
+          document.title = 'STILL ' + id + ' from ' + nb; window.__flmStill = 'shot'; return;
+        }
         await wait(3500); resetAll();
         var t0 = Date.now();
         while (Date.now() - t0 < SECS * 1000) {
