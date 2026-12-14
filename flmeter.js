@@ -117,7 +117,7 @@
       sweepSeen: R.sweepSeen || 0, sw: R.sw, forced: R.sw && R.sw.forced, bld: window.__WBW_BUILD, pops: R.pops, humanActs: R.humanActs, errs: R.errs.slice(0, 5), state: tag };
     var pre = document.getElementById('flm-out') || document.createElement('pre'); pre.id = 'flm-out';
     pre.setAttribute('style', 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:10002;margin:0;font:10px/1.3 monospace;background:#000d;color:#0f0;white-space:pre-wrap');
-    pre.textContent = JSON.stringify(o); document.body.appendChild(pre);
+    pre.textContent = JSON.stringify(o); document.body.appendChild(pre); if (window.__flmFrozen || Q.get('hideout')) pre.style.opacity = '0';
     document.documentElement.setAttribute('data-flm', tag);
     return o;
   }
@@ -151,7 +151,7 @@
                     if (c) { cancelAnimationFrame(c.raf); clearTimeout(c.tm); c.raf = 0; c.tm = 0; if (p > 0) { c.g.firstChild.setAttribute('offset', Math.max(0, Math.min(1, u))); c.g.lastChild.setAttribute('offset', Math.max(0, Math.min(1, u + E))); } }
                     document.getAnimations().forEach(function (a) { try { a.pause(); } catch (e) {} });
                     window.renderBoardNow = function () {}; window.applyViewBox = function () {}; window.__flmFrozen = id; R.errs.push('frozen ' + id + ' p ' + p);
-                    document.querySelectorAll('#move-panel,#dice-overlay,#toast').forEach(function (x) { x.style.visibility = 'hidden'; });
+                    document.querySelectorAll('#move-panel,#dice-overlay,#toast,#flm-out,#bot-feed').forEach(function (x) { x.style.visibility = 'hidden'; });
                     return; }
                   if (!c && p < 1) { frozen = false; return; } requestAnimationFrame(chk); }; requestAnimationFrame(chk); } }
             return ret; };
