@@ -43,7 +43,7 @@
   var steps = (P.get('act') || '').split(';').filter(Boolean), scroll = P.get('scroll');
   function run() {
     var b = document.getElementById('btn-tournament'); if (!b) return setTimeout(run, 300);
-    setTimeout(function () { b.click(); next(0, 0); }, 1500);
+    setTimeout(function () { [].forEach.call(document.querySelectorAll('button'), function (x) { if (/^(SKIP TUTORIAL)$/.test((x.textContent || '').trim()) && x.offsetParent) x.click(); }); b.click(); next(0, 0); }, 2500);
   }
   function next(i, tries) {
     if (i >= steps.length) { setTimeout(fin, 900); return; }
