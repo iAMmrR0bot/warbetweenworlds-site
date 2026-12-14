@@ -51,6 +51,21 @@
     document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
     WBW_TC1.profile(PID, 'GinTommy'); await wait(900);
   };
+  SCEN['qc-before'] = SCEN['qc-after'] = async function () {
+    document.querySelectorAll('.overlay').forEach(function (o) { o.classList.add('hidden'); });
+    quickStartFirstRun();
+    for (var i = 0; i < 60 && !(typeof S !== 'undefined' && S && S.players); i++) await wait(250);
+    await wait(1200);
+    document.querySelectorAll('.overlay,#turn-card').forEach(function (o) { o.classList.add('hidden'); });
+    var bots = S.players.filter(function (p) { return isBotId(p.id); }), me = chatSpeaker();
+    var b1 = bots[0].id, b2 = (bots[1] || bots[0]).id;
+    addChatMsg('lobby', null, b1, 'Good luck');
+    addChatMsg('lobby', null, me, 'Good luck');
+    addChatMsg('lobby', null, b2, '\uD83D\uDC4D');
+    addChatMsg('lobby', null, me, '\uD83D\uDD25');
+    openDrawer('chat'); await wait(600);
+    var lg = document.getElementById('chat-log'); if (lg) lg.scrollTop = lg.scrollHeight;
+  };
   window.L4_SCEN = SCEN;
   window.addEventListener('load', function () {
     setTimeout(async function () {
