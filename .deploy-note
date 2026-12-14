@@ -230,3 +230,4 @@ v2.0.209 wbw-20261214T135138Z-9f968c2f — Sentry: failed requests the game alre
 
 v2.0.210 wbw-20261214T135547Z-18b1cadd — Gloop alt skin Gloss (shown as Exclusive): never sold, grant-only for the player Gloop; gift notice shows the Gloss portrait (beta-hat notices unchanged). New asset wbw96-gloop-gloss.aec2ee9d.jpg (GLOSS1; Tom: "You grant it. It's Gloss, gloop exclusive alt skin." Dec 14 13:48Z).
 v2.0.211 wbw-20261214T141022Z-6f2d797f NAMEFIX1: profile names and General save to the server and read back; stand-in names claimed or prompted
+v2.0.212 wbw-20261214T141208Z-fdc51b66 EXCLUSIVE1: every never-sold skin (8 beta hats + Gloss) shows Exclusive
