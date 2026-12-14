@@ -380,7 +380,7 @@ function validate(map, profile = "official", L = PLAYER_LIMITS) {
       if (!document.getElementById("pmdemo-css")) { var st = document.createElement("style"); st.id = "pmdemo-css"; st.textContent = "#auth-gate,#fd1-intro,#pmdemo-hide{display:none!important}"; document.head.appendChild(st); }
       if (typeof window.WBW_PM_ART === "function" && !window.WBW_PM_ART.__demo) {
         var orig = window.WBW_PM_ART;
-        window.WBW_PM_ART = function (m) { return m && m.imagePath && DB.files[m.imagePath] ? DB.files[m.imagePath] : orig(m); };
+        window.WBW_PM_ART = function (m, id) { var p = m ? m.imagePath : null; if (!m && id) DB.maps.forEach(function (r) { if (r.map_id === id && r.map && r.map.imagePath) p = r.map.imagePath; }); return p && DB.files[p] ? DB.files[p] : orig(m, id); };
         window.WBW_PM_ART.__demo = 1;
       }
     } catch (e) { console.warn("pmdemo setup", e); }
