@@ -26,8 +26,8 @@
       if (n === 'viewBox' && this.id === 'board') {
         var q = String(v).split(/[\s,]+/).map(Number), prev = this.getAttribute('viewBox'), pq = prev ? prev.split(/[\s,]+/).map(Number) : null;
         var bad = q.some(function (x) { return !isFinite(x) || Math.abs(x) > 1e5; }) || q[2] <= 0;
-        var far = pq && Math.hypot(q[0] - pq[0], q[1] - pq[1]) > 3 * (pq[2] || 1);
-        if ((bad || far) && (R.badVB = R.badVB || []).length < 6) R.badVB.push({ v: String(v).slice(0, 60), prev: String(prev).slice(0, 60), st: (new Error().stack || '').split('\n').slice(2, 8).map(function (l) { return l.trim().replace(/https?:\/\/[^ )]*\//, '').slice(0, 70); }) });
+        var far = pq && (Math.hypot(q[0] + q[2] / 2 - pq[0] - pq[2] / 2, q[1] + q[3] / 2 - pq[1] - pq[3] / 2) > 0.12 * (pq[2] || 1) || Math.abs(Math.log(q[2] / pq[2])) > 0.18) && run;
+        if ((bad || far) && (R.badVB = R.badVB || []).length < 8) R.badVB.push({ v: String(v).slice(0, 60), prev: String(prev).slice(0, 60), st: (new Error().stack || '').split('\n').slice(2, 8).map(function (l) { return l.trim().replace(/https?:\/\/[^ )]*\//, '').slice(0, 70); }) });
       }
       return sa.call(this, n, v);
     };
