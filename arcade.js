@@ -3,12 +3,15 @@
  *
  * A cabinet of waiting-room mini-games for the board rail's ARCADE tab
  * (FLOW.md, "The board rail & the ARCADE tab", Tom 2026-11-29): PONG,
- * SNAKE, MUSTY'S MAZE, VOID SIEGE and KNIGHT ERRANT, skinned in the
+ * SNAKE, MUSTY'S MAZE, VOID SIEGE, KNIGHT ERRANT, CAMEL DASH,
+ * GENERAL'S ASCENT and FLIGHT, skinned in the
  * ART-BIBLE material language (aged bronze, parchment, ink-navy,
  * Cinzel/Alegreya via the host page's CSS variables). The three 2026-11-30
  * cabinets (Tom's ruling) are original games in classic shapes — a maze
  * chaser, a formation shooter, a knight's side-scroller — drawn entirely
- * in code, no image assets.
+ * in code, no image assets. The three 2026-12-15 cabinets (Tom's ruling)
+ * are a runner, a vertical jumper and a one-tap flyer in the same classic
+ * shapes, drawn the same way.
  *
  * Self-contained: no external assets, no backend, no emoji in the chrome.
  * Exposes window.WBW_ARCADE with a single mount() entry point. Every game
@@ -21,7 +24,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.3.0';
   var DEFAULT_STORAGE_KEY = 'wbw.arcade.bests.v1';
 
   /* ------------------------------------------------------------------ *
@@ -71,7 +74,7 @@
     return defaultStore();
   }
 
-  var BEST_KEYS = ['pong', 'snake', 'maze', 'siege', 'knight'];
+  var BEST_KEYS = ['pong', 'snake', 'maze', 'siege', 'knight', 'dash', 'leap', 'flyer'];
 
   function loadBests(store, key) {
     var bests = {};
@@ -863,6 +866,537 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * CAMEL DASH — pure simulation (no DOM). An endless runner in the
+   * classic three-lane shape: Camel Hand flees down the war road with
+   * the spoils, the bronze Warden on his heels. Leap troop stacks and
+   * warp rifts, duck war banners, pocket the loose spoils. Zones
+   * rotate every 400 paces. rng injectable for tests. (Lane module:
+   * wbw-arcade-runner/runner.js, folded in 2026-12-15.)
+   * ------------------------------------------------------------------ */
+  var VIEW = 55;              // paces of road visible ahead
+  var CLEAR_H = 0.42;         // jump height that clears a stack / rift
+  var DASH_GRAVITY = 8.4;
+  var JUMP_VEL = 3.3;
+  var SLIDE_TIME = 0.6;
+  var ZONES = ['fields', 'wastes', 'marches', 'reaches'];
+  var ZONE_LEN = 400;         // paces per country
+
+  function createDashSim(rng) {
+    rng = rng || Math.random;
+    var s = {
+      distance: 0,          // paces run
+      speed: 9,             // paces per second, ramps with distance
+      lane: 0,              // target lane: -1, 0, 1
+      lanePos: 0,           // smoothed lane position (float)
+      y: 0,                 // jump height, 0 = ground
+      vy: 0,
+      sliding: 0,           // seconds of slide remaining
+      runPhase: 0,          // gallop cycle, for the painter
+      obstacles: [],        // { kind, lane, d, resolved }
+      spoils: [],           // { lane, d, h, taken }
+      spoilsGot: 0,
+      score: 0,
+      over: false,
+      hitKind: null,        // what ended the run
+      zone: 0,              // index into ZONES
+      zoneFlash: 0,         // seconds left on the zone-name flash
+      nextSpawn: 26,        // paces until the next obstacle spawn
+      nextSpoils: 60        // paces until the next ground spoil line
+    };
+
+    function spawnObstacle() {
+      var roll = rng();
+      var d = VIEW + 6 + rng() * 8;
+      // Keep spawn rows separable: never drop a new hazard within
+      // 8 paces of one already on the road, or two fair rows could
+      // stack into an unfair wall.
+      s.obstacles.forEach(function (o) {
+        if (o.d > d - 8) d = o.d + 8 + rng() * 3;
+      });
+      if (roll < 0.09) {
+        s.obstacles.push({ kind: 'rift', lane: 0, d: d, resolved: false });
+      } else if (roll < 0.34) {
+        // Two lanes blocked on one row — never all three; the open
+        // lane is the road through.
+        var open = Math.floor(rng() * 3) - 1;
+        [-1, 0, 1].forEach(function (ln) {
+          if (ln === open) return;
+          s.obstacles.push({
+            kind: rng() < 0.45 ? 'banner' : 'stack',
+            lane: ln, d: d, resolved: false
+          });
+        });
+        maybeArc(d);
+      } else {
+        var lane = Math.floor(rng() * 3) - 1;
+        var kind = rng() < 0.42 ? 'banner' : 'stack';
+        s.obstacles.push({ kind: kind, lane: lane, d: d, resolved: false });
+        if (kind === 'stack') maybeArc(d);
+      }
+      // The faster the run, the more road between hazards.
+      s.nextSpawn = (11 + rng() * 6) + s.speed * (0.52 + rng() * 0.3);
+    }
+
+    function maybeArc(stackD) {
+      if (rng() >= 0.45) return;
+      var lane = null;
+      s.obstacles.forEach(function (o) { if (o.d === stackD && o.kind === 'stack') lane = o.lane; });
+      if (lane == null) return;
+      for (var i = 0; i < 4; i++) {
+        s.spoils.push({
+          lane: lane, d: stackD + 3.2 - i * 2.1,
+          h: 0.35 + Math.sin((i / 3) * Math.PI) * 0.55, taken: false
+        });
+      }
+    }
+
+    function spawnSpoilLine() {
+      var lane = Math.floor(rng() * 3) - 1;
+      var base = VIEW + 4;
+      for (var i = 0; i < 4; i++) {
+        s.spoils.push({ lane: lane, d: base + i * 1.7, h: 0, taken: false });
+      }
+      s.nextSpoils = 42 + rng() * 38;
+    }
+
+    s.move = function (dir) {
+      if (s.over) return;
+      s.lane = clamp(s.lane + (dir < 0 ? -1 : 1), -1, 1);
+    };
+
+    s.jump = function () {
+      if (s.over) return;
+      if (s.y <= 0) { s.vy = JUMP_VEL; s.sliding = 0; }
+    };
+
+    s.duck = function () {
+      if (s.over) return;
+      if (s.y > 0) s.vy = Math.min(s.vy, -6); // slam down into the slide
+      s.sliding = SLIDE_TIME;
+    };
+
+    function myLane() { return Math.round(s.lanePos); }
+
+    function collide(o) {
+      if (o.kind === 'rift') {
+        if (s.y <= CLEAR_H) { endRun('rift'); }
+        return;
+      }
+      if (Math.abs(s.lanePos - o.lane) >= 0.5) return; // another lane entirely
+      if (o.kind === 'stack') {
+        if (s.y <= CLEAR_H) endRun('stack');
+      } else if (o.kind === 'banner') {
+        if (!(s.sliding > 0 && s.y <= 0.05)) endRun('banner');
+      }
+    }
+
+    function endRun(kind) {
+      s.over = true;
+      s.hitKind = kind;
+    }
+
+    s.step = function (dt) {
+      if (s.over || !(dt > 0)) return s;
+      dt = Math.min(dt, 0.05);
+      var prevZone = s.zone;
+      s.distance += s.speed * dt;
+      s.speed = Math.min(26, 9 + s.distance * 0.011);
+      s.zone = Math.floor(s.distance / ZONE_LEN) % ZONES.length;
+      if (s.zone !== prevZone) s.zoneFlash = 2.2;
+      if (s.zoneFlash > 0) s.zoneFlash -= dt;
+      s.runPhase += dt * (6 + s.speed * 0.55);
+
+      // Lane glide — fast, slightly springy.
+      var dl = s.lane - s.lanePos;
+      if (Math.abs(dl) > 0.001) {
+        var stepMax = 7.5 * dt;
+        s.lanePos += clamp(dl, -stepMax, stepMax);
+      } else {
+        s.lanePos = s.lane;
+      }
+
+      // Jump / gravity / slide.
+      if (s.y > 0 || s.vy > 0) {
+        s.y += s.vy * dt;
+        s.vy -= DASH_GRAVITY * dt;
+        if (s.y <= 0) { s.y = 0; s.vy = 0; }
+      }
+      if (s.sliding > 0) s.sliding -= dt;
+
+      // Spawning, counted in paces scrolled.
+      var scrolled = s.speed * dt;
+      s.nextSpawn -= scrolled;
+      if (s.nextSpawn <= 0) spawnObstacle();
+      s.nextSpoils -= scrolled;
+      if (s.nextSpoils <= 0) spawnSpoilLine();
+
+      // Scroll the world; resolve obstacles as they reach the runner.
+      var i;
+      for (i = s.obstacles.length - 1; i >= 0; i--) {
+        var o = s.obstacles[i];
+        o.d -= scrolled;
+        if (!o.resolved && o.d <= 0.6) {
+          o.resolved = true;
+          collide(o);
+          if (s.over) return s;
+        }
+        if (o.d < -3) s.obstacles.splice(i, 1);
+      }
+      for (i = s.spoils.length - 1; i >= 0; i--) {
+        var c = s.spoils[i];
+        c.d -= scrolled;
+        if (!c.taken && c.d <= 0.6 && c.d >= -0.9 &&
+            Math.abs(s.lanePos - c.lane) < 0.5 &&
+            Math.abs(s.y - c.h) < 0.5) {
+          c.taken = true;
+          s.spoilsGot += 1;
+        }
+        if (c.d < -3 || c.taken) s.spoils.splice(i, 1);
+      }
+
+      s.score = Math.floor(s.distance) + s.spoilsGot * 15;
+      return s;
+    };
+
+    s.reset = function () {
+      s.distance = 0; s.speed = 9;
+      s.lane = 0; s.lanePos = 0;
+      s.y = 0; s.vy = 0; s.sliding = 0;
+      s.runPhase = 0;
+      s.obstacles = []; s.spoils = [];
+      s.spoilsGot = 0; s.score = 0;
+      s.over = false; s.hitKind = null;
+      s.zone = 0; s.zoneFlash = 0;
+      s.nextSpawn = 26; s.nextSpoils = 60;
+      return s;
+    };
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * GENERAL'S ASCENT — pure simulation (no DOM). A vertical jumper in
+   * the classic bouncing shape: the general falls, lands on a ledge,
+   * and is thrown back up; steer him ledge to ledge up through the
+   * worlds. Ledges come in three kinds — sound parchment, patrolling
+   * (they drift side to side), and cracked (they crumble under his
+   * boots and give NO bounce). A bronze spring on a ledge throws him
+   * far higher. Gold coins hang above the ledges. The camera only ever
+   * climbs; fall past its foot and the run is done. World y grows
+   * DOWNWARD: the parade ground sits at y=452 and every metre climbed
+   * is 10px of altitude won. rng is injectable for tests.
+   * ------------------------------------------------------------------ */
+  var LEAP_ZONES = ['THE MARCHES', 'THE FOUNDRY', 'THE THRONES', 'THE REACHES'];
+  var LEAP_ZONE_PX = 1500; // altitude per world band, then they cycle
+
+  function createLeapSim(rng) {
+    rng = rng || Math.random;
+    var W = 360, H = 480;
+    var GRAV = 1500, BOUNCE_VY = 835, SPRING_VY = 1430, MAX_FALL = 900;
+    var PLAT_W = 64, PLAT_H = 12, GROUND_Y = 452;
+    var s = {
+      w: W, h: H,
+      score: 0, gold: 0, height: 0, over: false, won: false, time: 0,
+      camY: 0, topY: 0,
+      input: { left: false, right: false },
+      targetX: null, tilt: 0, tiltOn: false,
+      player: null, platforms: [], coins: [],
+      dims: { platW: PLAT_W, platH: PLAT_H, groundY: GROUND_Y, zonePx: LEAP_ZONE_PX }
+    };
+
+    function altitude() { return Math.max(0, GROUND_Y - s.topY); }
+
+    function makePlatform(y, forceKind) {
+      var alt = Math.max(0, GROUND_Y - y);
+      var kind = forceKind || 'std';
+      if (!forceKind) {
+        var r = rng();
+        var moveP = Math.min(0.30, 0.10 + alt / 26000);
+        var breakP = alt < 500 ? 0 : Math.min(0.24, 0.07 + alt / 30000);
+        if (r < breakP && s._lastKind !== 'break') kind = 'break';
+        else if (r < breakP + moveP) kind = 'move';
+      }
+      s._lastKind = kind;
+      var p = {
+        x: Math.floor(rng() * (W - PLAT_W)), y: y, w: PLAT_W, h: PLAT_H,
+        kind: kind, baseX: 0, phase: rng() * 6.2832,
+        range: 34 + rng() * 30, speed: 0.9 + rng() * 0.7,
+        spring: false, springX: 0, broken: false, brokenT: 0, fallVy: 0
+      };
+      p.baseX = p.x;
+      // Springs ride sound and patrolling ledges, never cracked ones.
+      if (kind !== 'break' && rng() < 0.13) {
+        p.spring = true;
+        p.springX = 8 + rng() * (PLAT_W - 26);
+      }
+      // Gold hangs above some ledges, worth gathering on the way past.
+      if (rng() < 0.20) {
+        s.coins.push({ x: p.x + PLAT_W / 2 + (rng() * 30 - 15), y: y - 30 - rng() * 14, taken: false });
+      }
+      return p;
+    }
+
+    function generate(upToY) {
+      while (s._nextY > upToY) {
+        var alt = Math.max(0, GROUND_Y - s._nextY);
+        var gap = 64 + Math.min(46, alt / 240) + rng() * 16;
+        s._nextY -= gap;
+        s.platforms.push(makePlatform(s._nextY));
+      }
+    }
+
+    s.setTargetX = function (x) { s.targetX = (typeof x === 'number') ? x : null; };
+    s.setTilt = function (v) { s.tilt = clamp(v || 0, -1, 1); };
+
+    s.step = function (dt) {
+      if (s.over || !(dt > 0)) return s;
+      s.time += dt;
+      var p = s.player;
+      // Steering: held keys first, then the tilt (when the player has
+      // armed it), then the pointer target — one voice at a time.
+      var want = (s.input.right ? 1 : 0) - (s.input.left ? 1 : 0);
+      if (want !== 0) {
+        p.vx = clamp(p.vx + want * 2800 * dt, -305, 305);
+        p.face = want;
+      } else if (s.tiltOn && Math.abs(s.tilt) > 0.045) {
+        p.vx = clamp(s.tilt * 330, -330, 330);
+        p.face = s.tilt > 0 ? 1 : -1;
+      } else if (s.targetX != null) {
+        var dx = s.targetX - (p.x + p.w / 2);
+        p.vx = clamp(dx * 11, -335, 335);
+        if (Math.abs(dx) > 6) p.face = dx > 0 ? 1 : -1;
+      } else {
+        var drag = 130 * dt;
+        p.vx = Math.abs(p.vx) <= drag ? 0 : p.vx - Math.sign(p.vx) * drag;
+      }
+      var prevBottom = p.y + p.h;
+      p.vy = Math.min(MAX_FALL, p.vy + GRAV * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      // The worlds are round: walk off one edge, arrive at the other.
+      if (p.x + p.w / 2 < 0) p.x += W + p.w;
+      else if (p.x + p.w / 2 > W) p.x -= W + p.w;
+      // Patrolling ledges drift on their sine; a cracked ledge, once
+      // broken, falls away and is gone.
+      var i, pl;
+      for (i = 0; i < s.platforms.length; i++) {
+        pl = s.platforms[i];
+        if (pl.kind === 'move' && !pl.broken) pl.x = pl.baseX + Math.sin(s.time * pl.speed + pl.phase) * pl.range;
+        if (pl.broken) { pl.brokenT += dt; pl.fallVy = Math.min(620, pl.fallVy + 1500 * dt); pl.y += pl.fallVy * dt; }
+      }
+      // Landings: only while falling, only when the boots cross the
+      // ledge top this step — rising through a ledge is free.
+      if (p.vy > 0) {
+        var newBottom = p.y + p.h;
+        for (i = 0; i < s.platforms.length; i++) {
+          pl = s.platforms[i];
+          if (pl.broken) continue;
+          if (prevBottom > pl.y + 1 || newBottom < pl.y) continue;
+          if (p.x + p.w < pl.x + 3 || p.x > pl.x + pl.w - 3) continue;
+          if (pl.kind === 'break') {
+            pl.broken = true; pl.brokenT = 0; pl.fallVy = 30;
+            continue; // no bounce — he falls through the wreckage
+          }
+          if (pl.spring) {
+            var scx = pl.x + pl.springX;
+            if (p.x + p.w > scx - 2 && p.x < scx + 18) {
+              p.y = pl.y - p.h; p.vy = -SPRING_VY; pl.springT = 0.22;
+              break;
+            }
+          }
+          p.y = pl.y - p.h; p.vy = -BOUNCE_VY;
+          break;
+        }
+      }
+      for (i = 0; i < s.platforms.length; i++) {
+        if (s.platforms[i].springT > 0) s.platforms[i].springT -= dt;
+      }
+      // Gold: gathered by passing through it, either way.
+      for (i = 0; i < s.coins.length; i++) {
+        var c = s.coins[i];
+        if (c.taken) continue;
+        if (p.x < c.x + 9 && p.x + p.w > c.x - 9 && p.y < c.y + 9 && p.y + p.h > c.y - 9) {
+          c.taken = true; s.gold += 1;
+        }
+      }
+      // The camera climbs with him and never comes back down.
+      var screenY = p.y - s.camY;
+      if (screenY < 185) s.camY = p.y - 185;
+      if (p.y < s.topY) s.topY = p.y;
+      s.height = Math.floor(altitude() / 10);
+      s.score = s.height + s.gold * 25;
+      // Keep the sky stocked above, and sweep what is left below.
+      generate(s.camY - 90);
+      s.platforms = s.platforms.filter(function (q) { return q.y - s.camY < H + 60; });
+      s.coins = s.coins.filter(function (q) { return !q.taken && q.y - s.camY < H + 40; });
+      // The fall.
+      if (p.y - s.camY > H + 14) { s.over = true; }
+      return s;
+    };
+
+    s.reset = function () {
+      s.score = 0; s.gold = 0; s.height = 0; s.over = false; s.won = false;
+      s.time = 0; s.camY = 0; s.topY = GROUND_Y - 30;
+      s.targetX = null; s.tilt = 0;
+      s.input.left = false; s.input.right = false;
+      s.platforms = []; s.coins = []; s._lastKind = 'std';
+      // The parade ground: one wide sound ledge to open on, then a
+      // staircase of sound ledges so the first climb is always fair.
+      s.platforms.push({ x: 0, y: GROUND_Y, w: W, h: PLAT_H, kind: 'std', baseX: 0, phase: 0, range: 0, speed: 0, spring: false, springX: 0, broken: false, brokenT: 0, fallVy: 0 });
+      var y = GROUND_Y;
+      var stairs = [70, 130, 195, 255];
+      for (var i = 0; i < stairs.length; i++) {
+        y -= 62;
+        var sp = { x: stairs[i], y: y, w: PLAT_W, h: PLAT_H, kind: 'std', baseX: stairs[i], phase: 0, range: 0, speed: 0, spring: false, springX: 0, broken: false, brokenT: 0, fallVy: 0 };
+        s.platforms.push(sp);
+      }
+      s._nextY = y;
+      generate(-320);
+      s.player = { x: W / 2 - 11, y: GROUND_Y - 30, w: 22, h: 30, vx: 0, vy: -560, face: 1 };
+      s.topY = s.player.y;
+      return s;
+    };
+    s.reset();
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * FLIGHT — pure simulation (no DOM). One-tap flyer physics.
+   *
+   * The plane sits at a fixed x; the world scrolls past it. step(dt)
+   * integrates in fixed substeps (<= 1/240 s) so the flight is identical
+   * at any frame rate — a 30 Hz phone and a 120 Hz desktop fly the same
+   * sky. rng is injectable so tests can be deterministic.
+   *
+   * Scoring: +1 per stack pair threaded (gates), +2 per golden cog.
+   * Speed creeps up and the gap narrows slightly as gates accumulate,
+   * the same gentle escalation Snake uses.
+   * ------------------------------------------------------------------ */
+  var FLY_GRAVITY = 1500;        // px/s^2
+  var FLAP_VY = -445;        // px/s, upward impulse per flap
+  var MAX_FALL = 665;        // px/s terminal velocity
+  var PLANE_X = 92;          // the plane's fixed station
+  var PLANE_R = 11;          // hitbox radius
+  var STACK_W = 54;          // factory stack width
+  var SPAWN_EVERY = 218;     // px of travel between stack pairs
+  var FLOOR_H = 36;          // factory floor strip height
+  var COG_R = 9;             // golden cog radius
+  var COG_CHANCE = 0.45;     // chance a gap carries a cog
+
+  function createFlyerSim(w, h, rng) {
+    w = w || 360; h = h || 480; rng = rng || Math.random;
+    var floorY = h - FLOOR_H;
+    var s = {
+      w: w, h: h, floorY: floorY,
+      y: h / 2, vy: 0,
+      started: false, over: false,
+      score: 0, gates: 0, cogs: 0,
+      distance: 0, stacks: [],
+      dims: { planeX: PLANE_X, planeR: PLANE_R, stackW: STACK_W, floorH: FLOOR_H, cogR: COG_R }
+    };
+
+    function speed() { return Math.min(215, 132 + s.gates * 2.2); }
+    function gapH() { return Math.max(112, 136 - s.gates * 1.2); }
+
+    function spawnStack(x) {
+      var g = gapH();
+      var margin = 46;
+      var centre = margin + g / 2 + rng() * Math.max(1, (floorY - 2 * margin) - g);
+      var stack = { x: x, gapTop: centre - g / 2, gapBot: centre + g / 2, scored: false, cog: null };
+      if (rng() < COG_CHANCE) {
+        stack.cog = { x: x + STACK_W / 2, y: centre, taken: false };
+      }
+      s.stacks.push(stack);
+    }
+
+    s.flap = function () {
+      if (s.over) return s;
+      s.started = true;
+      s.vy = FLAP_VY;
+      return s;
+    };
+
+    function circleHitsRect(cx, cy, r, rx, ry, rw, rh) {
+      var nx = clamp(cx, rx, rx + rw), ny = clamp(cy, ry, ry + rh);
+      var dx = cx - nx, dy = cy - ny;
+      return dx * dx + dy * dy < r * r;
+    }
+
+    function substep(dt) {
+      var v = speed();
+      s.distance += v * dt;
+      // Spawn stacks on travel distance, retire them off the left edge.
+      var last = s.stacks[s.stacks.length - 1];
+      if (!last) spawnStack(w + 40);
+      else if ((w + 40) - last.x >= SPAWN_EVERY) spawnStack(last.x + SPAWN_EVERY);
+      for (var i = s.stacks.length - 1; i >= 0; i--) {
+        var st = s.stacks[i];
+        st.x -= v * dt;
+        if (st.cog) st.cog.x -= v * dt;
+        if (!st.scored && st.x + STACK_W < PLANE_X - PLANE_R) {
+          st.scored = true;
+          s.gates += 1;
+          s.score += 1;
+        }
+        if (st.x + STACK_W < -8) s.stacks.splice(i, 1);
+      }
+      // Gravity and the plane.
+      s.vy = Math.min(MAX_FALL, s.vy + FLY_GRAVITY * dt);
+      s.y += s.vy * dt;
+      if (s.y < PLANE_R) { s.y = PLANE_R; s.vy = Math.max(0, s.vy); } // the ceiling is a rail, not a wall
+      // Cogs.
+      for (var j = 0; j < s.stacks.length; j++) {
+        var c = s.stacks[j].cog;
+        if (c && !c.taken) {
+          var cdx = c.x - PLANE_X, cdy = c.y - s.y;
+          if (cdx * cdx + cdy * cdy < 26 * 26) { c.taken = true; s.cogs += 1; s.score += 2; }
+        }
+      }
+      // Collision: stacks, then the factory floor.
+      for (var k = 0; k < s.stacks.length; k++) {
+        var q = s.stacks[k];
+        if (circleHitsRect(PLANE_X, s.y, PLANE_R - 1, q.x, -64, STACK_W, q.gapTop + 64) ||
+            circleHitsRect(PLANE_X, s.y, PLANE_R - 1, q.x, q.gapBot, STACK_W, floorY - q.gapBot)) {
+          s.over = true;
+          return;
+        }
+      }
+      if (s.y + PLANE_R >= floorY) { s.y = floorY - PLANE_R; s.over = true; }
+    }
+
+    s.step = function (dt) {
+      if (s.over || !(dt > 0)) return s;
+      if (!s.started) {
+        // On the tarmac rail: a gentle idle bob while the pilot waits.
+        s.distance = 0;
+        bobT += dt * 1000;
+        s.y = h / 2 + Math.sin(bobT / 480) * 4;
+        return s;
+      }
+      var remaining = dt;
+      while (remaining > 0 && !s.over) {
+        var hstep = Math.min(remaining, 1 / 240);
+        substep(hstep);
+        remaining -= hstep;
+      }
+      return s;
+    };
+
+    // Idle-bob clock, accumulated from real dt so the bob keeps the
+    // same pace at any frame rate.
+    var bobT = 0;
+
+    s.reset = function () {
+      s.y = h / 2; s.vy = 0;
+      s.started = false; s.over = false;
+      s.score = 0; s.gates = 0; s.cogs = 0;
+      s.distance = 0; s.stacks = [];
+      bobT = 0;
+      return s;
+    };
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ *
    * Presentation — ART-BIBLE skin. Host CSS variables are inherited
    * (--font-display/--font-head/--font-body, --bronze, --gold,
    * --parchment, --ink-navy, ...) with the client's own values as
@@ -1245,6 +1779,706 @@
     }
   }
 
+  /* ----- the painter: bronze/parchment on ink-navy, all in code ----- */
+  var DASH_W = 360, DASH_H = 480, HORIZON = 168, GROUND_Y = 492;
+
+  var ZONE_ART = [
+    { name: 'THE HOME FIELDS', skyTop: '#101c30', skyBot: '#46603c', ground: '#47632f', groundDk: '#3a5227', road: '#8a7a52', accent: '#6f9a4a' },
+    { name: 'THE CAMEL WASTES', skyTop: '#1c1626', skyBot: '#8a5a30', ground: '#9c7a44', groundDk: '#86662f', road: '#b08d55', accent: '#c96f2e' },
+    { name: 'THE ROSE MARCHES', skyTop: '#1a1226', skyBot: '#5f3040', ground: '#503a30', groundDk: '#42302a', road: '#7a5a48', accent: '#c25b74' },
+    { name: 'THE BELT REACHES', skyTop: '#04060f', skyBot: '#1d2c4e', ground: '#232c47', groundDk: '#1b2338', road: '#39466b', accent: '#4ff0e0' }
+  ];
+
+  function proj(d) {
+    var t = clamp(1 - d / VIEW, 0, 1);
+    return t * t;
+  }
+  function laneX(lane, p) { return DASH_W / 2 + lane * (8 + 96 * p); }
+  function depthY(p) { return HORIZON + (GROUND_Y - HORIZON) * p; }
+
+  function drawSideFeature(ctx, zone, side, d, seed) {
+    var p = proj(d);
+    if (p <= 0.01) return;
+    var y = depthY(p);
+    var roadHalf = 14 + 156 * p;
+    var off = roadHalf + (10 + (seed % 5) * 9) * (0.25 + p);
+    var x = DASH_W / 2 + side * off;
+    if (x < -30 || x > DASH_W + 30) return;
+    var s = 0.15 + 1.05 * p;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    if (zone === 0) {            // a field pine
+      ctx.fillStyle = '#3d2c17';
+      ctx.fillRect(-1.5, -10, 3, 10);
+      ctx.fillStyle = '#2f5226';
+      ctx.beginPath();
+      ctx.moveTo(0, -34); ctx.lineTo(10, -12); ctx.lineTo(4, -12); ctx.lineTo(12, 0); ctx.lineTo(-12, 0); ctx.lineTo(-4, -12); ctx.lineTo(-10, -12);
+      ctx.closePath(); ctx.fill();
+    } else if (zone === 1) {     // a waste cactus
+      ctx.strokeStyle = '#5d7038';
+      ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(0, -26);
+      ctx.moveTo(0, -16); ctx.lineTo(-8, -16); ctx.lineTo(-8, -23);
+      ctx.moveTo(0, -12); ctx.lineTo(8, -12); ctx.lineTo(8, -20);
+      ctx.stroke();
+    } else if (zone === 2) {     // a marches thorn
+      ctx.strokeStyle = '#38251f';
+      ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(-3, -18); ctx.lineTo(-9, -27);
+      ctx.moveTo(-3, -18); ctx.lineTo(5, -25);
+      ctx.moveTo(0, 0); ctx.lineTo(6, -14);
+      ctx.stroke();
+      ctx.fillStyle = ZONE_ART[2].accent;
+      ctx.beginPath(); ctx.arc(-9, -28, 3.2, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(5, -26, 2.6, 0, 6.2832); ctx.fill();
+    } else {                     // a Belt hex pillar
+      ctx.strokeStyle = '#4ff0e0';
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3 + 0.5;
+        var px = Math.cos(a) * 8, py = -16 + Math.sin(a) * 10;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#39466b';
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawStack(ctx, x, groundY, s) {
+    // A troop stack: three bronze-rimmed shields and a spear.
+    ctx.save();
+    ctx.translate(x, groundY);
+    ctx.scale(s, s);
+    ctx.strokeStyle = '#5d4a1e';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(16, -64); ctx.lineTo(22, -34); ctx.stroke();
+    ctx.fillStyle = '#efe6cc';
+    ctx.beginPath(); ctx.moveTo(16, -70); ctx.lineTo(21, -60); ctx.lineTo(11, -60); ctx.closePath(); ctx.fill();
+    function shield(cx, cy) {
+      ctx.fillStyle = '#8a6d2f';
+      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#a3823f';
+      ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#d4af37';
+      ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, 6.2832); ctx.fill();
+    }
+    shield(-11, -13); shield(11, -13); shield(0, -33);
+    ctx.restore();
+  }
+
+  function drawBanner(ctx, x, groundY, s) {
+    // A war banner slung across the lane at head height — duck it.
+    ctx.save();
+    ctx.translate(x, groundY);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#3d2c17';
+    ctx.fillRect(-30, -118, 4, 118);
+    ctx.fillRect(26, -118, 4, 118);
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath(); ctx.arc(-28, -118, 3.4, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(28, -118, 3.4, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#7e2434';
+    ctx.fillRect(-28, -116, 56, 44);
+    ctx.fillStyle = '#932c3e';
+    ctx.fillRect(-28, -116, 56, 7);
+    ctx.fillStyle = '#f0c75e';
+    ctx.beginPath(); ctx.arc(0, -94, 7.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#7e2434';
+    ctx.beginPath(); ctx.arc(0, -94, 4, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRift(ctx, p, wobble) {
+    var y = depthY(p);
+    var half = 14 + 160 * p;
+    var s = 0.15 + 1.05 * p;
+    ctx.save();
+    ctx.translate(DASH_W / 2, y);
+    ctx.scale(1, Math.max(0.3, s));
+    var grad = ctx.createRadialGradient(0, 0, 2, 0, 0, half);
+    grad.addColorStop(0, '#05030d');
+    grad.addColorStop(0.75, '#0d0724');
+    grad.addColorStop(1, 'rgba(13,7,36,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(0, 0, half, 15, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#a678ff';
+    ctx.globalAlpha = 0.55 + 0.25 * Math.sin(wobble * 6);
+    ctx.lineWidth = 2 / Math.max(0.3, s);
+    ctx.beginPath(); ctx.ellipse(0, 0, half * 0.92, 12, 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawSpoil(ctx, x, y, s, bob) {
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(s, s);
+    ctx.fillStyle = '#f0c75e';
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#8a6d2f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, 6.2832); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCamel(ctx, x, feetY, sim) {
+    var ducking = sim.sliding > 0 && sim.y <= 0.05;
+    var air = sim.y > 0;
+    var ph = sim.runPhase;
+    ctx.save();
+    ctx.translate(x, feetY);
+    // Ground shadow stays on the road while the camel is airborne.
+    ctx.fillStyle = 'rgba(5,6,12,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, air ? 26 : 32, 6, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.translate(0, -sim.y * 105);
+    if (ducking) { ctx.translate(0, 13); ctx.scale(1.06, 0.78); }
+    // Legs — a gallop cycle.
+    ctx.strokeStyle = '#8a6a3c';
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    var lp = air ? 0.9 : Math.sin(ph);
+    var lp2 = air ? -0.7 : Math.sin(ph + Math.PI);
+    function leg(hx, swing) {
+      ctx.beginPath();
+      ctx.moveTo(hx, -26);
+      ctx.lineTo(hx + swing * 11, -12);
+      ctx.lineTo(hx + swing * 15, 1);
+      ctx.stroke();
+    }
+    leg(-16, lp2); leg(15, lp); leg(-9, lp); leg(8, lp2);
+    // Body.
+    ctx.fillStyle = '#c8a165';
+    ctx.beginPath(); ctx.ellipse(0, -38, 34, 17, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, -38, 34, 17, 0, 0, 6.2832); ctx.stroke();
+    // Two humps, and the spoils sack bouncing between them.
+    ctx.fillStyle = '#bb9054';
+    ctx.beginPath(); ctx.ellipse(-12, -52, 10, 8, 0, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(13, -52, 10, 8, 0, 0, 6.2832); ctx.fill();
+    var bounce = air ? 0 : Math.abs(Math.sin(ph)) * 3;
+    ctx.fillStyle = '#8a6d2f';
+    ctx.beginPath(); ctx.ellipse(0, -56 - bounce, 8.5, 6.5, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#f0c75e';
+    ctx.beginPath(); ctx.arc(0, -59 - bounce, 2.6, 0, 6.2832); ctx.fill();
+    // The general's blue sash (Camel Hand's colour) and gold star.
+    ctx.fillStyle = '#3a6bd8';
+    ctx.fillRect(-4, -54, 9, 30);
+    ctx.fillStyle = '#f0c75e';
+    ctx.beginPath(); ctx.arc(0.5, -40, 3.2, 0, 6.2832); ctx.fill();
+    // Neck and head, seen from behind.
+    ctx.strokeStyle = '#c8a165';
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(2, -48); ctx.quadraticCurveTo(4, -66, 1, -76); ctx.stroke();
+    ctx.fillStyle = '#c8a165';
+    ctx.beginPath(); ctx.ellipse(0, -80, 8.5, 7, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#bb9054';
+    ctx.beginPath(); ctx.ellipse(-8, -86, 3, 5, -0.5, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8, -86, 3, 5, 0.5, 0, 6.2832); ctx.fill();
+    // Tail.
+    ctx.strokeStyle = '#8a6a3c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-33, -44);
+    ctx.quadraticCurveTo(-40, -32, -36 + Math.sin(ph * 0.7) * 4, -20);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWarden(ctx, sim, caught) {
+    // The bronze warden, forever a half-step behind at the left edge.
+    var bob = Math.abs(Math.sin(sim.runPhase * 0.9)) * 3;
+    var x = caught ? 96 : 30;
+    var y = 452 - (caught ? 0 : bob * 0.4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = caught ? 0.95 : 0.55;
+    ctx.fillStyle = '#241708';
+    ctx.beginPath(); ctx.ellipse(0, -26, 17, 30, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#8a6d2f';
+    ctx.beginPath(); ctx.ellipse(0, -58, 13, 10, 0, 0, 6.2832); ctx.fill();
+    ctx.fillRect(-13, -58, 26, 4);
+    ctx.fillStyle = '#5d4a1e';
+    ctx.beginPath();
+    ctx.moveTo(0, -78); ctx.lineTo(4, -62); ctx.lineTo(-4, -62);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function paintDash(ctx, s) {
+    var art = ZONE_ART[s.zone];
+    // Sky.
+    var sky = ctx.createLinearGradient(0, 0, 0, HORIZON + 30);
+    sky.addColorStop(0, art.skyTop);
+    sky.addColorStop(1, art.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, DASH_W, HORIZON + 30);
+    if (s.zone === 3) { // Belt stars
+      ctx.fillStyle = 'rgba(239,230,204,0.8)';
+      for (var st = 0; st < 26; st++) {
+        var sx = (st * 67.3) % DASH_W, sy = (st * 41.7) % 120;
+        ctx.fillRect(sx, sy, 1.6, 1.6);
+      }
+    }
+    // Ground.
+    ctx.fillStyle = art.ground;
+    ctx.fillRect(0, HORIZON, DASH_W, DASH_H - HORIZON);
+    // The road — a trapezoid running to the vanishing point.
+    ctx.fillStyle = art.road;
+    ctx.beginPath();
+    ctx.moveTo(DASH_W / 2 - 14, HORIZON);
+    ctx.lineTo(DASH_W / 2 + 14, HORIZON);
+    ctx.lineTo(DASH_W / 2 + 174, DASH_H);
+    ctx.lineTo(DASH_W / 2 - 174, DASH_H);
+    ctx.closePath(); ctx.fill();
+    // Lane rules.
+    ctx.strokeStyle = 'rgba(240,199,94,0.4)';
+    ctx.lineWidth = 2;
+    [-0.5, 0.5].forEach(function (edge) {
+      ctx.beginPath();
+      ctx.moveTo(DASH_W / 2 + edge * 16, HORIZON);
+      ctx.lineTo(DASH_W / 2 + edge * 208, DASH_H);
+      ctx.stroke();
+    });
+    // Road rungs, scrolling with distance.
+    ctx.strokeStyle = art.groundDk;
+    ctx.lineWidth = 2;
+    for (var ri = 0; ri < 15; ri++) {
+      var rd = ri * 4 - (s.distance % 4);
+      if (rd < 0.4) continue;
+      var rp = proj(rd);
+      var ry = depthY(rp);
+      var rh = 14 + 160 * rp;
+      ctx.globalAlpha = 0.25 + rp * 0.5;
+      ctx.beginPath(); ctx.moveTo(DASH_W / 2 - rh, ry); ctx.lineTo(DASH_W / 2 + rh, ry); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Side features, on a 6-pace rhythm, deterministic per segment.
+    for (var fi = 0; fi < 12; fi++) {
+      var seg = Math.floor(s.distance / 6) + fi;
+      var fd = fi * 6 - (s.distance % 6) + 3;
+      if (fd < 1) continue;
+      var h1 = Math.sin(seg * 127.1) * 43758.5;
+      var h2 = Math.sin(seg * 311.7) * 12543.8;
+      if ((h1 - Math.floor(h1)) < 0.75) drawSideFeature(ctx, s.zone, -1, fd, seg);
+      if ((h2 - Math.floor(h2)) < 0.75) drawSideFeature(ctx, s.zone, 1, fd + 2, seg * 3);
+    }
+    // Rifts sit on the road itself — draw before lane pieces.
+    var i, o, p, x, gy, sc;
+    for (i = 0; i < s.obstacles.length; i++) {
+      o = s.obstacles[i];
+      if (o.kind !== 'rift' || o.d > VIEW) continue;
+      drawRift(ctx, proj(o.d), s.runPhase);
+    }
+    // Spoils.
+    for (i = 0; i < s.spoils.length; i++) {
+      var c = s.spoils[i];
+      if (c.d > VIEW) continue;
+      p = proj(c.d);
+      x = laneX(c.lane, p);
+      gy = depthY(p);
+      sc = 0.15 + 1.05 * p;
+      drawSpoil(ctx, x, gy - (10 + c.h * 95) * sc, sc, Math.sin(s.runPhase * 2 + c.d) * 1.5 * sc);
+    }
+    // Lane obstacles, far to near (list is spawn-ordered; sort a copy
+    // by distance descending so near pieces paint over far ones).
+    var obs = s.obstacles.slice().sort(function (a, b) { return b.d - a.d; });
+    for (i = 0; i < obs.length; i++) {
+      o = obs[i];
+      if (o.kind === 'rift' || o.d > VIEW) continue;
+      p = proj(o.d);
+      x = laneX(o.lane, p);
+      gy = depthY(p);
+      sc = 0.15 + 1.05 * p;
+      if (o.kind === 'stack') drawStack(ctx, x, gy, sc);
+      else drawBanner(ctx, x, gy, sc);
+    }
+    // The chase, and the runner.
+    drawWarden(ctx, s, s.over);
+    drawCamel(ctx, laneX(s.lanePos, 1), 452, s);
+    // Zone flash.
+    if (s.zoneFlash > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, s.zoneFlash);
+      ctx.fillStyle = '#f0c75e';
+      ctx.font = '700 17px Cinzel, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(art.name, DASH_W / 2, 44);
+      ctx.restore();
+    }
+    if (s.over) {
+      ctx.fillStyle = 'rgba(10,13,29,0.35)';
+      ctx.fillRect(0, 0, DASH_W, DASH_H);
+    }
+  }
+
+  function paintLeap(ctx, s) {
+    var W = s.w, H = s.h, cam = s.camY;
+    var climb = Math.max(0, -cam);
+    var zone = Math.floor(climb / s.dims.zonePx) % 4;
+    // The sky of the world he is passing through.
+    var skies = ['#131f36', '#241708', '#2b1220', '#070a18'];
+    var far = ['#1d2c4a', '#3a2410', '#421a2c', '#101730'];
+    ctx.fillStyle = skies[zone];
+    ctx.fillRect(0, 0, W, H);
+    // Far country, parallax at a third of the climb.
+    ctx.fillStyle = far[zone];
+    var par = cam * 0.32;
+    var k;
+    if (zone === 3) {
+      // The Reaches: stars pinned to the far sky, and one great planet.
+      for (k = 0; k < 42; k++) {
+        var sx = (k * 83 + 29) % W;
+        var sy = ((k * 137 + 51) % 420) - ((par * (0.5 + (k % 3) * 0.3)) % 420);
+        if (sy < -8) sy += 428;
+        ctx.fillStyle = k % 5 ? 'rgba(233,220,186,0.55)' : 'rgba(240,199,94,0.8)';
+        ctx.fillRect(sx, sy, k % 5 ? 1.6 : 2.4, k % 5 ? 1.6 : 2.4);
+      }
+      ctx.fillStyle = '#1c2a52';
+      ctx.beginPath(); ctx.arc(292, 92 - (par * 0.14) % 60, 44, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(138,109,47,0.65)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(292, 92 - (par * 0.14) % 60, 62, 13, -0.32, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = far[zone];
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (var hx = 0; hx <= W; hx += 45) {
+        var wy = 330 + ((hx * 37) % 60) - ((par + hx * 2) % 90) * 0.22;
+        ctx.lineTo(hx, wy);
+        ctx.lineTo(hx + 22, wy + 34);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      if (zone === 1) {
+        // The Foundry: great gear wheels turning in the murk.
+        for (k = 0; k < 3; k++) {
+          var gx = 60 + k * 130, gy = 120 + ((k * 89) % 160) - (par * 0.2) % 120;
+          if (gy < -50) gy += 200;
+          ctx.strokeStyle = 'rgba(163,130,63,0.5)'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(gx, gy, 26, 0, 6.2832); ctx.stroke();
+          ctx.lineWidth = 5;
+          for (var sp = 0; sp < 4; sp++) {
+            var a = s.time * 0.25 * (k % 2 ? -1 : 1) + sp * 1.5708;
+            ctx.beginPath();
+            ctx.moveTo(gx - Math.cos(a) * 26, gy - Math.sin(a) * 26);
+            ctx.lineTo(gx + Math.cos(a) * 26, gy + Math.sin(a) * 26);
+            ctx.stroke();
+          }
+        }
+        ctx.fillStyle = far[zone];
+      }
+      if (zone === 2) {
+        // The Thrones: rose silhouettes nodding on long stems.
+        ctx.strokeStyle = 'rgba(120,44,64,0.8)'; ctx.lineWidth = 2.4;
+        for (k = 0; k < 5; k++) {
+          var rx = 30 + k * 78, ry = 400 - ((par * 0.5 + k * 47) % 130);
+          ctx.beginPath(); ctx.moveTo(rx, H); ctx.quadraticCurveTo(rx + 7, ry + 60, rx, ry); ctx.stroke();
+          ctx.fillStyle = '#8e2f47';
+          ctx.beginPath(); ctx.arc(rx, ry, 8.5, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = '#c2516d';
+          ctx.beginPath(); ctx.arc(rx - 2.5, ry - 2.5, 4, 0, 6.2832); ctx.fill();
+        }
+        ctx.fillStyle = far[zone];
+      }
+    }
+    // The surveyor's staff: a bronze altitude rule up the left edge,
+    // a labelled line every 25 metres of world height.
+    ctx.strokeStyle = 'rgba(138,109,47,0.4)'; ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(233,220,186,0.6)';
+    ctx.font = '10px Cinzel, serif';
+    ctx.textAlign = 'left';
+    var firstMark = Math.ceil((s.dims.groundY - (cam + H)) / 250);
+    var lastMark = Math.floor((s.dims.groundY - cam) / 250);
+    for (var m = firstMark; m <= lastMark; m++) {
+      if (m <= 0) continue;
+      var my = s.dims.groundY - m * 250 - cam;
+      ctx.beginPath(); ctx.moveTo(0, my + 0.5); ctx.lineTo(16, my + 0.5); ctx.stroke();
+      ctx.fillText((m * 25) + 'm', 20, my + 3.5);
+    }
+    // The name of each world, writ large where its sky begins — it
+    // scrolls past once, on the way up.
+    ctx.textAlign = 'center';
+    for (var z = 0; z < 4; z++) {
+      for (var rep = 0; rep < 3; rep++) {
+        var baseAlt = (z + rep * 4) * s.dims.zonePx;
+        var zy = s.dims.groundY - baseAlt - 330 - cam;
+        if (zy < -30 || zy > H + 30) continue;
+        ctx.font = '700 25px "Cinzel Decorative", Cinzel, serif';
+        ctx.fillStyle = 'rgba(240,199,94,0.20)';
+        ctx.fillText(LEAP_ZONES[z], W / 2, zy);
+      }
+    }
+    // Gold.
+    s.coins.forEach(function (c) {
+      var cy = c.y - cam + Math.sin(s.time * 3 + c.x) * 1.6;
+      if (cy < -14 || cy > H + 14) return;
+      ctx.fillStyle = '#f0c75e';
+      ctx.beginPath(); ctx.arc(c.x, cy, 7.5, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(c.x, cy, 7.5, 0, 6.2832); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c.x, cy, 4, 0, 6.2832); ctx.stroke();
+    });
+    // Ledges.
+    s.platforms.forEach(function (pl) {
+      var px = pl.x, py = pl.y - cam;
+      if (py < -30 || py > H + 30) return;
+      var alpha = pl.broken ? Math.max(0, 1 - pl.brokenT * 1.7) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (pl.kind === 'break') {
+        ctx.fillStyle = '#6d4c26';
+        ctx.fillRect(px, py, pl.w, pl.h);
+        ctx.fillStyle = '#84643a';
+        ctx.fillRect(px, py, pl.w, 3.5);
+        ctx.strokeStyle = 'rgba(20,12,4,0.75)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px + pl.w * 0.3, py + 1); ctx.lineTo(px + pl.w * 0.42, py + pl.h - 2);
+        ctx.moveTo(px + pl.w * 0.62, py + 2); ctx.lineTo(px + pl.w * 0.55, py + pl.h - 1);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = pl.kind === 'move' ? '#2c3a5e' : '#3a3f52';
+        ctx.fillRect(px, py, pl.w, pl.h);
+        ctx.fillStyle = '#e9dcba';
+        ctx.fillRect(px, py, pl.w, 4);
+        ctx.fillStyle = '#8a6d2f';
+        ctx.fillRect(px, py + pl.h - 3, pl.w, 3);
+        if (pl.kind === 'move') {
+          ctx.fillStyle = '#d4af37';
+          ctx.beginPath();
+          ctx.moveTo(px + pl.w / 2 - 6, py + pl.h + 2.5);
+          ctx.lineTo(px + pl.w / 2 + 6, py + pl.h + 2.5);
+          ctx.lineTo(px + pl.w / 2, py + pl.h + 8);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      if (pl.spring && !pl.broken) {
+        var sx2 = px + pl.springX, sq = pl.springT > 0 ? 0.45 : 1;
+        ctx.strokeStyle = '#a3823f'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx2 + 2, py);
+        ctx.lineTo(sx2 + 13, py - 3.4 * sq);
+        ctx.lineTo(sx2 + 2, py - 6.8 * sq);
+        ctx.lineTo(sx2 + 13, py - 10.2 * sq);
+        ctx.stroke();
+        ctx.fillStyle = '#f0c75e';
+        ctx.fillRect(sx2 - 1, py - 13.5 * sq, 17, 3.4);
+      }
+      ctx.restore();
+    });
+    // The general — cap, star and cape, legs scissoring as he climbs.
+    var p = s.player;
+    if (p) {
+      var gx2 = p.x, gy2 = p.y - cam, f = p.face;
+      var stretch = clamp(1 + Math.abs(p.vy) * 0.00012, 1, 1.13);
+      var cxp = gx2 + p.w / 2, by = gy2 + p.h;
+      ctx.save();
+      ctx.translate(cxp, by);
+      ctx.scale(2 - stretch > 0 ? 1 / Math.sqrt(stretch) : 1, stretch);
+      ctx.translate(-cxp, -by);
+      // cape, streaming behind against the way he faces
+      ctx.fillStyle = '#7a1f1f';
+      ctx.beginPath();
+      ctx.moveTo(cxp - f * 2, gy2 + 12);
+      ctx.quadraticCurveTo(cxp - f * 13, gy2 + 18 + Math.sin(s.time * 7) * 1.6, cxp - f * 10, gy2 + 27);
+      ctx.lineTo(cxp + f * 3, gy2 + 25);
+      ctx.closePath(); ctx.fill();
+      // legs — scissor while rising, tucked while falling
+      ctx.strokeStyle = '#2c2f3a'; ctx.lineWidth = 3.4;
+      var kick = p.vy < 0 ? Math.sin(s.time * 16) * 4.4 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cxp - 3, gy2 + 21); ctx.lineTo(cxp - 3 + kick, gy2 + p.h);
+      ctx.moveTo(cxp + 3, gy2 + 21); ctx.lineTo(cxp + 3 - kick, gy2 + p.h);
+      ctx.stroke();
+      // tunic, with the gold star of his rank
+      ctx.fillStyle = '#3f5a36';
+      ctx.fillRect(gx2 + 3, gy2 + 10, p.w - 6, 12);
+      ctx.fillStyle = '#f0c75e';
+      ctx.beginPath(); ctx.arc(cxp, gy2 + 15.5, 2.6, 0, 6.2832); ctx.fill();
+      // head and the general's cap
+      ctx.fillStyle = '#e8c39a';
+      ctx.beginPath(); ctx.arc(cxp, gy2 + 6.4, 5.6, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#20242e';
+      ctx.fillRect(cxp - 6, gy2 - 1.6, 12, 4.6);
+      ctx.fillRect(cxp + (f > 0 ? 1 : -9), gy2 + 2.2, 8, 1.8);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(cxp - 6, gy2 + 1.4, 12, 1.3);
+      ctx.restore();
+    }
+    ctx.textAlign = 'left';
+  }
+
+  /* Canvas painter — bronze/parchment on ink-navy, no neon.
+   * MERGE: paintFlyer(ctx, s) beside paintPong/paintSnake. */
+  function paintFlyer(ctx, s) {
+    var w = s.w, h = s.h, d = s.dims, floorY = s.floorY;
+    // Sky — ink-navy deepening downward, with a slow parallax skyline of
+    // factory rooftops drifting behind the stacks.
+    var sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#0a0e20');
+    sky.addColorStop(0.7, '#0d1122');
+    sky.addColorStop(1, '#131730');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(233,220,186,0.5)';
+    var starOff = (s.distance * 0.12) % 90;
+    for (var sx = -1; sx < 5; sx++) {
+      for (var sy = 0; sy < 4; sy++) {
+        var px = sx * 90 + ((sy * 37) % 53) - starOff;
+        var py = 18 + sy * 44 + ((sx * 29) % 31);
+        if (py < floorY - 60) ctx.fillRect(px, py, 2, 2);
+      }
+    }
+    ctx.fillStyle = '#0a0d1d';
+    var silOff = (s.distance * 0.3) % 120;
+    for (var bx = -1; bx < 4; bx++) {
+      var bw = 74, bh = 34 + ((bx * 47) % 26);
+      ctx.fillRect(bx * 120 - silOff, floorY - bh, bw, bh);
+      ctx.fillRect(bx * 120 - silOff + 12, floorY - bh - 12, 9, 12); // rooftop stacks
+    }
+    // Factory stacks — bronze-banded chimneys above and below the corridor.
+    for (var i = 0; i < s.stacks.length; i++) {
+      var st = s.stacks[i];
+      paintStack(ctx, st.x, -6, st.gapTop + 6, true, s.distance);
+      paintStack(ctx, st.x, st.gapBot, floorY - st.gapBot, false, s.distance);
+      if (st.cog && !st.cog.taken) paintCog(ctx, st.cog.x, st.cog.y, d.cogR);
+    }
+    // Factory floor — dark planking with a scrolling bronze survey rule.
+    ctx.fillStyle = '#1c130a';
+    ctx.fillRect(0, floorY, w, d.floorH);
+    ctx.fillStyle = '#241708';
+    ctx.fillRect(0, floorY, w, 3);
+    ctx.strokeStyle = 'rgba(212,175,55,0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([14, 12]);
+    ctx.lineDashOffset = -(s.distance % 26);
+    ctx.beginPath(); ctx.moveTo(0, floorY + 9); ctx.lineTo(w, floorY + 9); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(138,109,47,0.35)';
+    ctx.lineWidth = 1;
+    var plankOff = s.distance % 46;
+    ctx.beginPath();
+    for (var fx = -plankOff; fx < w; fx += 46) { ctx.moveTo(fx, floorY + 16); ctx.lineTo(fx, h); }
+    ctx.stroke();
+    // The plane.
+    paintPlane(ctx, d.planeX, s.y, s.vy, s.distance, s.over);
+    // Score — a big parchment tally riding the top centre, arcade-style.
+    if (s.started && !s.over) {
+      ctx.font = '700 34px Cinzel, Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(10,13,29,0.55)';
+      ctx.fillText(String(s.score), w / 2 + 2, 54);
+      ctx.fillStyle = '#efe6cc';
+      ctx.fillText(String(s.score), w / 2, 52);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function paintStack(ctx, x, y, len, isTop, distance) {
+    if (len <= 0) return;
+    var wdt = STACK_W;
+    // Body — aged bronze plating with a darker seam every 46 px.
+    ctx.fillStyle = '#6e5626';
+    ctx.fillRect(x, y, wdt, len);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(x + wdt - 9, y, 9, len);
+    ctx.fillStyle = 'rgba(255,240,200,0.10)';
+    ctx.fillRect(x + 3, y, 5, len);
+    ctx.strokeStyle = 'rgba(38,28,10,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    var seamStart = Math.ceil((y - (distance % 46)) / 46) * 46;
+    for (var sy = seamStart; sy < y + len; sy += 46) { ctx.moveTo(x + 1, sy + 0.5); ctx.lineTo(x + wdt - 1, sy + 0.5); }
+    ctx.stroke();
+    // Rivets.
+    ctx.fillStyle = 'rgba(240,199,94,0.5)';
+    for (var ry = y + 10; ry < y + len - 4; ry += 23) {
+      ctx.beginPath(); ctx.arc(x + 7, ry, 1.4, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + wdt - 7, ry, 1.4, 0, 6.2832); ctx.fill();
+    }
+    // Lip — the wider bronze mouth at the corridor edge.
+    var lipH = 13, lipY = isTop ? y + len - lipH : y;
+    ctx.fillStyle = '#8a6d2f';
+    ctx.fillRect(x - 4, lipY, wdt + 8, lipH);
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(x - 4, isTop ? lipY + lipH - 3 : lipY, wdt + 8, 3);
+    ctx.strokeStyle = '#3a2c10';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - 4 + 0.5, lipY + 0.5, wdt + 7, lipH - 1);
+  }
+
+  function paintCog(ctx, x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#f0c75e';
+    for (var t = 0; t < 8; t++) {
+      ctx.save();
+      ctx.rotate(t * 0.7854);
+      ctx.fillRect(-2.4, -r - 2.6, 4.8, 5.4);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = '#0d1122';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  function paintPlane(ctx, x, y, vy, distance, over) {
+    var tilt = vy < 0
+      ? clamp(vy / 445, -1, 0) * 0.30   // nose up on the climb
+      : clamp(vy / 665, 0, 1) * 0.42;   // nose down as she falls
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    // Tail fin.
+    ctx.fillStyle = '#8a6d2f';
+    ctx.beginPath();
+    ctx.moveTo(-13, -2); ctx.lineTo(-20, -10); ctx.lineTo(-16, 1); ctx.lineTo(-20, 8); ctx.lineTo(-12, 5);
+    ctx.closePath(); ctx.fill();
+    // Fuselage — a parchment dart with a bronze spine.
+    ctx.fillStyle = '#efe6cc';
+    ctx.beginPath();
+    ctx.moveTo(17, 0);
+    ctx.quadraticCurveTo(10, -6.5, -4, -6);
+    ctx.lineTo(-15, -2.5);
+    ctx.quadraticCurveTo(-17, 0, -15, 2.5);
+    ctx.lineTo(-4, 6);
+    ctx.quadraticCurveTo(10, 6.5, 17, 0);
+    ctx.fill();
+    ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Wing — gold, swept under the body.
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.moveTo(3, 2); ctx.lineTo(-7, 13); ctx.lineTo(-1, 14); ctx.lineTo(9, 3);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5d4a1e'; ctx.lineWidth = 1;
+    ctx.stroke();
+    // Cockpit — a little ink porthole with the pilot's scarf-tick.
+    ctx.fillStyle = '#0d1122';
+    ctx.beginPath(); ctx.arc(2, -4.6, 3.1, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#f0c75e'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(2, -4.6, 3.1, 0, 6.2832); ctx.stroke();
+    // Propeller — a parchment blur line that spins with travel.
+    var spin = Math.sin(distance * 0.9) * 9;
+    ctx.strokeStyle = 'rgba(239,230,204,0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(18.5, -spin); ctx.lineTo(18.5, spin); ctx.stroke();
+    ctx.fillStyle = '#f0c75e';
+    ctx.beginPath(); ctx.arc(18, 0, 2.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------ *
    * Mount — builds the cabinet UI inside a host container.
    *
@@ -1256,12 +2490,12 @@
    * Instance:
    *   el            the root element
    *   open(cab)     jump straight to a cabinet ('pong' | 'snake' |
-   *                 'maze' | 'siege' | 'knight')
+   *                 'maze' | 'siege' | 'knight' | 'dash' | 'leap' | 'flyer')
    *   pause()       halt the running game (host calls this when the
    *                 drawer closes — the war's YOUR TURN overlay must be
    *                 able to sit above the arcade, never inside it)
    *   resume()      unpause a paused game
-   *   getBests()    { pong, snake, maze, siege, knight } bests (a copy)
+   *   getBests()    { pong, snake, maze, siege, knight, dash, leap, flyer } bests (a copy)
    *   destroy()     stop everything and empty the container
    * Keyboard input is bound to the root element only: the arcade hears
    * keys solely while focus is inside it, and never touches global keys.
@@ -1300,7 +2534,10 @@
      ['snake', 'SNAKE', 'Eat to grow. Hitting a wall or your own tail ends the run.'],
      ['maze', "MUSTY'S MAZE", 'Eat the gold. Dodge the hunters. Mind the lantern.'],
      ['siege', 'VOID SIEGE', 'Formations dive out of the black. Hold the lower sky.'],
-     ['knight', 'KNIGHT ERRANT', 'Three fields, one gate. Stomp, leap, gather gold.']
+     ['knight', 'KNIGHT ERRANT', 'Three fields, one gate. Stomp, leap, gather gold.'],
+     ['dash', 'CAMEL DASH', 'Outrun the warden. Leap the stacks, duck the banners.'],
+     ['leap', "GENERAL'S ASCENT", 'Bounce up through the worlds. Mind the cracked ledges.'],
+     ['flyer', 'FLIGHT', 'Fly the Invention plane. Thread the factory stacks, pocket the golden cogs.']
     ].forEach(function (def) {
       var btn = el(doc, 'button', 'wbwa-cab');
       btn.setAttribute('type', 'button');
@@ -1390,6 +2627,23 @@
     knightGroup.appendChild(runLeft); knightGroup.appendChild(runRight);
     knightGroup.appendChild(growB); knightGroup.appendChild(jumpBtn);
     touchbar.appendChild(knightGroup);
+    // Dash: run left/right, duck, and a big leap.
+    var dashGroup = el(doc, 'div', 'wbwa-tgroup wbwa-runbar');
+    var dashLeft = tbtn('', '◀'), dashRight = tbtn('', '▶');
+    var growD = el(doc, 'span', 'wbwa-grow');
+    var dashDuck = tbtn('', 'DUCK');
+    var dashLeap = tbtn('wbwa-jump', 'LEAP');
+    dashGroup.appendChild(dashLeft); dashGroup.appendChild(dashRight);
+    dashGroup.appendChild(growD); dashGroup.appendChild(dashDuck); dashGroup.appendChild(dashLeap);
+    touchbar.appendChild(dashGroup);
+    // Ascent: steer left/right, and a toggle that arms the phone's tilt.
+    var leapGroup = el(doc, 'div', 'wbwa-tgroup wbwa-runbar');
+    var leapLeft = tbtn('', '◀'), leapRight = tbtn('', '▶');
+    var growC = el(doc, 'span', 'wbwa-grow');
+    var tiltBtn = tbtn('', 'TILT: OFF');
+    leapGroup.appendChild(leapLeft); leapGroup.appendChild(leapRight);
+    leapGroup.appendChild(growC); leapGroup.appendChild(tiltBtn);
+    touchbar.appendChild(leapGroup);
     stage.appendChild(touchbar);
 
     var hint = el(doc, 'div', 'wbwa-hint', '');
@@ -1403,6 +2657,7 @@
     /* ----- session state ----- */
     var session = null; // { cab, sim, rafId, lastTs, acc, state: ready|playing|paused|over, pongKeyDir }
     var destroyed = false;
+    var tiltOn = false; // GENERAL'S ASCENT phone-tilt steering, armed by its TILT button
 
     function refreshPicker() {
       BEST_KEYS.forEach(function (k) {
@@ -1437,6 +2692,15 @@
       } else if (cab === 'knight') {
         scoreMain.textContent = 'SCORE ' + s.score + ' · LIVES ' + Math.max(0, s.lives);
         scoreSub.textContent = 'FIELD ' + s.level + ' OF 3 · BEST ' + bests.knight;
+      } else if (cab === 'dash') {
+        scoreMain.textContent = 'SCORE ' + s.score;
+        scoreSub.textContent = 'SPOILS ' + s.spoilsGot + ' · BEST ' + bests.dash;
+      } else if (cab === 'leap') {
+        scoreMain.textContent = 'HEIGHT ' + s.height + 'M · GOLD ' + s.gold;
+        scoreSub.textContent = 'SCORE ' + s.score + ' · BEST ' + bests.leap;
+      } else if (cab === 'flyer') {
+        scoreMain.textContent = 'SCORE ' + s.score;
+        scoreSub.textContent = 'STACKS ' + s.gates + ' · COGS ' + s.cogs + ' · BEST ' + bests.flyer;
       }
     }
 
@@ -1447,6 +2711,9 @@
       else if (session.cab === 'snake') paintSnake(ctx, session.sim, SNAKE_CELL);
       else if (session.cab === 'maze') paintMaze(ctx, session.sim);
       else if (session.cab === 'siege') paintSiege(ctx, session.sim);
+      else if (session.cab === 'dash') paintDash(ctx, session.sim);
+      else if (session.cab === 'leap') paintLeap(ctx, session.sim);
+      else if (session.cab === 'flyer') paintFlyer(ctx, session.sim);
       else paintKnight(ctx, session.sim);
     }
 
@@ -1479,11 +2746,32 @@
           'You held through wave ' + session.sim.wave + ' and scored ' + score + '.' +
           (isBest ? ' A new personal best.' : ' Best: ' + bests.siege + '.'),
           'PLAY AGAIN');
-      } else {
+      } else if (cab === 'knight') {
         showOverlay(session.sim.won ? 'THE GATE IS YOURS' : 'THE KNIGHT FALLS',
           (session.sim.won ? 'Three fields crossed. ' : 'The fields keep their gold. ') +
           'You scored ' + score + '.' + (isBest ? ' A new personal best.' : ' Best: ' + bests.knight + '.'),
           'PLAY AGAIN');
+      } else if (cab === 'dash') {
+        var fate = session.sim.hitKind === 'banner' ? 'The banner took you at full gallop.'
+          : session.sim.hitKind === 'rift' ? 'The rift swallowed the road beneath you.'
+          : 'A troop stack stood its ground.';
+        showOverlay('RUN DOWN',
+          fate + ' You ran ' + Math.floor(session.sim.distance) + ' paces and pocketed ' +
+          session.sim.spoilsGot + ' spoils. Score ' + score + '.' +
+          (isBest ? ' A new personal best.' : ' Best: ' + bests.dash + '.'),
+          'RUN AGAIN');
+      } else if (cab === 'leap') {
+        showOverlay('THE FALL',
+          'The general climbed ' + session.sim.height + ' metres through the worlds and gathered ' +
+          session.sim.gold + ' gold. You scored ' + score + '.' +
+          (isBest ? ' A new personal best.' : ' Best: ' + bests.leap + '.'),
+          'PLAY AGAIN');
+      } else {
+        showOverlay('THE PLANE IS DOWN',
+          'You threaded ' + session.sim.gates + (session.sim.gates === 1 ? ' stack' : ' stacks') +
+          ' and pocketed ' + session.sim.cogs + (session.sim.cogs === 1 ? ' golden cog' : ' golden cogs') +
+          ' for a score of ' + score + '.' + (isBest ? ' A new personal best.' : ' Best: ' + bests.flyer + '.'),
+          'FLY AGAIN');
       }
     }
 
@@ -1518,6 +2806,7 @@
       if (!session) return;
       if (session.state === 'over') session.sim.reset();
       session.state = 'playing';
+      if (session.cab === 'flyer') session.sim.flap(); // TAKE OFF launches: the start press is the first flap
       session.lastTs = 0;
       session.acc = 0;
       hideOverlay();
@@ -1576,6 +2865,23 @@
         title: 'KNIGHT ERRANT',
         body: 'Cross three fields to the gate banner. Stomp what walks, gather the gold, and do not trust the gaps in the ground.',
         hint: 'Hold the on-screen arrows to run — or A and D. JUMP with the big button, W, or SPACE. Let go early to hop short.'
+      },
+      dash: {
+        title: 'CAMEL DASH',
+        body: 'Camel Hand has the war spoils, and the bronze warden wants them back. Leap the troop stacks and the warp rifts. Duck the war banners. Pocket the loose spoils.',
+        hint: 'Swipe on the field — sideways to change lane, up to leap, down to duck — or tap a third of the road. Arrow keys and WASD work too.',
+        btn: 'RUN'
+      },
+      leap: {
+        title: "GENERAL'S ASCENT",
+        body: 'The general bounces ever upward, ledge to ledge, through the worlds of the war. Pale ledges hold, blue ledges wander, cracked ledges crumble under his boots and give nothing back. Bronze springs throw him skyward. Gather the gold as you climb — and never look down.',
+        hint: 'Steer with the arrow keys or A and D, drag on the field, or hold the on-screen arrows. On a phone you can also tap TILT and lean the phone to steer.'
+      },
+      flyer: {
+        title: 'FLIGHT',
+        body: 'Fly the Invention plane through the factory stacks. One point a stack, two for a golden cog. The stacks and the factory floor are the only enemies here.',
+        hint: 'Tap the field, click, or press space to flap. P or the PAUSE button holds the flight.',
+        btn: 'TAKE OFF'
       }
     };
 
@@ -1584,6 +2890,9 @@
       if (cab === 'snake') return createSnakeSim(SNAKE_COLS, SNAKE_ROWS);
       if (cab === 'maze') return createMazeSim();
       if (cab === 'siege') return createSiegeSim();
+      if (cab === 'dash') return createDashSim();
+      if (cab === 'leap') return createLeapSim();
+      if (cab === 'flyer') return createFlyerSim(LOGICAL_W, LOGICAL_H);
       return createKnightSim();
     }
 
@@ -1598,14 +2907,17 @@
       stage.hidden = false;
       var info = CAB_INFO[cab];
       hint.textContent = info.hint;
-      touchbar.hidden = !(cab === 'maze' || cab === 'siege' || cab === 'knight');
+      touchbar.hidden = !(cab === 'maze' || cab === 'siege' || cab === 'knight' || cab === 'dash' || cab === 'leap');
       padGroup.hidden = cab !== 'maze';
       siegeGroup.hidden = cab !== 'siege';
       knightGroup.hidden = cab !== 'knight';
+      dashGroup.hidden = cab !== 'dash';
+      leapGroup.hidden = cab !== 'leap';
+      tiltBtn.textContent = 'TILT: ' + (tiltOn ? 'ON' : 'OFF');
       if (cab === 'siege') autoBtn.textContent = 'AUTO FIRE: ' + (session.sim.autoFire ? 'ON' : 'OFF');
       updateHud();
       draw();
-      showOverlay(info.title, info.body, 'PLAY');
+      showOverlay(info.title, info.body, info.btn || 'PLAY');
       focusRoot();
     }
 
@@ -1637,9 +2949,11 @@
     });
     canvas.addEventListener('mousedown', function (ev) {
       focusRoot();
-      if (session && session.cab === 'siege' && session.state === 'playing') {
+      if (session && session.state === 'playing') {
         var p = canvasPosXY(ev.clientX, ev.clientY);
-        session.sim.setTarget(p.x, p.y);
+        if (session.cab === 'siege') session.sim.setTarget(p.x, p.y);
+        else if (session.cab === 'leap') session.sim.setTargetX(p.x);
+        else if (session.cab === 'flyer') session.sim.flap();
       }
     });
 
@@ -1677,6 +2991,11 @@
         var p = canvasPosXY(ev.clientX, ev.clientY);
         session.sim.setTarget(p.x, p.y);
       }
+      else if (session.cab === 'leap' && ev.buttons) {
+        // Dragging on the field steers him toward the pointer; a plain
+        // hover does not, so the mouse can rest anywhere between plays.
+        session.sim.setTargetX(canvasPosXY(ev.clientX, ev.clientY).x);
+      }
     });
     canvas.addEventListener('touchstart', function (ev) {
       focusRoot();
@@ -1688,6 +3007,8 @@
         var p = canvasPosXY(t.clientX, t.clientY);
         session.sim.setTarget(p.x, p.y);
       }
+      else if (session.cab === 'leap') session.sim.setTargetX(canvasPosXY(t.clientX, t.clientY).x);
+      else if (session.cab === 'flyer') session.sim.flap();
       else if (session.cab === 'maze') session.mazeAnchor = { x: t.clientX, y: t.clientY };
       else session.touchStart = { x: t.clientX, y: t.clientY };
       if (ev.preventDefault) ev.preventDefault();
@@ -1700,6 +3021,8 @@
       else if (session.cab === 'siege') {
         var p = canvasPosXY(t.clientX, t.clientY);
         session.sim.setTarget(p.x, p.y);
+      } else if (session.cab === 'leap') {
+        session.sim.setTargetX(canvasPosXY(t.clientX, t.clientY).x);
       } else if (session.cab === 'maze' && session.mazeAnchor) {
         // Continuous swipe steering: each 22px of travel queues the next
         // turn, so one long drag can steer a whole corridor run.
@@ -1717,7 +3040,22 @@
       if (!session || session.state !== 'playing') return;
       var t = ev.changedTouches && ev.changedTouches[0];
       if (!t) return;
-      if (session.cab === 'snake' && session.touchStart) {
+      if (session.cab === 'dash' && session.touchStart) {
+        var ddx = t.clientX - session.touchStart.x;
+        var ddy = t.clientY - session.touchStart.y;
+        session.touchStart = null;
+        if (Math.max(Math.abs(ddx), Math.abs(ddy)) >= 24) {
+          if (Math.abs(ddx) > Math.abs(ddy)) session.sim.move(ddx > 0 ? 1 : -1);
+          else if (ddy < 0) session.sim.jump(); else session.sim.duck();
+        } else {
+          // A tap: left / right third steers, the middle third leaps.
+          var frac = canvasPosXY(t.clientX, t.clientY).x / LOGICAL_W;
+          if (frac < 0.36) session.sim.move(-1);
+          else if (frac > 0.64) session.sim.move(1);
+          else session.sim.jump();
+        }
+        if (ev.preventDefault) ev.preventDefault();
+      } else if (session.cab === 'snake' && session.touchStart) {
         var dx = t.clientX - session.touchStart.x;
         var dy = t.clientY - session.touchStart.y;
         session.touchStart = null;
@@ -1727,6 +3065,8 @@
         if (ev.preventDefault) ev.preventDefault();
       } else if (session.cab === 'maze') {
         session.mazeAnchor = null;
+      } else if (session.cab === 'leap') {
+        session.sim.setTargetX(null);
       }
     }, { passive: false });
 
@@ -1746,6 +3086,7 @@
       var y = ((kd.ArrowDown || kd.s || kd.S) ? 1 : 0) - ((kd.ArrowUp || kd.w || kd.W) ? 1 : 0);
       if (session.cab === 'siege') session.sim.setKeys(x, y);
       else if (session.cab === 'knight') { session.sim.input.left = x < 0; session.sim.input.right = x > 0; }
+      else if (session.cab === 'leap') { session.sim.input.left = x < 0; session.sim.input.right = x > 0; }
     }
     root.addEventListener('keydown', function (ev) {
       if (!session || stage.hidden) return;
@@ -1785,10 +3126,22 @@
         }
         else if (k === 'ArrowDown' || k === 's' || k === 'S') { /* no crouch — just keep the page still */ }
         else handled = false;
+      } else if (session.cab === 'dash') {
+        if (d && d.x !== 0) s.move(d.x);
+        else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ' || k === 'Spacebar') s.jump();
+        else if (k === 'ArrowDown' || k === 's' || k === 'S') s.duck();
+        else handled = false;
+      } else if (session.cab === 'leap') {
+        if (d && d.x !== 0) { session.keysDown[k] = true; applyHeldKeys(); }
+        else if (d && d.y !== 0) { /* up/down mean nothing on the ascent — keep the page still */ }
+        else handled = false;
+      } else if (session.cab === 'flyer') {
+        if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W') { if (!ev.repeat) s.flap(); }
+        else handled = false;
       }
       // Space pauses in the cabinets where it is not an action key.
       if ((k === ' ' || k === 'Spacebar') &&
-          (session.cab === 'pong' || session.cab === 'snake' || session.cab === 'maze')) {
+          (session.cab === 'pong' || session.cab === 'snake' || session.cab === 'maze' || session.cab === 'leap')) {
         pauseGame();
         handled = true;
       }
@@ -1806,6 +3159,8 @@
       } else if (session.cab === 'knight') {
         if (session.keysDown) { delete session.keysDown[k]; applyHeldKeys(); }
         if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ' || k === 'Spacebar') session.sim.releaseJump();
+      } else if (session.cab === 'leap') {
+        if (session.keysDown) { delete session.keysDown[k]; applyHeldKeys(); }
       }
     });
 
@@ -1868,6 +3223,53 @@
     bindHold(jumpBtn,
       function () { if (session && session.cab === 'knight') session.sim.pressJump(); },
       function () { if (session && session.cab === 'knight') session.sim.releaseJump(); });
+    bindHold(dashLeft, function () { if (session && session.cab === 'dash') session.sim.move(-1); });
+    bindHold(dashRight, function () { if (session && session.cab === 'dash') session.sim.move(1); });
+    bindHold(dashDuck, function () { if (session && session.cab === 'dash') session.sim.duck(); });
+    bindHold(dashLeap, function () { if (session && session.cab === 'dash') session.sim.jump(); });
+    bindHold(leapLeft,
+      function () { if (session && session.cab === 'leap') session.sim.input.left = true; },
+      function () { if (session && session.cab === 'leap') session.sim.input.left = false; });
+    bindHold(leapRight,
+      function () { if (session && session.cab === 'leap') session.sim.input.right = true; },
+      function () { if (session && session.cab === 'leap') session.sim.input.right = false; });
+    canvas.addEventListener('mouseup', function () {
+      if (session && session.cab === 'leap') session.sim.setTargetX(null);
+    });
+
+    /* Tilt steering for the ascent. The sensor is only ever read while
+       the leap cabinet is open AND the player has armed it with the
+       TILT button; iOS asks its motion permission on that tap, inside
+       the user gesture, as it requires. Portrait phones steer on the
+       left-right lean (gamma); nothing is read at any other time. */
+    function setTilt(on) {
+      tiltOn = !!on;
+      tiltBtn.textContent = 'TILT: ' + (tiltOn ? 'ON' : 'OFF');
+      if (session && session.cab === 'leap') {
+        session.sim.tiltOn = tiltOn;
+        if (!tiltOn) session.sim.setTilt(0);
+      }
+    }
+    tiltBtn.addEventListener('click', function () {
+      if (tiltOn) { setTilt(false); focusRoot(); return; }
+      var DOE = global.DeviceOrientationEvent;
+      if (DOE && typeof DOE.requestPermission === 'function') {
+        try {
+          DOE.requestPermission().then(function (res) {
+            if (res === 'granted') setTilt(true);
+            focusRoot();
+          }, function () { focusRoot(); });
+        } catch (e) { focusRoot(); }
+      } else {
+        setTilt(true);
+        focusRoot();
+      }
+    });
+    function onTilt(ev) {
+      if (!tiltOn || !session || session.cab !== 'leap') return;
+      if (ev && typeof ev.gamma === 'number') session.sim.setTilt(ev.gamma / 22);
+    }
+    if (typeof global.addEventListener === 'function') global.addEventListener('deviceorientation', onTilt);
 
     function onVisibility() {
       if (typeof document !== 'undefined' && document.hidden) pauseGame();
@@ -1894,7 +3296,10 @@
         stopLoop();
         session = null;
         if (typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', onVisibility);
-        if (typeof global.removeEventListener === 'function') global.removeEventListener('blur', onBlur);
+        if (typeof global.removeEventListener === 'function') {
+          global.removeEventListener('blur', onBlur);
+          global.removeEventListener('deviceorientation', onTilt);
+        }
         container.innerHTML = '';
       }
     };
@@ -1909,6 +3314,9 @@
     createMazeSim: createMazeSim,
     createSiegeSim: createSiegeSim,
     createKnightSim: createKnightSim,
+    createDashSim: createDashSim,
+    createLeapSim: createLeapSim,
+    createFlyerSim: createFlyerSim,
     _loadBests: loadBests,
     _saveBests: saveBests,
     _normaliseStore: normaliseStore,
