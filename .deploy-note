@@ -294,3 +294,5 @@ v2.0.271 wbw-20261215T020647Z-28ad0a0b BELTFIX2 The Belt: board card normal size
 v2.0.273 wbw-20261215T025730Z-6369800a NOGALAXY2 Quick Play skips the Galaxy map (Tom 02:43Z "get rid of the galaxy map", 02:56Z Go): CONTINUE TO BATTLEFIELD goes straight to Choose the Battlefield (All Maps); its Back goes to Choose Your General; any Galaxy link lands on the maps; world pick, zoom and all-world art warm-up gone. Daily War unchanged.
 
 v2.0.274 wbw-20261215T031206Z-db29a941 RESUMEFIX1 The Belt: resuming a saved vs-bot game mid-turn with a trade offer waiting no longer errors, the offer shows; version.json now advertises this build so open pages get the reload prompt (Tom 03:11Z All, reviewer PASS)
+
+v2.0.275 wbw-20261215T031448Z-66cb8bc7 CRUSADE50 offline Colossal Crusade reserve cap 15 -> 50: War Council fills 50, Keep in Reserve up to 50, elimination capture capped at 50, rules book/Boards info say 50. Online Crusade, Santa Sleigher, Domination, Outer Reaches, Daily, engine default stay 15; running wars keep their cap (Tom 03:01Z Raise to 50, 03:14Z Ship it, reviewer PASS)
