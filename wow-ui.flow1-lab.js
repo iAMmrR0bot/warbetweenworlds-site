@@ -1482,7 +1482,7 @@
         if (qk.length) {
           // one row per distinct trade; the row names every build it opens up
           var grp = [], seen = {};
-          qk.forEach(function (k) { var sig = JSON.stringify(pm[k]); if (seen[sig]) seen[sig].ks.push(k); else { seen[sig] = { ks: [k], pl: pm[k] }; grp.push(seen[sig]); } });
+          qk.forEach(function (k) { var sig = JSON.stringify([planGive(pm[k]), planGet(pm[k])]); if (seen[sig]) seen[sig].ks.push(k); else { seen[sig] = { ks: [k], pl: pm[k] }; grp.push(seen[sig]); } });
           out += '<div class="wow-h4">QUICK TRADES</div>' + grp.map(function (g) {
             var pl = g.pl, k = g.ks[0];
             return '<div class="wow-qt"><span class="sp">' + qtEq(planGive(pl), planGet(pl)) + '<span class="for">FOR ' + g.ks.map(function (x) { return BNAME[x].toUpperCase(); }).join(', ') + '</span></span><button type="button" class="gold-btn" data-qt="' + k + '">' + (G.on && pl.length > 1 ? 'TRADE 1 OF ' + pl.length : 'TRADE') + '</button></div>';
