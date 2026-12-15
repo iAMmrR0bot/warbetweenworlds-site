@@ -279,3 +279,4 @@ v2.0.257 wbw-20261214T235137Z-563ffd59 LAGFIX1 game lag: players-button arrow no
 v2.0.258 wbw-20261214T235337Z-6a9dc4df NOEMOJI1 Play Now strip removed from Choose Your Battle; arcade d-pad and run buttons use drawn arrows; other players' profile trophies use the gold cup drawing (Tom 23:20Z remove it, 23:41Z Ship, reviewer PASS)
 v2.0.259 wbw-20261214T235620Z-32b0e47e SHOPHIDE1 Merchant Skins hides level-locked skins and skins for generals you don't own; owned skins stay (Tom 23:41Z Ship, reviewer PASS)
 v2.0.260 wbw-20261215T000742Z-3c713922 APPLYBACK1 place Apply step and End Turn double tap restored (undoes those two MENUFIX1 v2.0.251 changes; Tom 00:07Z Ship it)
+v2.0.261 wbw-20261215T000953Z-5521cb7b PROFTILES1 profile Wins/Games/Win rate tiles centered, equal height, Win rate on one line; layout only (Tom 23:48Z Ship, reviewer PASS)
