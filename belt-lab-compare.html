@@ -2,5 +2,5 @@
 <style>body{margin:0;background:#111;color:#ddd;font:14px sans-serif;display:flex;gap:16px;padding:8px;flex-wrap:wrap}figure{margin:0}figcaption{padding:2px 0 4px;font-weight:700}iframe{border:1px solid #444;background:#000}</style></head><body>
 <script>
 var Q=new URLSearchParams(location.search),w=+(Q.get("w")||390),h=+(Q.get("h")||844),sa=Q.get("sa")||"",sb=Q.get("sb")||sa,sv=Q.get("save")||"s76";
-[["BEFORE (live)","a",sa],["AFTER","b",sb]].forEach(function(x){document.write('<figure><figcaption>'+x[0]+'</figcaption><iframe width="'+w+'" height="'+h+'" src="belt-lab.html?ui='+x[1]+'&save='+sv+'&step='+encodeURIComponent(x[2])+'"></iframe></figure>')});
+(Q.get("live")?[["v2.0.271","a",sa],["LIVE v2.0.272","live",sb]]:[["BEFORE (live)","a",sa],["AFTER","b",sb]]).forEach(function(x){document.write('<figure><figcaption>'+x[0]+'</figcaption><iframe width="'+w+'" height="'+h+'" src="belt-lab.html?ui='+x[1]+'&save='+sv+'&step='+encodeURIComponent(x[2])+'"></iframe></figure>')});
 </script></body></html>
