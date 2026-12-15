@@ -249,6 +249,8 @@
     '.wow-tc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wow-tcc{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:8px;background:linear-gradient(180deg,#f4ead0,#e0d0a4);border:2px solid #5d4a1e;color:#2e2413;font-family:var(--font-head);font-size:10px;font-weight:700}',
     '.wow-tcc.on{border-color:#f0c75e;box-shadow:0 0 0 2px #f0c75e,0 0 10px #f0c75e88}.wow-tcc[disabled]{opacity:.38}.wow-tcc small{font-family:var(--font-body);font-weight:400;font-size:10.5px;color:#5b4a2a}.wow-tcc .q{position:absolute;top:-8px;right:-5px;min-width:22px;height:22px;border-radius:11px;background:linear-gradient(180deg,#f0cb72,#a8742e);border:1.5px solid #141A33;color:#141A33;font:700 13px/19px var(--font-head);text-align:center;padding:0 4px}',
     '.wow-tcm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:-2px}.wow-tcm button{padding:2px 0;font-size:14px;line-height:1.1;min-height:24px}.wow-tcm span{display:block}',
+    '.wow-sh-b>*{flex-shrink:0}.wow-line.inc{flex-wrap:wrap}.wow-line.inc .sp{flex:1 1 70%}.wow-line.inc .bt{flex:1 1 100%;display:flex;gap:6px;justify-content:flex-end}',
+    '.wow-qt .qe{display:inline-flex;align-items:center;gap:3px;font:700 15px/1 var(--font-head);color:var(--cream);margin-right:8px}.wow-qt .qe i{font-style:normal;color:#c9a44a;margin:0 3px}.wow-qt .sp{display:flex;align-items:center;flex-wrap:wrap;gap:4px}',
     '.wow-card .rt{position:absolute;left:3px;bottom:2px;font:700 9px/1 var(--font-head);color:#141A33;background:#9fe08a;border-radius:4px;padding:2px 3px}',
     /* setup (inside #arcade-mount) */
     '.wows-root{box-sizing:border-box;width:100%;max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--ink-navy,#0a0d1d);color:var(--cream,#efe6cc);border:2px solid var(--bronze,#8a6d2f);border-radius:10px;overflow:hidden;font-family:var(--font-body)}',
@@ -774,6 +776,10 @@
   var BNAME = { lane: 'Warp lane', outpost: 'Outpost', stronghold: 'Stronghold', tactic: 'Tactic' };
   function planGive(pl) { var b = { F: 0, A: 0, C: 0, P: 0 }; pl.forEach(function (x) { b[x.give] += x.n; }); return b; }
   function planGet(pl) { var b = { F: 0, A: 0, C: 0, P: 0 }; pl.forEach(function (x) { b[x.get] += 1; }); return b; }
+  function qtEq(give, get) { // 4 [Plasma] = 1 [Fuel], short form for the quick trade rows
+    var side = function (b) { var o = []; RES.forEach(function (k) { if (b[k]) o.push(b[k] + glyphSvg(k, 20)); }); return o.join('<i>+</i>'); };
+    return '<span class="qe">' + side(give) + '<i>=</i>' + side(get) + '</span>';
+  }
   function missing(st, p, k) { var c = W.COST[k], b = { F: 0, A: 0, C: 0, P: 0 }; RES.forEach(function (r) { b[r] = Math.max(0, (c[r] | 0) - st.hands[p][r]); }); return b; }
   function needIcons(b) { var h = ''; RES.forEach(function (r) { for (var i = 0; i < b[r]; i++) h += glyphSvg(r, 11); }); return h; }
   function tryUnlocks(a) { try { return unlocks(W.apply(G.st, a)); } catch (e) { return []; } }
@@ -1467,16 +1473,19 @@
       var toMe = st.offers.filter(function (o) { return o.to === p; });
       toMe.forEach(function (of) {
         var un = can && W.has(h, of.get) ? tryUnlocks({ t: 'accept', id: of.id }) : [];
-        out += '<div class="wow-line"><span class="wow-dot" style="background:' + esc(laneColor(of.from)) + '"></span><span class="sp">' + esc(seatName(of.from)) + ' offers ' + bagText(of.give) + ' for ' + bagText(of.get) + (un.length ? '<br><span style="color:#9fe08a;font-size:12px">Lets you build: ' + un.join(', ') + '</span>' : '') + '</span>' +
-          '<button type="button" class="gold-btn" data-acc="' + of.id + '"' + (can && W.has(h, of.get) ? '' : ' disabled') + '>ACCEPT</button><button type="button" class="ghost-btn" data-ctr="' + of.id + '"' + (can ? '' : ' disabled') + '>COUNTER</button><button type="button" class="ghost-btn" data-dec="' + of.id + '"' + (can ? '' : ' disabled') + '>NO</button></div>';
+        out += '<div class="wow-line inc"><span class="wow-dot" style="background:' + esc(laneColor(of.from)) + '"></span><span class="sp">' + esc(seatName(of.from)) + ' offers ' + bagText(of.give) + ' for ' + bagText(of.get) + (un.length ? '<br><span style="color:#9fe08a;font-size:12px">Lets you build: ' + un.join(', ') + '</span>' : '') + '</span><span class="bt">' +
+          '<button type="button" class="gold-btn" data-acc="' + of.id + '"' + (can && W.has(h, of.get) ? '' : ' disabled') + '>ACCEPT</button><button type="button" class="ghost-btn" data-ctr="' + of.id + '"' + (can ? '' : ' disabled') + '>COUNTER</button><button type="button" class="ghost-btn" data-dec="' + of.id + '"' + (can ? '' : ' disabled') + '>NO</button></span></div>';
       });
       if (!can) out += '<p class="wow-dim">' + (myTurn() && st.phase === 'roll' ? 'Roll first, then trade.' : 'You can trade on your own turn after you roll.') + '</p>';
       if (form.tab === 'bank') {
         var pm = plans(), qk = ['outpost', 'stronghold', 'lane', 'tactic'].filter(function (k) { return pm[k]; });
         if (qk.length) {
-          out += '<div class="wow-h4">QUICK TRADES</div>' + qk.map(function (k) {
-            var pl = pm[k];
-            return '<div class="wow-qt"><span class="sp">' + eqHtml(planGive(pl), planGet(pl), 1, 20) + '</span><span class="for">FOR ' + BNAME[k].toUpperCase() + '</span><button type="button" class="gold-btn" data-qt="' + k + '">' + (G.on && pl.length > 1 ? 'TRADE 1 OF ' + pl.length : 'TRADE') + '</button></div>';
+          // one row per distinct trade; the row names every build it opens up
+          var grp = [], seen = {};
+          qk.forEach(function (k) { var sig = JSON.stringify(pm[k]); if (seen[sig]) seen[sig].ks.push(k); else { seen[sig] = { ks: [k], pl: pm[k] }; grp.push(seen[sig]); } });
+          out += '<div class="wow-h4">QUICK TRADES</div>' + grp.map(function (g) {
+            var pl = g.pl, k = g.ks[0];
+            return '<div class="wow-qt"><span class="sp">' + qtEq(planGive(pl), planGet(pl)) + '<span class="for">FOR ' + g.ks.map(function (x) { return BNAME[x].toUpperCase(); }).join(', ') + '</span></span><button type="button" class="gold-btn" data-qt="' + k + '">' + (G.on && pl.length > 1 ? 'TRADE 1 OF ' + pl.length : 'TRADE') + '</button></div>';
           }).join('');
         }
         out += '<div class="wow-h4">GET 1</div><div class="wow-grid4">' + RES.map(function (k) { return '<button type="button" class="wow-pick' + (form.get === k ? ' on' : '') + '" data-get="' + k + '">' + glyphSvg(k, 24) + NAMES[k] + '<small>price ' + st.market[k] + '</small></button>'; }).join('') + '</div>';
