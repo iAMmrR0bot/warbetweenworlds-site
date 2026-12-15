@@ -692,7 +692,6 @@
     if (humanOwes()) return 'You hold ' + W.sum(st.hands[p]) + ' cards. Discard ' + st.disc[p] + '.';
     if (!myTurn()) return (G.log[0] && G.log[0].t) || (seatName(st.turn) + ' is playing. Tap the board to speed up.');
     if (G.mode === 'setup') return G.sel == null ? 'Place an Outpost: tap a glowing corner.' : 'Now a Warp lane from it: tap a glowing edge.';
-    if (G.mode === 'discard' && humanOwes()) return 'You hold ' + W.sum(st.hands[p]) + ' cards. Discard ' + st.disc[p] + '.';
     if (st.phase === 'discard') return 'Waiting on discards.';
     if (G.mode === 'hole') return 'Move the Black Hole: tap a Sector.';
     if (G.mode === 'victim') return 'Take a card from whom?';
@@ -919,7 +918,7 @@
     if (b.dataset.dk) { var dh = st.hands[G.save.human], dk = b.dataset.dk, ds = G.dsel || (G.dsel = { F: 0, A: 0, C: 0, P: 0 }); ds[dk] = Math.max(0, Math.min(dh[dk], ds[dk] + (+b.dataset.dd))); if (W.sum(ds) > st.disc[G.save.human]) ds[dk]--; render(); return; }
     if (a === 'dauto' && humanOwes()) { G.dsel = W.discardFor(G.on ? checkState(st) : st, G.save.human); G.dselAt = st.round + ':' + st.turn; render(); return; }
     if (a === 'dclear') { G.dsel = null; render(); return; }
-    if (a === 'discard' && humanOwes()) { var dd = G.dsel; if (doAct({ t: 'discard', p: G.save.human, drop: dd })) { G.dsel = null; G.mode = null; } return; }
+    if (a === 'discard' && humanOwes()) { var dd = G.dsel; G.mode = null; if (doAct({ t: 'discard', p: G.save.human, drop: dd })) G.dsel = null; else G.mode = 'discard'; return; }
     if (b.dataset.victim != null) { doAct({ t: 'hole', cell: G.holeCell, victim: +b.dataset.victim }); G.mode = null; return; }
     if (b.dataset.offer) {
       var id = +b.dataset.id;
