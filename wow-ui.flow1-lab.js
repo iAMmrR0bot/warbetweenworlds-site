@@ -579,19 +579,36 @@
     zoomEvents(area);
     G.onResize = function () { fitBoard(); };
     global.addEventListener('resize', G.onResize);
-    if (global.ResizeObserver) { G.ro = new global.ResizeObserver(function () { if (!G || !gameRoot) return; var a = $('.wow-area'); if (!a) return; var k = a.clientWidth + 'x' + a.clientHeight; if (k !== G.roK) { G.roK = k; fitBoard(); } }); G.ro.observe(area); }
+    if (global.ResizeObserver) {
+      if (global.__wbwWowRO) global.__wbwWowRO.disconnect();
+      G.ro = global.__wbwWowRO = new global.ResizeObserver(function () {
+        if (!G || !gameRoot) return; var a = $('.wow-area'); if (!a || !a.clientWidth || !a.clientHeight) return;
+        var k = a.clientWidth + 'x' + a.clientHeight; if (k === G.roK) return; G.roK = k;
+        var nl = layout(G.st, a.clientWidth, a.clientHeight - 6);
+        if (nl.rot !== G.L.rot || nl.flip !== G.L.flip) relayout(nl); else fitBoard();
+      });
+      G.ro.observe(area);
+    }
     G.onVis = function () { if (doc.hidden) stopBots(); else if (G && G.on) { onlineRefresh(); chatLoad(); clockPaint(true); } else if (G && !myTurn() && G.st.phase !== 'over') runBots(); };
     doc.addEventListener('visibilitychange', G.onVis);
   }
   function teardown() {
     stopBots(); onlineUnwire();
-    if (G) { global.removeEventListener('resize', G.onResize); doc.removeEventListener('visibilitychange', G.onVis); if (G.ro) { G.ro.disconnect(); G.ro = null; } }
+    if (G) { global.removeEventListener('resize', G.onResize); doc.removeEventListener('visibilitychange', G.onVis); if (G.ro) { G.ro.disconnect(); G.ro = null; global.__wbwWowRO = null; } }
     if (gameRoot && gameRoot.parentNode) gameRoot.parentNode.removeChild(gameRoot);
     gameRoot = null;
   }
   /* ZOOMPANE1 (Tom Dec 15: "When you zoom in on the belt, your inventory buttons should freeze panes and move with"):
    * pinch (or ctrl/trackpad wheel on desktop) zooms only the board inside its own area; the bars, cards and buttons
    * around it stay put. One finger drags a zoomed board. FIT puts it back. No timers: all on pointer events. */
+  function relayout(L) {
+    var rd = G.ready; G.ready = false; G.L = L; G.zm = { z: 1, x: 0, y: 0 };
+    $('[data-l="static"]').innerHTML = staticSvg(G.st, L);
+    var bd = $('.wow-bd'); bd.style.width = L.w + 'px'; bd.style.height = L.h + 'px';
+    var lanes = $('[data-l="lanes"]'); lanes.setAttribute('width', L.w); lanes.setAttribute('height', L.h); lanes.setAttribute('viewBox', '0 0 ' + f1(L.w) + ' ' + f1(L.h));
+    $('[data-l="blds"]').innerHTML = ''; G.blds = {}; G.pf = {};
+    render(); G.ready = rd; fitBoard();
+  }
   function fitBoard() {
     if (!gameRoot) return;
     var area = $('.wow-area'), aw = area.clientWidth, ah = area.clientHeight, L = G.L;
@@ -793,8 +810,8 @@
   }
   function runPlan(k) {
     var pl = plans()[k]; if (!pl) return;
+    if (G.on) { G.quick = pl.length > 1 ? k : null; doAct({ t: 'bank', give: pl[0].give, get: pl[0].get }); return; } // online: one trade per tap, the server answers each; the banner stays for the next one
     G.quick = null;
-    if (G.on) { doAct({ t: 'bank', give: pl[0].give, get: pl[0].get }); return; } // online: one trade per tap, the server answers each
     for (var i = 0; i < pl.length; i++) if (!doAct({ t: 'bank', give: pl[i].give, get: pl[i].get })) return;
     if (k === 'tactic') doAct({ t: 'build', k: 'tactic' }); else startBuild(k);
   }
@@ -1007,7 +1024,7 @@
     if (a === 'fit') { G.zm = { z: 1, x: 0, y: 0 }; fitBoard(); return; }
     if (b.dataset.seg) return onSeg(b.dataset.seg);
     if (b.dataset.build) { G.quick = null; return startBuild(b.dataset.build); }
-    if (b.dataset.getIt) { G.quick = G.quick === b.dataset.getIt ? null : b.dataset.getIt; sfx('card'); render(); return; }
+    if (b.dataset.getIt) { G.quick = G.quick === b.dataset.getIt ? null : b.dataset.getIt; if (G.quick) { G.mode = null; G.sel = null; } sfx('card'); render(); return; }
     if (b.dataset.quick) { if (b.dataset.quick === 'go') runPlan(G.quick); else { G.quick = null; render(); } return; }
     if (b.dataset.counter) { openTrade({ counter: +b.dataset.counter }); return; }
     if (b.dataset.victim != null) { doAct({ t: 'hole', cell: G.holeCell, victim: +b.dataset.victim }); G.mode = null; return; }
