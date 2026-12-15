@@ -144,7 +144,7 @@
     '.wow-top .ghost-btn{padding:5px 10px;min-height:36px;display:inline-flex;align-items:center;gap:6px;font-family:var(--font-head);letter-spacing:.08em;font-size:12.5px}',
     '.wow-title{font-family:var(--font-display);color:#e9c46a;font-size:13px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;text-shadow:0 1px 0 #000}',
     '.wow-tabs{display:flex;gap:3px;flex:0 0 auto}.wow-tabs .hd-tab{position:relative}',
-    '.wow-segs .tseg{position:relative}.wow-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#c0392b;color:#fff;font:700 10px/16px var(--font-head);text-align:center;padding:0 4px;border:1px solid #000}',
+    '.wow-segs .tseg{position:relative}.wow-segs .tseg .wow-badge{position:static;display:inline-block;margin-left:4px;vertical-align:1px;line-height:14px;height:15px;min-width:15px}.wow-segs .tseg .wow-badge[hidden]{display:none}.wow-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#c0392b;color:#fff;font:700 10px/16px var(--font-head);text-align:center;padding:0 4px;border:1px solid #000}',
     '.wow-tbar{margin:0 6px 4px;padding:3px 7px 4px;background:linear-gradient(180deg,var(--wood2,#2f1e0c),var(--wood,#241708));border:2px solid var(--bronze-dk,#5d4a1e);border-radius:9px;box-shadow:0 2px 8px #0007,inset 0 0 0 1.5px #120b04;display:flex;flex-direction:column;gap:3px;flex:0 0 auto}',
     '.wow-phases{display:flex;align-items:stretch;gap:5px}',
     '.wow-segs{display:flex;flex:1 1 auto;border:2px solid var(--bronze-dk,#5d4a1e);border-radius:7px;overflow:hidden;min-width:0}',
@@ -500,7 +500,7 @@
     gameRoot.innerHTML =
       '<div class="wow-bg" style="background-image:url(' + (ART.neb || '') + ')"></div>' +
       '<div class="wow-top"><button type="button" class="ghost-btn" data-a="home" aria-label="Back to Home">' + IC.home + ' HOME</button><div class="wow-title"></div>' +
-      '<div class="wow-tabs"><button type="button" class="hd-tab" data-a="cards">' + IC.cards + '<span class="wow-badge" data-b="cards" hidden></span><label>CARDS</label></button>' +
+      '<div class="wow-tabs">' +
       '<button type="button" class="hd-tab" data-a="log">' + IC.log + '<label>LOG</label></button>' +
       '<button type="button" class="hd-tab" data-a="sound" data-snd>' + IC.soundOff + '<label>SOUND</label></button>' +
       '<button type="button" class="hd-tab" data-a="more">' + IC.more + '<label>MORE</label></button></div></div>' +
@@ -634,7 +634,7 @@
     // phase segs
     var ph = st.phase;
     seg('roll', mine && ph === 'roll', !(mine && ph === 'roll'));
-    seg('trade', mine && ph === 'main', !(mine && ph === 'main'));
+    seg('trade', mine && ph === 'main', ph === 'setup');
     seg('build', mine && ph === 'main', !(mine && ph === 'main'));
     seg('end', false, !(mine && ph === 'main'));
     $('[data-seg="end"]').classList.toggle('ready', !!(mine && ph === 'main' && !G.mode && !buildable().length));
@@ -654,8 +654,8 @@
     if (G.sheet) G.sheet.paint && G.sheet.paint();
   }
   function badge(k, n) { var b = $('[data-b="' + k + '"]'); if (!b) return; b.hidden = !n; b.textContent = n; }
-  // TRADE stays tappable off your turn so you can still look at the Exchange and offers (it opens read-only)
-  function seg(k, on, gated) { var b = $('[data-seg="' + k + '"]'); b.classList.toggle('on', !!on); b.classList.toggle('gated', !!gated); b.disabled = !!gated && k !== 'trade'; }
+  // TRADE is lit and tappable outside setup, also off your turn: the sheet then opens read-only
+  function seg(k, on, gated) { var b = $('[data-seg="' + k + '"]'); b.classList.toggle('on', !!on); b.classList.toggle('gated', !!gated); b.disabled = !!gated; }
   function hint() {
     var st = G.st, p = G.save.human;
     if (st.phase === 'over') return st.winner === p ? 'You win.' : seatName(st.winner) + ' wins.';
@@ -858,7 +858,7 @@
   function eqSide(b, sz) {
     var out = [];
     RES.forEach(function (k) { var n = b[k] | 0; if (!n) return; if (n <= 4) for (var i = 0; i < n; i++) out.push(glyphSvg(k, sz)); else out.push(glyphSvg(k, sz) + '<b>×' + n + '</b>'); });
-    return out.join('<i>+</i>') || '<i>?</i>';
+    return out.join('<i>+</i>') || '<i>–</i>';
   }
   function eqHtml(give, get, times, sz) {
     return '<span class="wow-eq">' + eqSide(give, sz || 20) + '<i>=</i>' + eqSide(get, sz || 20) + (times > 1 ? '<b class="x">×' + times + '</b>' : '') + '</span>';
@@ -1349,7 +1349,7 @@
         out += '<div class="wow-h4">POST AN ORDER</div>' +
           '<div class="wow-line"><span class="sp">Give</span>' + resSel('pgk', f.gk) + stepper('pgn', f.gn) + '</div>' +
           '<div class="wow-line"><span class="sp">For</span>' + resSel('pwk', f.wk) + stepper('pwn', f.wn) + '</div>' +
-          '<div class="wow-line"><span class="sp">Lots</span>' + stepper('plots', f.lots) + '</div>';
+          '<div class="wow-line"><span class="sp">Times</span>' + stepper('plots', f.lots) + '</div>';
         var pa = { t: 'post', give: { k: f.gk, n: f.gn }, get: { k: f.wk, n: f.wn }, lots: f.lots }, perr = can ? W.check(st, pa) : 'not your turn';
         out += '<div class="wow-eqbox">' + eqHtml(one(f.gk, f.gn), one(f.wk, f.wn), f.lots) + '</div>';
         out += '<button type="button" class="gold-btn" data-post="1"' + (perr ? ' disabled' : '') + '>Give ' + resN(f.gn, f.gk) + ' for ' + resN(f.wn, f.wk) + (f.lots > 1 ? ', ' + f.lots + ' times' : '') + '</button><div class="wow-err">' + (perr && can ? esc(cap(perr)) : '') + '</div>' +
