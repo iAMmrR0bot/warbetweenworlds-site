@@ -100,20 +100,20 @@
     return o;
   }
   function tacSvg(k, size) { return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + tacIcon(k, 0, 0, 9, '#F7DB94') + '</svg>'; }
-  // BIGPIECES1: pieces are solid in the owner's color with a dark outline, so whose is whose reads at a glance
   function outpostSvg(col, sz) {
     return '<svg viewBox="-12 -16 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true">' +
-      '<circle cx="0" cy="-3" r="10.5" fill="' + col + '" opacity=".3"/>' +
-      '<path d="M-6.5,6 L-6.5,-3.5 L0,-11 L6.5,-3.5 L6.5,6 Z" fill="' + col + '" stroke="#120E18" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M-4.6,-3 L0,-8.4" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>' +
-      '<rect x="-1.7" y="0.5" width="3.4" height="5.5" rx="1.2" fill="#120E18" opacity=".75"/></svg>';
+      '<circle cx="0" cy="-9" r="8" fill="' + col + '" opacity=".35"/>' +
+      '<polygon points="-5,5 -2.5,-6 2.5,-6 5,5" fill="#D8CBAA" stroke="#120E18" stroke-width="1"/>' +
+      '<rect x="-3.5" y="-10" width="7" height="4.5" fill="' + col + '" stroke="#120E18" stroke-width=".9"/>' +
+      '<rect x="-5.5" y="1" width="11" height="3" fill="' + col + '"/></svg>';
   }
   function strongholdSvg(col, sz) {
-    var o = '<svg viewBox="-14 -18 28 26" width="' + sz + '" height="' + sz + '" aria-hidden="true"><circle cx="0" cy="-5" r="13" fill="' + col + '" opacity=".28"/>';
-    [[-7.5, 9], [7.5, 9], [0, 15]].forEach(function (d) {
-      o += '<path d="M' + (d[0] - 4) + ',6 L' + (d[0] - 4) + ',' + (6 - d[1]) + ' L' + d[0] + ',' + (6 - d[1] - 5) + ' L' + (d[0] + 4) + ',' + (6 - d[1]) + ' L' + (d[0] + 4) + ',6 Z" fill="' + col + '" stroke="#120E18" stroke-width="1.5" stroke-linejoin="round"/>';
+    var o = '<svg viewBox="-14 -18 28 26" width="' + sz + '" height="' + sz + '" aria-hidden="true"><circle cx="0" cy="-8" r="12" fill="' + col + '" opacity=".3"/>';
+    [[-7, 9], [7, 9], [0, 14]].forEach(function (d) {
+      o += '<rect x="' + (d[0] - 3.2) + '" y="' + (5 - d[1]) + '" width="6.4" height="' + d[1] + '" fill="#D8CBAA" stroke="#120E18" stroke-width=".9"/>';
+      o += '<polygon points="' + (d[0] - 4) + ',' + (5 - d[1]) + ' ' + d[0] + ',' + (5 - d[1] - 5) + ' ' + (d[0] + 4) + ',' + (5 - d[1]) + '" fill="' + col + '" stroke="#120E18" stroke-width=".9"/>';
     });
-    return o + '<rect x="-12" y="3" width="24" height="4" rx="1" fill="' + col + '" stroke="#120E18" stroke-width="1.3"/><path d="M-1.6,7 L-1.6,1.5 A1.6,1.6 0 0 1 1.6,1.5 L1.6,7 Z" fill="#120E18" opacity=".75"/></svg>';
+    return o + '<rect x="-10" y="1" width="20" height="3" fill="' + col + '"/></svg>';
   }
   function laneSvg(col, sz) { return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true"><line x1="4" y1="19" x2="20" y2="5" stroke="#0A0A14" stroke-width="6" stroke-linecap="round"/><line x1="4" y1="19" x2="20" y2="5" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/><line x1="4" y1="19" x2="20" y2="5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"/></svg>'; }
   var IC = {
@@ -239,6 +239,11 @@
     /* BELTFLOW1 */
     '.wow-bb.get{opacity:1;border-style:dashed;border-color:#c9a44a;background:linear-gradient(180deg,#2b2110,#1d1608);color:var(--cream)}.wow-bb .need{display:flex;align-items:center;gap:1px;font-size:9.5px;color:#f0c75e;letter-spacing:.06em}.wow-bb .need svg{display:block}',
     '.wow-bb[disabled] .need{color:#cbbf9f}',
+    /* NEEDS1: a faded button still shows its full cost: what you hold bright, what you are missing faded with a red ring */
+    '.wow-bb .cost{gap:2px;margin-top:1px}.wow-bb .cost i{display:block;line-height:0;border-radius:50%}.wow-bb .cost i.m{opacity:.5;box-shadow:0 0 0 1.5px #ff6b5b}.wow-bb .cost i svg{display:block}',
+    '.wow-bb[disabled]{opacity:1;filter:none}.wow-bb[disabled] .ic,.wow-bb[disabled] .lb{opacity:.35;filter:saturate(.35)}.wow-bb .gt{position:absolute;top:-7px;right:-3px;font-size:8.5px;letter-spacing:.06em;padding:1px 4px;border-radius:5px;background:#f0c75e;color:#141A33}.wow-bb{position:relative}',
+    /* SPOTGLOW1: where you can build right now glows (still, no pulse) before you tap a button */
+    '.wow-spot.idle i{width:14px;height:14px;left:-7px;top:-7px;border-width:2px;background:#F0C75E22;box-shadow:0 0 8px #F0C75Ecc;animation:none;opacity:.9}.wow-spot.idle.e i{width:10px;height:10px;left:-5px;top:-5px}',
     '.wow-ask .big{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wow-ask .big .wow-eq svg{width:24px;height:24px}.wow-ask .unl{color:#9fe08a;font-size:12.5px}',
     '.wow-qt{display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;background:#2b2110;border:2px solid #c9a44a;font-size:13px}.wow-qt .sp{flex:1;min-width:0}.wow-qt .gold-btn{padding:6px 12px;font-size:12.5px}.wow-qt .for{display:flex;align-items:center;gap:4px;color:#9fe08a;font-family:var(--font-head);font-size:11.5px;font-weight:700}',
     '.wow-tc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wow-tcc{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:8px;background:linear-gradient(180deg,#f4ead0,#e0d0a4);border:2px solid #5d4a1e;color:#2e2413;font-family:var(--font-head);font-size:10px;font-weight:700}',
@@ -715,7 +720,7 @@
     if (st.phase === 'roll') { var held = W.sum(st.hands[p]), lim = W.holdLimit(st, p); return held > lim ? 'Your turn. Roll the dice. You hold ' + held + ' cards and can keep ' + lim + ' at turn end.' : 'Your turn. Roll the dice.'; }
     if (G.log[0] && G.log[0].mine && Date.now() - G.log[0].at < 4000) return G.log[0].t;
     var can = buildable();
-    if (can.length) return 'You can build: ' + can.join(', ') + '.';
+    if (can.length) return 'You can build: ' + can.join(', ') + '.' + (can.length > 1 || can[0] !== 'Tactic' ? ' Tap a glowing spot.' : '');
     var pm = plans(), pk = ['outpost', 'stronghold', 'lane', 'tactic'].filter(function (k) { return pm[k]; })[0];
     if (pk) return 'Trade ' + bagText(planGive(pm[pk])) + ' for ' + bagText(planGet(pm[pk])) + ' to build ' + (pk === 'outpost' ? 'an ' : 'a ') + BNAME[pk] + '. Tap GET IT.';
     return 'Nothing to build. Trade, or end your turn.';
@@ -892,6 +897,12 @@
     else if (G.mode === 'stronghold') W.strongholdSpots(st, p).forEach(function (c) { out.push({ t: 'c', i: c, on: c === G.sel }); });
     else if (G.mode === 'hole') { for (var h = 0; h < st.board.cells.length; h++) if (h !== st.bh) out.push({ t: 'h', i: h }); }
     else if (G.mode === 'hj') hjSpots().forEach(function (e) { out.push({ t: 'e', i: e }); });
+    else if (!G.mode && st.phase === 'main') {
+      var hd = st.hands[p];
+      if (W.has(hd, W.COST.outpost) && W.count(st, p, 1) < W.LIMITS.outpost) W.outpostSpots(st, p).forEach(function (c) { out.push({ t: 'c', i: c, k: 'outpost', idle: 1 }); });
+      if (W.has(hd, W.COST.stronghold) && W.count(st, p, 2) < W.LIMITS.stronghold) W.strongholdSpots(st, p).forEach(function (c) { out.push({ t: 'c', i: c, k: 'stronghold', idle: 1 }); });
+      if (W.has(hd, W.COST.lane) && st.lanes[p] < W.LIMITS.lane) W.laneSpots(st, p).forEach(function (e) { out.push({ t: 'e', i: e, k: 'lane', idle: 1 }); });
+    }
     return out;
   }
   function hjSpots() { var s = W.create ? null : null, st = G.st; var tmp = { eo: st.eo.slice(), co: st.co, cl: st.cl, board: st.board, lanes: st.lanes }; G.hj.forEach(function (e) { tmp.eo[e] = G.save.human; }); return W.laneSpots(tmp, G.save.human); }
@@ -900,11 +911,11 @@
     G.spots = sp;
     sp.forEach(function (s) {
       var xy = s.t === 'c' ? G.L.P[s.i] : s.t === 'e' ? G.L.E[s.i] : G.L.C[s.i];
-      h += '<div class="wow-spot' + (s.t === 'h' ? ' hex' : '') + (s.on ? ' sel' : '') + '" style="transform:translate(' + f1(xy[0]) + 'px,' + f1(xy[1]) + 'px)"><i></i></div>';
+      h += '<div class="wow-spot' + (s.t === 'h' ? ' hex' : '') + (s.on ? ' sel' : '') + (s.idle ? ' idle ' + s.t : '') + '" style="transform:translate(' + f1(xy[0]) + 'px,' + f1(xy[1]) + 'px)"><i></i></div>';
     });
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
-  function costHtml(cost) { var h = ''; RES.forEach(function (k) { for (var i = 0; i < (cost[k] | 0); i++) h += glyphSvg(k, 11); }); return '<span class="cost">' + h + '</span>'; }
+  function costHtml(cost, have) { var h = ''; RES.forEach(function (k) { for (var i = 0; i < (cost[k] | 0); i++) h += have ? '<i class="' + (i < have[k] ? 'h' : 'm') + '">' + glyphSvg(k, 13) + '</i>' : glyphSvg(k, 11); }); return '<span class="cost">' + h + '</span>'; }
   function renderTray() {
     var st = G.st, p = G.save.human, tray = $('.wow-tray'), h;
     if (st.phase === 'over') h = '<button type="button" class="gold-btn wow-roll" data-a="again">' + (G.on ? 'BACK TO THE BELT' : 'PLAY AGAIN') + '</button>';
@@ -927,10 +938,10 @@
       h = defs.map(function (d) {
         var can = W.has(hand, d[3]) && d[4];
         // BELTFLOW1: in reach with a Bank trade -> GET IT (tappable); out of reach -> faded, says what is missing
-        if (!can && d[4] && pm[d[0]]) return '<button type="button" class="wow-bb get" data-get-it="' + d[0] + '" aria-label="Get ' + d[1].toLowerCase() + ' with a trade"><span class="ic">' + d[2] + '</span>' + d[1] + '<span class="need">GET IT +' + needIcons(missing(st, p, d[0])) + '</span></button>';
+        if (!can && d[4] && pm[d[0]]) return '<button type="button" class="wow-bb get" data-get-it="' + d[0] + '" aria-label="Get ' + d[1].toLowerCase() + ' with a trade"><span class="ic">' + d[2] + '</span><span class="lb">' + d[1] + '</span>' + costHtml(d[3], hand) + '<span class="gt">GET IT</span></button>';
 
         // LIGHTUP1 (Tom Dec 15: "What you CAN build should light when you can build it. Otherwise faded and not clickable")
-        return '<button type="button" class="wow-bb' + (can ? ' ok' : '') + (G.mode === d[0] ? ' on' : '') + '" data-build="' + d[0] + '"' + (can || G.mode === d[0] ? '' : ' disabled') + ' aria-label="Build ' + d[1].toLowerCase() + '"><span class="ic">' + d[2] + '</span>' + d[1] + costHtml(d[3]) + '</button>';
+        return '<button type="button" class="wow-bb' + (can ? ' ok' : '') + (G.mode === d[0] ? ' on' : '') + '" data-build="' + d[0] + '"' + (can || G.mode === d[0] ? '' : ' disabled') + ' aria-label="Build ' + d[1].toLowerCase() + '"><span class="ic">' + d[2] + '</span><span class="lb">' + d[1] + '</span>' + costHtml(d[3], hand) + '</button>';
       }).join('');
     }
     if (tray.__h !== h) { tray.innerHTML = h; tray.__h = h; }
@@ -1076,6 +1087,7 @@
       if (G.hj.length >= hjNeed()) { var lanes = G.hj.slice(); G.mode = null; G.hj = null; doAct({ t: 'tactic', card: 'HJ', lanes: lanes }); return; }
       render(); return;
     }
+    if (!G.mode && s.idle) { G.quick = null; G.mode = s.k; G.sel = s.i; render(); return; }
     if (G.mode === 'lane' || G.mode === 'outpost' || G.mode === 'stronghold') {
       if (G.sel === s.i) { confirmBuild(); return; }   // second tap on the same spot builds
       G.sel = s.i; render(); return;
