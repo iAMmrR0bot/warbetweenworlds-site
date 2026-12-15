@@ -280,3 +280,4 @@ v2.0.258 wbw-20261214T235337Z-6a9dc4df NOEMOJI1 Play Now strip removed from Choo
 v2.0.259 wbw-20261214T235620Z-32b0e47e SHOPHIDE1 Merchant Skins hides level-locked skins and skins for generals you don't own; owned skins stay (Tom 23:41Z Ship, reviewer PASS)
 v2.0.260 wbw-20261215T000742Z-3c713922 APPLYBACK1 place Apply step and End Turn double tap restored (undoes those two MENUFIX1 v2.0.251 changes; Tom 00:07Z Ship it)
 v2.0.261 wbw-20261215T000953Z-5521cb7b PROFTILES1 profile Wins/Games/Win rate tiles centered, equal height, Win rate on one line; layout only (Tom 23:48Z Ship, reviewer PASS)
+v2.0.262 wbw-20261215T002228Z-0690c8cb CONFIRMBACK2 Galaxy step back, Cards tab back, Leave: End war only vs bots / Surrender only with a human, rewind Play + 1x/4x/16x speed, WAR BY LINK label, ADVANCED SETTINGS label (Tom 00:19Z Yes go, reviewer PASS)
