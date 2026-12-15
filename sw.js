@@ -1,4 +1,4 @@
-/* WAR BETWEEN WORLDS — workspace update for turn, finish, Fellow Soldier, online Arcade and online Belt alerts.
+/* WAR BETWEEN WORLDS — workspace update for turn, finish, Fellow Soldier, online Arcade, online Belt and forum mention alerts.
    No fetch handler or cache. Invite clicks open the authenticated inbox. */
 'use strict';
 var GID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,6 +45,18 @@ self.addEventListener('push', function (e) {
     }));
     return;
   }
+  if (d.kind === 'forum') {   // FORUMAT1: someone @mentioned you in the forum
+    var ftid = typeof d.thread_id === 'string' && GID.test(d.thread_id) ? d.thread_id.toLowerCase() : null;
+    var fpid = typeof d.post_id === 'string' && GID.test(d.post_id) ? d.post_id.toLowerCase() : null;
+    e.waitUntil(self.registration.showNotification(str(d.title, 60, 'WAR BETWEEN WORLDS'), {
+      body: str(d.body, 120, 'A General mentioned you in the forum. Click here to see what they had to say.'),
+      tag: ftid ? 'wbw-forum-' + ftid : 'wbw-forum',              // one alert per thread: a newer one replaces it
+      renotify: true,
+      icon: 'icons/wbw-192.png',
+      data: { kind: 'forum', thread_id: ftid, post_id: fpid }
+    }));
+    return;
+  }
   var gid = typeof d.game_id === 'string' && GID.test(d.game_id) ? d.game_id.toLowerCase() : null;
   e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
     body: str(d.body, 120, 'General, you are being called to battle.'), // server: "General, it is your turn in <war>."; fallback: Tom 12-05
@@ -85,12 +97,15 @@ self.addEventListener('notificationclick', function (e) {
   var invite = data.kind === 'fellow_invite';
   var arcade = data.kind === 'arcade';
   var belt = data.kind === 'belt';
-  var gid = arcade ? data.arcade_id : belt ? data.belt_id : data.game_id;
+  var forum = data.kind === 'forum';
+  var gid = arcade ? data.arcade_id : belt ? data.belt_id : forum ? data.thread_id : data.game_id;
+  var fpid = forum && typeof data.post_id === 'string' && GID.test(data.post_id) ? data.post_id : null;
   gid = typeof gid === 'string' && GID.test(gid) ? gid : null;
   var scope = self.registration.scope;
   var route = invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
     : arcade ? (gid ? '#arcade=' + gid : '')
     : belt ? (gid ? (data.invite ? '#beltinvite=' : '#belt=') + gid : '')
+    : forum ? (gid ? '#forum=' + gid + (fpid ? '.' + fpid : '') : '')
     : (gid ? '#o=' + gid : '');
   var base = new URL(scope);
   var entryPath = new URL('index.html', base).pathname;
@@ -107,6 +122,7 @@ self.addEventListener('notificationclick', function (e) {
         });
         if (gid) c.postMessage(arcade ? { type: 'wbw-open-arcade', arcade_id: gid }
           : belt ? { type: 'wbw-open-belt', belt_id: gid, invite: data.invite === true }
+          : forum ? { type: 'wbw-open-forum', thread_id: gid, post_id: fpid }
           : { type: 'wbw-open-war', game_id: gid });
         return c.focus();
       }
