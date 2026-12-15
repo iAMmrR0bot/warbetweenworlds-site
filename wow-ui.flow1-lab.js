@@ -318,7 +318,7 @@
     function fitOf(o) { return aw && ah ? Math.min(aw / o.w, ah / o.h) : 0; }
     var base = orient(0, false), alt = orient(0, true);
     var best = (vh > vw * 1.25 && base.w > base.h * 1.05) ? alt : base; // the old rule, used when the area is not known yet
-    if (aw && ah) {
+    if (aw && ah && aw > ah * 1.15) { // wide areas only: on a phone held upright the board keeps its usual look (turning gains about 1%)
       var keep = best, bs = fitOf(best);
       for (var rt = 0; rt < 6; rt++) [false, true].forEach(function (fl) { var o = orient(rt, fl), f = fitOf(o); if (f > bs * 1.06 && f > fitOf(best) + 1e-9) best = o; });
       if (best !== keep && fitOf(best) <= bs * 1.06) best = keep;
