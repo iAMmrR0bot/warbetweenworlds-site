@@ -100,20 +100,20 @@
     return o;
   }
   function tacSvg(k, size) { return '<svg viewBox="-12 -12 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + tacIcon(k, 0, 0, 9, '#F7DB94') + '</svg>'; }
+  // BIGPIECES1: pieces are solid in the owner's color with a dark outline, so whose is whose reads at a glance
   function outpostSvg(col, sz) {
     return '<svg viewBox="-12 -16 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true">' +
-      '<circle cx="0" cy="-9" r="8" fill="' + col + '" opacity=".35"/>' +
-      '<polygon points="-5,5 -2.5,-6 2.5,-6 5,5" fill="#D8CBAA" stroke="#120E18" stroke-width="1"/>' +
-      '<rect x="-3.5" y="-10" width="7" height="4.5" fill="' + col + '" stroke="#120E18" stroke-width=".9"/>' +
-      '<rect x="-5.5" y="1" width="11" height="3" fill="' + col + '"/></svg>';
+      '<circle cx="0" cy="-3" r="10.5" fill="' + col + '" opacity=".3"/>' +
+      '<path d="M-6.5,6 L-6.5,-3.5 L0,-11 L6.5,-3.5 L6.5,6 Z" fill="' + col + '" stroke="#120E18" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M-4.6,-3 L0,-8.4" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>' +
+      '<rect x="-1.7" y="0.5" width="3.4" height="5.5" rx="1.2" fill="#120E18" opacity=".75"/></svg>';
   }
   function strongholdSvg(col, sz) {
-    var o = '<svg viewBox="-14 -18 28 26" width="' + sz + '" height="' + sz + '" aria-hidden="true"><circle cx="0" cy="-8" r="12" fill="' + col + '" opacity=".3"/>';
-    [[-7, 9], [7, 9], [0, 14]].forEach(function (d) {
-      o += '<rect x="' + (d[0] - 3.2) + '" y="' + (5 - d[1]) + '" width="6.4" height="' + d[1] + '" fill="#D8CBAA" stroke="#120E18" stroke-width=".9"/>';
-      o += '<polygon points="' + (d[0] - 4) + ',' + (5 - d[1]) + ' ' + d[0] + ',' + (5 - d[1] - 5) + ' ' + (d[0] + 4) + ',' + (5 - d[1]) + '" fill="' + col + '" stroke="#120E18" stroke-width=".9"/>';
+    var o = '<svg viewBox="-14 -18 28 26" width="' + sz + '" height="' + sz + '" aria-hidden="true"><circle cx="0" cy="-5" r="13" fill="' + col + '" opacity=".28"/>';
+    [[-7.5, 9], [7.5, 9], [0, 15]].forEach(function (d) {
+      o += '<path d="M' + (d[0] - 4) + ',6 L' + (d[0] - 4) + ',' + (6 - d[1]) + ' L' + d[0] + ',' + (6 - d[1] - 5) + ' L' + (d[0] + 4) + ',' + (6 - d[1]) + ' L' + (d[0] + 4) + ',6 Z" fill="' + col + '" stroke="#120E18" stroke-width="1.5" stroke-linejoin="round"/>';
     });
-    return o + '<rect x="-10" y="1" width="20" height="3" fill="' + col + '"/></svg>';
+    return o + '<rect x="-12" y="3" width="24" height="4" rx="1" fill="' + col + '" stroke="#120E18" stroke-width="1.3"/><path d="M-1.6,7 L-1.6,1.5 A1.6,1.6 0 0 1 1.6,1.5 L1.6,7 Z" fill="#120E18" opacity=".75"/></svg>';
   }
   function laneSvg(col, sz) { return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true"><line x1="4" y1="19" x2="20" y2="5" stroke="#0A0A14" stroke-width="6" stroke-linecap="round"/><line x1="4" y1="19" x2="20" y2="5" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/><line x1="4" y1="19" x2="20" y2="5" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"/></svg>'; }
   var IC = {
@@ -293,17 +293,33 @@
     }
     return p + 'Z';
   }
-  function layout(st) {
+  function layout(st, aw, ah) {
     var b = st.board, C = [], P = [], h, i;
     for (h = 0; h < b.cells.length; h++) { var c = b.cells[h]; C.push([R * SQ3 * (c.q + c.r / 2), R * 1.5 * c.r]); }
     for (h = 0; h < b.hexCorners.length; h++) for (i = 0; i < 6; i++) {
       var ci = b.hexCorners[h][i]; if (P[ci]) continue;
       var a = (-60 * i - 30) * Math.PI / 180; P[ci] = [C[h][0] + R * Math.cos(a), C[h][1] + R * Math.sin(a)];
     }
-    var pad = 26, minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
-    C.forEach(function (p) { minx = Math.min(minx, p[0] - R); maxx = Math.max(maxx, p[0] + R); miny = Math.min(miny, p[1] - R); maxy = Math.max(maxy, p[1] + R); });
-    var tx = pad - minx, ty = pad - miny;
-    C = C.map(function (p) { return [p[0] + tx, p[1] + ty]; }); P = P.map(function (p) { return [p[0] + tx, p[1] + ty]; });
+    // BIGPIECES1: try the 12 ways the Belt can lie (6 turns of 60 degrees, mirrored or not; hexes and art stay upright)
+    // and keep the one that fills the play area best. Distances and neighbours never change.
+    var pad = 26, vw = global.innerWidth || 390, vh = global.innerHeight || 844;
+    function orient(rot, flip) {
+      var an = rot * Math.PI / 3, co = Math.cos(an), si = Math.sin(an);
+      var tf = function (p) { var x = p[0] * co - p[1] * si, y = p[0] * si + p[1] * co; return flip ? [y, x] : [x, y]; };
+      var C2 = C.map(tf), P2 = P.map(tf), minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, hr = R, vr = R; // same margin as before, ports included
+      C2.forEach(function (p) { minx = Math.min(minx, p[0] - hr); maxx = Math.max(maxx, p[0] + hr); miny = Math.min(miny, p[1] - vr); maxy = Math.max(maxy, p[1] + vr); });
+      return { C: C2, P: P2, minx: minx, miny: miny, w: maxx - minx + pad * 2, h: maxy - miny + pad * 2, flip: flip, rot: rot };
+    }
+    function fitOf(o) { return aw && ah ? Math.min(aw / o.w, ah / o.h) : 0; }
+    var base = orient(0, false), alt = orient(0, true);
+    var best = (vh > vw * 1.25 && base.w > base.h * 1.05) ? alt : base; // the old rule, used when the area is not known yet
+    if (aw && ah) {
+      var keep = best, bs = fitOf(best);
+      for (var rt = 0; rt < 6; rt++) [false, true].forEach(function (fl) { var o = orient(rt, fl), f = fitOf(o); if (f > bs * 1.06 && f > fitOf(best) + 1e-9) best = o; });
+      if (best !== keep && fitOf(best) <= bs * 1.06) best = keep;
+    }
+    var tx = pad - best.minx, ty = pad - best.miny;
+    C = best.C.map(function (p) { return [p[0] + tx, p[1] + ty]; }); P = best.P.map(function (p) { return [p[0] + tx, p[1] + ty]; });
     var E = b.edges.map(function (e) { var a = P[e.c[0]], z = P[e.c[1]]; return [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]; });
     var ports = [];
     b.corners.forEach(function (c, ci) {
@@ -312,15 +328,7 @@
       var dx = P[ci][0] - hx, dy = P[ci][1] - hy, d = Math.hypot(dx, dy) || 1;
       ports.push({ ci: ci, k: c.port, x: P[ci][0] + dx / d * 15, y: P[ci][1] + dy / d * 15, ax: P[ci][0], ay: P[ci][1] });
     });
-    var L = { C: C, P: P, E: E, ports: ports, w: maxx - minx + pad * 2, h: maxy - miny + pad * 2, flip: false };
-    // a wide Belt on a tall phone: mirror it across the diagonal so it stands upright and fills the screen.
-    // A mirror keeps every distance and neighbour, so hexes just become flat-topped and nothing reads sideways.
-    var vw = global.innerWidth || 390, vh = global.innerHeight || 844;
-    if (vh > vw * 1.25 && L.w > L.h * 1.05) {
-      var sw = function (p) { return [p[1], p[0]]; };
-      L = { C: C.map(sw), P: P.map(sw), E: E.map(sw), ports: ports.map(function (o) { return { ci: o.ci, k: o.k, x: o.y, y: o.x, ax: o.ay, ay: o.ax }; }), w: L.h, h: L.w, flip: true };
-    }
-    return L;
+    return { C: C, P: P, E: E, ports: ports, w: best.w, h: best.h, flip: best.flip, rot: best.rot };
   }
 
   /* ---------------- static board (drawn once per game) ---------------- */
@@ -549,6 +557,7 @@
       '<div class="wow-fx"></div><div class="wow-scrim"></div><div class="wow-sheet" role="dialog"><div class="wow-sh-h"><h3></h3><button type="button" class="ghost-btn" data-a="close" aria-label="Close">✕</button></div><div class="wow-sh-b"></div></div>';
     (ownOv || (host.closest && host.closest('.ah-ov')) || host).appendChild(gameRoot);
     // static board layer
+    var ar0 = $('.wow-area'); if (ar0.clientWidth && ar0.clientHeight) G.L = layout(G.st, ar0.clientWidth, ar0.clientHeight - 6);
     var L = G.L;
     $('[data-l="static"]').innerHTML = staticSvg(G.st, L);
     var bd = $('.wow-bd'); bd.style.width = L.w + 'px'; bd.style.height = L.h + 'px';
@@ -806,7 +815,7 @@
     var c = G.st.board.edges[e].c, a = G.L.P[c[0]], b = G.L.P[c[1]], sh = .12;
     var x1 = a[0] + (b[0] - a[0]) * sh, y1 = a[1] + (b[1] - a[1]) * sh, x2 = b[0] - (b[0] - a[0]) * sh, y2 = b[1] - (b[1] - a[1]) * sh;
     var xy = 'x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '"';
-    return '<g data-e="' + e + '"' + (ghost ? ' opacity=".7"' : '') + '><line ' + xy + ' stroke="' + col + '" stroke-width="9" stroke-linecap="round" opacity=".28"/><line ' + xy + ' stroke="#0A0A14" stroke-width="5.5" stroke-linecap="round"/><line ' + xy + ' stroke="' + col + '" stroke-width="3.6" stroke-linecap="round"' + (ghost ? ' stroke-dasharray="4 3"' : '') + '/><line ' + xy + ' stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".7"/></g>';
+    return '<g data-e="' + e + '"' + (ghost ? ' opacity=".7"' : '') + '><line ' + xy + ' stroke="' + col + '" stroke-width="14" stroke-linecap="round" opacity=".3"/><line ' + xy + ' stroke="#0A0A14" stroke-width="9" stroke-linecap="round"/><line ' + xy + ' stroke="' + col + '" stroke-width="6.4" stroke-linecap="round"' + (ghost ? ' stroke-dasharray="6 4"' : '') + '/><line ' + xy + ' stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".45"/></g>';
   }
   function drawIn(g) {
     if (!g || reduced()) return;
@@ -846,7 +855,7 @@
       if (cur && cur.kind === kind && cur.o === o) continue;
       var d = cur ? cur.node : el('div', 'wow-b');
       d.style.transform = 'translate(' + f1(G.L.P[c][0]) + 'px,' + f1(G.L.P[c][1]) + 'px)';
-      d.innerHTML = '<div>' + (kind === 2 ? strongholdSvg(seatColor(o), 30) : outpostSvg(seatColor(o), 24)) + '</div>';
+      d.innerHTML = '<div>' + (kind === 2 ? strongholdSvg(seatColor(o), 44) : outpostSvg(seatColor(o), 34)) + '</div>';
       if (!cur) box.appendChild(d);
       G.blds[key] = { node: d, kind: kind, o: o };
       if (G.ready) pop(d.firstChild, kind === 2);
@@ -854,8 +863,8 @@
     // ghosts
     var gh = box.querySelector('.ghost'); if (gh) gh.remove();
     var ghost = null;
-    if ((G.mode === 'outpost' || G.mode === 'setup') && G.sel != null) ghost = [G.sel, outpostSvg(seatColor(G.save.human), 24)];
-    if (G.mode === 'stronghold' && G.sel != null) ghost = [G.sel, strongholdSvg(seatColor(G.save.human), 30)];
+    if ((G.mode === 'outpost' || G.mode === 'setup') && G.sel != null) ghost = [G.sel, outpostSvg(seatColor(G.save.human), 34)];
+    if (G.mode === 'stronghold' && G.sel != null) ghost = [G.sel, strongholdSvg(seatColor(G.save.human), 44)];
     if (ghost) {
       var gd = el('div', 'wow-b ghost'); gd.style.transform = 'translate(' + f1(G.L.P[ghost[0]][0]) + 'px,' + f1(G.L.P[ghost[0]][1]) + 'px)'; gd.style.opacity = '.75';
       gd.innerHTML = '<div>' + ghost[1] + '</div>'; box.appendChild(gd);
@@ -1113,7 +1122,7 @@
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function onMyTurn(first) {
-    var st = G.st; G.dismissed = G.dismissed || {};
+    var st = G.st; G.dismissed = G.dismissed || {}; G.quick = null;
     if (st.phase === 'setup') { G.mode = 'setup'; G.sel = G.sel2 = null; }
     else if (st.phase === 'blackhole') G.mode = 'hole';
     else G.mode = null;
