@@ -1,4 +1,4 @@
-/* WAR BETWEEN WORLDS — workspace update for turn, finish, Fellow Soldier and online Arcade alerts.
+/* WAR BETWEEN WORLDS — workspace update for turn, finish, Fellow Soldier, online Arcade and online Belt alerts.
    No fetch handler or cache. Invite clicks open the authenticated inbox. */
 'use strict';
 var GID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,6 +30,18 @@ self.addEventListener('push', function (e) {
       renotify: true,
       icon: 'icons/wbw-192.png',
       data: { kind: 'arcade', arcade_id: aid }
+    }));
+    return;
+  }
+  if (d.kind === 'belt') {   // BELTALERT1: online Belt table (turn, 2 hours left, invite)
+    var bid = typeof d.belt_id === 'string' && GID.test(d.belt_id) ? d.belt_id.toLowerCase() : null;
+    var binv = d.alert === 'invite';
+    e.waitUntil(self.registration.showNotification(str(d.title, 60, binv ? 'WAR BETWEEN WORLDS' : 'YOUR TURN'), {
+      body: str(d.body, 120, binv ? 'General, you have an invitation to The Belt.' : 'General, it is your turn in The Belt.'),
+      tag: bid ? 'wbw-belt-' + bid : 'wbw-belt',                  // one alert per table: a newer one replaces it
+      renotify: true,
+      icon: 'icons/wbw-192.png',
+      data: { kind: 'belt', belt_id: bid, invite: binv }
     }));
     return;
   }
@@ -72,11 +84,14 @@ self.addEventListener('notificationclick', function (e) {
   var data = e.notification.data || {};
   var invite = data.kind === 'fellow_invite';
   var arcade = data.kind === 'arcade';
-  var gid = arcade ? data.arcade_id : data.game_id;
+  var belt = data.kind === 'belt';
+  var gid = arcade ? data.arcade_id : belt ? data.belt_id : data.game_id;
   gid = typeof gid === 'string' && GID.test(gid) ? gid : null;
   var scope = self.registration.scope;
   var route = invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
-    : arcade ? (gid ? '#arcade=' + gid : '') : (gid ? '#o=' + gid : '');
+    : arcade ? (gid ? '#arcade=' + gid : '')
+    : belt ? (gid ? (data.invite ? '#beltinvite=' : '#belt=') + gid : '')
+    : (gid ? '#o=' + gid : '');
   var base = new URL(scope);
   var entryPath = new URL('index.html', base).pathname;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
@@ -90,7 +105,9 @@ self.addEventListener('notificationclick', function (e) {
         if (invite) return acceptInviteClick(c, gid).then(function (accepted) {
           return accepted ? c.focus() : self.clients.openWindow(scope + route);
         });
-        if (gid) c.postMessage(arcade ? { type: 'wbw-open-arcade', arcade_id: gid } : { type: 'wbw-open-war', game_id: gid });
+        if (gid) c.postMessage(arcade ? { type: 'wbw-open-arcade', arcade_id: gid }
+          : belt ? { type: 'wbw-open-belt', belt_id: gid, invite: data.invite === true }
+          : { type: 'wbw-open-war', game_id: gid });
         return c.focus();
       }
     }
