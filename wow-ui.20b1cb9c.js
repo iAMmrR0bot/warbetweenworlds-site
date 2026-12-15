@@ -1200,6 +1200,7 @@
   function botsGo() { return G.st.phase !== 'over' && (G.st.phase === 'discard' ? botsOwe() : !myTurn()); }
   function resume(first) {
     if (!G || G.on) return;
+    G.dismissed = G.dismissed || {};
     if (G.st.phase === 'over') showOver(); else if (botsGo()) runBots(); else if (humanOwes()) { G.mode = 'discard'; render(); } else if (myTurn()) onMyTurn(first);
   }
   function runBots() {
@@ -2101,6 +2102,7 @@
   }
   function afterOnline(prev) {
     if (!G || !gameRoot) return;
+    G.dismissed = G.dismissed || {};
     if (G.st.phase === 'over') { setTimeout(showOver, dur(500)); return; }
     if (humanOwes()) { if (G.mode !== 'discard') { G.mode = 'discard'; G.dsel = null; if (!myTurn()) sfx('turn'); render(); } return; }
     if (G.mode === 'discard') { G.mode = null; G.dsel = null; }
