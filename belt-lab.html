@@ -30,6 +30,7 @@ function run(){
         else if(s.indexOf("res:")===0)tap('[data-res="'+s.slice(4)+'"]');
         else if(s==="getA")tap('[data-get="A"]');
         else if(s==="to1")tap('[data-to="1"]');
+        else if(s==="perf"){var T=[];for(var r=0;r<5;r++)tap('[data-seg="trade"]'),tap('[data-a="close"]');for(var r2=0;r2<30;r2++){var t0=performance.now();tap('[data-seg="trade"]');lab$('.wow-sh-b').getBoundingClientRect();T.push(performance.now()-t0);tap('[data-a="close"]')}T.sort(function(x,y){return x-y});var dv=document.createElement('div');dv.id='perfout';dv.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff;color:#000;font:16px monospace;padding:6px';dv.textContent='open Trade x30 ms: p50 '+T[15].toFixed(2)+' p90 '+T[27].toFixed(2)+' max '+T[29].toFixed(2);document.body.appendChild(dv)}
         else if(s==="sbot"){var sb=lab$('.wow-sh-b');if(sb)sb.scrollTop=sb.scrollHeight}
         else if(s.indexOf("h4:")===0){var hs=document.querySelectorAll('.wow-sh-b .wow-h4');for(var j=0;j<hs.length;j++)if(hs[j].textContent.indexOf(s.slice(3))>=0){var sb2=lab$('.wow-sh-b');sb2.scrollTop=hs[j].offsetTop-sb2.offsetTop-8;break}}
         setTimeout(nx,700)})();

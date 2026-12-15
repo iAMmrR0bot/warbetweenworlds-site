@@ -263,7 +263,7 @@
     '.wows-grid button{padding:0;aspect-ratio:1;border-radius:8px;overflow:hidden;border:2px solid #5d4a1e;background:#000;position:relative}.wows-grid button img{width:100%;height:100%;object-fit:cover;display:block}',
     '.wows-grid button.on{border-color:#f0c75e;box-shadow:0 0 0 2px #f0c75e,0 0 12px #f0c75e}',
     '.wows-seg{display:flex;border:2px solid var(--bronze-dk);border-radius:8px;overflow:hidden}.wows-seg .diff-btn{flex:1}',
-    '.wow-have{position:sticky;top:-10px;z-index:3;margin:-10px -12px 0;padding:8px 12px;display:flex;align-items:center;gap:6px;background:var(--wood2,#2f1e0c);border-bottom:1px solid var(--bronze-dk,#5d4a1e);box-shadow:0 4px 8px -4px #000c}',
+    '.wow-have{position:sticky;top:-10px;z-index:3;margin:-10px -12px 0;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--wood2,#2f1e0c);border-bottom:1px solid var(--bronze-dk,#5d4a1e);box-shadow:0 4px 8px -4px #000c}',
     '.wow-have .lb{font-family:var(--font-head);font-size:10.5px;letter-spacing:.06em;color:var(--cream-dim,#b3a888);margin-right:auto}',
     '.wow-have .it{display:flex;align-items:center;gap:3px;padding:2px 7px 2px 3px;border:1.5px solid var(--bronze-dk,#5d4a1e);border-radius:7px;background:#120c04}.wow-have .it b{font-family:var(--font-head);font-size:15px;color:#ffe9a3;min-width:10px;text-align:center}.wow-have .it.z{opacity:.45}',
     '.wows-start{font-family:var(--font-head);letter-spacing:.14em;font-size:17px;padding:13px}',
@@ -1654,11 +1654,11 @@
       out += row('<span class="big">' + IC.lord + '</span>', '<b>WARP LORD · 2 POINTS</b> Most lanes, at least 7.');
       out += row('<span class="big">' + IC.fleet + '</span>', '<b>FLEET COMMAND · 2 POINTS</b> Most Gravity Shifts played, at least 2.');
       out += '</div><div class="wow-h4">TACTICS</div><div class="wow-key">';
-      out += row(tacSvg('GS', 34), '<b>GRAVITY SHIFT</b> Move the Black Hole to another Sector and take 1 random card from a player there. Counts toward Fleet Command.');
+      out += row(tacSvg('GS', 34), '<b>GRAVITY SHIFT</b> Move the Black Hole to another Sector and take 1 random card from a player beside it. Counts toward Fleet Command.');
       out += row(tacSvg('SD', 34), '<b>SUPPLY DROP</b> Take any 2 resources from The Bank.');
-      out += row(tacSvg('HJ', 34), '<b>HYPERJUMP</b> Build up to 2 Warp lanes free.');
+      out += row(tacSvg('HJ', 34), '<b>HYPERJUMP</b> Build 2 Warp lanes free.');
       out += row(tacSvg('VM', 34), '<b>VICTORY MEDAL · 1 POINT</b> Kept hidden. Never played.');
-      out += '</div><p class="wow-dim">Buy a Tactic for 1 Fuel, 1 Crystals, 1 Plasma. Play 1 per turn, before or after you roll, but not on the turn you buy it.</p>';
+      out += '</div><p class="wow-dim">Buy a Tactic for 1 Fuel, 1 Crystal, 1 Plasma. Play 1 per turn, before or after you roll, but not on the turn you buy it.</p>';
       out += '<div class="wow-h4">PLAYERS</div>';
       for (var i = 0; i < G.st.n; i++) out += '<div class="wow-line"><span class="wow-dot" style="background:' + esc(laneColor(i)) + '"></span><span class="sp" style="color:' + esc(ink(seatColor(i))) + '">' + esc(seatName(i)) + (isMe(i) ? ' (you)' : '') + '</span></div>';
       out += '<p class="wow-dim">' + W.winAt(G.st) + ' points wins. KEY on the board opens this again.</p>';
