@@ -308,3 +308,6 @@ v2.0.279 wbw-20261215T033451Z-9ba44209 HORDEDRAG1+HORDEPAN2+HORDEHUD1 Shadow Hor
 v2.0.280 wbw-20261215T034729Z-2aad338b BELTALERT1 Belt alert taps: sw.js shows Belt alerts (turn, 2 hours left, invite) and a tap opens that table, or The Belt at the online list for an invite; signed out it opens after sign-in (kept 15 min in this tab); app already open gets a message instead of a reload; no timers; nothing changes until the alert sender and DB parts go live (Tom 03:44Z Turn on alerts, reviewer PASS)
 
 v2.0.281 wbw-20261215T105545Z-1d26486c ARCADEPILL1 Arcade tiles: the your-turn count on a game tile is a small round red badge in the tile's top-left corner (was stretched into a full-width bar over the tile edge by the menu tile span rule); hides at 0. CSS only; header Arcade button badge unchanged. No timers. Rollback: revert this and the ARCADEPILL1 commit (index.html back to arcade-alerts.12f8cb94.js).
+
+
+v2.0.282 wbw-20261215T110316Z-d01b55d4 FELLOWDM1 private-chat limit note names Fellow Soldiers (en+es/pt/fr/de); DB fellowdm1_fellows_can_dm live 11:04Z (Tom "Ship" 11:02Z, reviewer PASS)
