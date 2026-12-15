@@ -430,9 +430,9 @@
     showSetup();
   }
   function close() {
-    teardown(); otLobbyStop(); OT.paint = null; OT.list = null; OT.view = 'list'; OT.soldiers = null; OT.pick = []; OT.lobby = null; OT.err = '';
+    teardown(); otLobbyStop(); OT.paint = null; OT.list = null; OT.view = 'list'; OT.soldiers = null; OT.pick = []; OT.lobby = null; OT.err = ''; OT.open = 0; OT.leaveArm = 0;
     if (setupRoot && setupRoot.parentNode) setupRoot.parentNode.removeChild(setupRoot);
-    gameRoot = setupRoot = null; G = null;
+    gameRoot = setupRoot = null; G = null; visWatch();
     if (ownOv) { ownOv.remove(); ownOv = null; host = null; return; }
     var list = host && host.querySelector('.wbwa-root'); if (list) list.style.display = '';
   }
@@ -1475,7 +1475,7 @@
       // No retry loop (owner rule: no polling). A dropped socket gets one retry 3 s later if it had been up; after that it
       // reconnects only when the tab comes back into view or the phone comes back online. The keepalive runs only while visible.
       function hbOn() { clearInterval(me.hb); me.hb = 0; if (!doc.hidden && me.ws && me.ws.readyState === 1) me.hb = setInterval(function () { snd('phoenix', 'heartbeat', {}); }, 25e3); }
-      function wake() { if (me.dead) return; if (doc.hidden) { clearInterval(me.hb); me.hb = 0; return; } if (me.ws && me.ws.readyState <= 1) { if (me.ws.readyState === 1) { snd('phoenix', 'heartbeat', {}); hbOn(); } return; } clearTimeout(me.retry); connect(); }
+      function wake() { if (me.dead) return; if (doc.hidden) { clearInterval(me.hb); me.hb = 0; return; } if (me.ws && me.ws.readyState <= 1) { if (me.ws.readyState === 1) { snd('phoenix', 'heartbeat', {}); hbOn(); } return; } clearTimeout(me.retry); me.used = 0; connect(); }
       doc.addEventListener('visibilitychange', wake); global.addEventListener('online', wake);
       function snd(t, ev, p) { try { if (me.ws && me.ws.readyState === 1) { me.ws.send(JSON.stringify({ topic: t, event: ev, payload: p, ref: String(++me.ref) })); return true; } } catch (e) { } return false; }
       function connect() {
@@ -1486,7 +1486,7 @@
         ws.onopen = function () {
           if (me.ws !== ws) return;
           topics.forEach(function (t) { snd('realtime:' + t, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, private: true }, access_token: tok }); });
-          me.opened = 1; me.used = 0; hbOn();
+          me.opened = 1; hbOn();
         };
         ws.onmessage = function (ev) {
           if (me.ws !== ws) return;
@@ -1502,7 +1502,7 @@
           if (me.ws !== ws) return;
           clearInterval(me.hb); topics.forEach(function (t) { if (me.joined[t] && ok) ok(t, false); }); me.joined = {};
           me.ws = null; var was = me.opened; me.opened = 0;
-          if (!me.dead && was && !me.used && !doc.hidden) { me.used = 1; me.retry = setTimeout(connect, 3000); }
+          if (!me.dead && was && !me.used && !doc.hidden) { me.used = 1; me.retry = setTimeout(function () { if (!doc.hidden) connect(); }, 3000); }
         };
       }
       connect();
@@ -1742,7 +1742,7 @@
     if (!G || !G.on || !r) return;
     if (r.table) onlineTable(r.table);
     if (r.view) G.on.q.push(r);
-    if (!G.on.playing) drainOnline().catch(function () { if (G && G.on) G.on.playing = false; });
+    if (!G.on.playing) drainOnline().catch(function () { });
   }
   function onlineTable(t) {
     var on = G.on; if (!t) return;
