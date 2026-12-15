@@ -1551,7 +1551,7 @@
     seats.forEach(function (s) { if (s.seat === mine) return; if (s.person) names.push(personName(s.person)); });
     var who = names.length ? names.join(', ') : 'Bots';
     var line, btn;
-    if (t.my_kind === 'invited') { line = esc(personName(t.host)) + ' invited you · ' + t.n + ' players · ' + (t.clock === 'daily' ? 'Daily' : 'Live'); btn = '<button type="button" class="gold-btn" data-on="accept" data-t="' + esc(t.id) + '">JOIN</button><button type="button" class="ghost-btn" data-on="decline" data-t="' + esc(t.id) + '">NO</button>'; }
+    if (t.my_kind === 'invited') { line = esc(personName(t.host)) + ' invited you · ' + Number(t.n) + ' players · ' + (t.clock === 'daily' ? 'Daily' : 'Live'); btn = '<button type="button" class="gold-btn" data-on="accept" data-t="' + esc(t.id) + '">JOIN</button><button type="button" class="ghost-btn" data-on="decline" data-t="' + esc(t.id) + '">NO</button>'; }
     else if (t.status === 'lobby') { line = 'Waiting to start · with ' + esc(who); btn = '<button type="button" class="ghost-btn" data-on="lobby" data-t="' + esc(t.id) + '">OPEN</button>'; }
     else if (t.status === 'active') { line = (t.turn_seat === mine ? '<b>Your turn</b>' : 'Their turn') + ' · with ' + esc(who); btn = '<button type="button" class="' + (t.turn_seat === mine ? 'gold-btn' : 'ghost-btn') + '" data-on="play" data-t="' + esc(t.id) + '">PLAY</button>'; }
     else { line = (t.winner_seat === mine ? 'You won' : t.status === 'closed' ? 'Closed' : 'Finished') + ' · with ' + esc(who); btn = t.status === 'finished' ? '<button type="button" class="ghost-btn" data-on="play" data-t="' + esc(t.id) + '">VIEW</button>' : ''; }
@@ -1581,7 +1581,7 @@
   }
   function otLobbyHtml() {
     var t = OT.lobby; if (!t) return '<div class="panel"><p class="wow-dim">Loading.</p></div>';
-    var h = '<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="wow-h4">TABLE · ' + t.n + ' PLAYERS · ' + (t.clock === 'daily' ? 'DAILY' : 'LIVE') + ' · BOTS AT ' + esc(t.level) + '</div>';
+    var h = '<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="wow-h4">TABLE · ' + Number(t.n) + ' PLAYERS · ' + (t.clock === 'daily' ? 'DAILY' : 'LIVE') + ' · BOTS AT ' + esc(t.level) + '</div>';
     if (OT.err) h += '<div class="wow-err">' + esc(OT.err) + '</div>';
     var joined = 0;
     for (var i = 0; i < t.n; i++) {
@@ -1702,7 +1702,7 @@
       var seat = r.seat != null ? r.seat : t.my_seat;
       if (gameRoot) teardown();
       var st = withBoard(r.view, null);
-      G = { save: onlineSave(t, seat), st: st, L: layout(st), mode: null, sel: null, hj: null, disp: null, armEnd: 0, log: [], busy: 0, botRun: 0, stats: null,
+      G = { save: onlineSave(t, seat), st: st, L: layout(st), mode: null, sel: null, hj: null, disp: null, armEnd: 0, log: [], busy: 0, botRun: 0, stats: null, dismissed: {},
         on: { tid: tid, table: t, skew: t.now ? Date.parse(t.now) - Date.now() : 0, q: [], playing: 0, busy: 0, chat: [], chatAfter: 0, unread: 0, nudged: '', sock: null, nudgeT: 0, clockT: 0, tab: 'chat', to: null } };
       if (setupRoot && setupRoot.parentNode) setupRoot.parentNode.removeChild(setupRoot); setupRoot = null; visWatch();
       var list = host.querySelector('.wbwa-root'); if (list) list.style.display = 'none';
