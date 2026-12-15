@@ -430,7 +430,7 @@
     showSetup();
   }
   function close() {
-    teardown(); otLobbyStop(); OT.paint = null;
+    teardown(); otLobbyStop(); OT.paint = null; OT.list = null; OT.view = 'list'; OT.soldiers = null; OT.pick = []; OT.lobby = null; OT.err = '';
     if (setupRoot && setupRoot.parentNode) setupRoot.parentNode.removeChild(setupRoot);
     gameRoot = setupRoot = null; G = null;
     if (ownOv) { ownOv.remove(); ownOv = null; host = null; return; }
@@ -1471,7 +1471,12 @@
     // Realtime (Supabase broadcast, private topics): one socket, any number of topics. on(topic, event, payload); ok(topic)
     function listen(topics, on, ok) {
       var s = sb(), tok = null;
-      var me = { ws: null, ref: 0, hb: 0, retry: 0, dead: false, joined: {} };
+      var me = { ws: null, ref: 0, hb: 0, retry: 0, dead: false, joined: {}, opened: 0, used: 0 };
+      // No retry loop (owner rule: no polling). A dropped socket gets one retry 3 s later if it had been up; after that it
+      // reconnects only when the tab comes back into view or the phone comes back online. The keepalive runs only while visible.
+      function hbOn() { clearInterval(me.hb); me.hb = 0; if (!doc.hidden && me.ws && me.ws.readyState === 1) me.hb = setInterval(function () { snd('phoenix', 'heartbeat', {}); }, 25e3); }
+      function wake() { if (me.dead) return; if (doc.hidden) { clearInterval(me.hb); me.hb = 0; return; } if (me.ws && me.ws.readyState <= 1) { if (me.ws.readyState === 1) { snd('phoenix', 'heartbeat', {}); hbOn(); } return; } clearTimeout(me.retry); connect(); }
+      doc.addEventListener('visibilitychange', wake); global.addEventListener('online', wake);
       function snd(t, ev, p) { try { if (me.ws && me.ws.readyState === 1) { me.ws.send(JSON.stringify({ topic: t, event: ev, payload: p, ref: String(++me.ref) })); return true; } } catch (e) { } return false; }
       function connect() {
         try { tok = s.session().access_token; } catch (e) { tok = null; }
@@ -1481,7 +1486,7 @@
         ws.onopen = function () {
           if (me.ws !== ws) return;
           topics.forEach(function (t) { snd('realtime:' + t, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, private: true }, access_token: tok }); });
-          clearInterval(me.hb); me.hb = setInterval(function () { snd('phoenix', 'heartbeat', {}); }, 25e3);
+          me.opened = 1; me.used = 0; hbOn();
         };
         ws.onmessage = function (ev) {
           if (me.ws !== ws) return;
@@ -1496,14 +1501,15 @@
         ws.onclose = function () {
           if (me.ws !== ws) return;
           clearInterval(me.hb); topics.forEach(function (t) { if (me.joined[t] && ok) ok(t, false); }); me.joined = {};
-          if (!me.dead) me.retry = setTimeout(connect, 4000);
+          me.ws = null; var was = me.opened; me.opened = 0;
+          if (!me.dead && was && !me.used && !doc.hidden) { me.used = 1; me.retry = setTimeout(connect, 3000); }
         };
       }
       connect();
       return {
         send: function (t, ev, p) { return !!me.joined[t] && snd('realtime:' + t, 'broadcast', { type: 'broadcast', event: ev, payload: p }); },
         up: function (t) { return !!me.joined[t]; },
-        close: function () { me.dead = true; clearInterval(me.hb); clearTimeout(me.retry); try { if (me.ws) me.ws.close(); } catch (e) { } me.ws = null; }
+        close: function () { me.dead = true; clearInterval(me.hb); clearTimeout(me.retry); doc.removeEventListener('visibilitychange', wake); global.removeEventListener('online', wake); try { if (me.ws) me.ws.close(); } catch (e) { } me.ws = null; }
       };
     }
     return {
@@ -1710,7 +1716,7 @@
   function withBoard(v, prev) { var s = Object.assign({}, v); if (!s.board) s.board = prev ? prev.board : (G && G.st && G.st.board); return s; }
   // how many cards a seat holds: the server sends a count for everyone else
   function cnt(st, i) { var h = st.hands[i]; return h && h.n != null ? h.n : W.sum(h); }
-  function pts(st, i) { return st.points && st.points[i] != null && !isMe(i) ? st.points[i] : W.points(st, i, isMe(i) || st.phase === 'over'); }
+  function pts(st, i) { return st.points && st.points[i] != null && !isMe(i) ? st.points[i] : W.points(st, i, isMe(i) || (!!(G && G.on) && st.phase === 'over')); }
   // a copy the rules can check a move against: others' hands made whole from what the table has seen, the deck as cards
   function checkState(st) {
     var b = st.board, s = Object.assign({}, st); s.board = null; s = JSON.parse(JSON.stringify(s)); s.board = b;
@@ -1736,7 +1742,7 @@
     if (!G || !G.on || !r) return;
     if (r.table) onlineTable(r.table);
     if (r.view) G.on.q.push(r);
-    if (!G.on.playing) drainOnline();
+    if (!G.on.playing) drainOnline().catch(function () { if (G && G.on) G.on.playing = false; });
   }
   function onlineTable(t) {
     var on = G.on; if (!t) return;
@@ -1802,7 +1808,6 @@
     visWatch();
     chatLoad();
     clockPaint(true);
-    if (global.WBW_BELT_VOICE_HOOK) try { global.WBW_BELT_VOICE_HOOK(on); } catch (e) { }
   }
   function onlineUnwire() {
     var on = G && G.on; if (!on) return;
@@ -1812,7 +1817,7 @@
     on.voice = null;
   }
   // the end of the players row: the voice button lives here once voice is in
-  function onlineChipTail() { var on = G && G.on; if (!on || !global.WBW_BELT_VOICE_CHIP) return ''; try { return global.WBW_BELT_VOICE_CHIP(on) || ''; } catch (e) { return ''; } }
+  function onlineChipTail() { return ''; }
   function openMoreOnline() {
     var on = G.on;
     openSheet('Table', function () {
@@ -1938,5 +1943,5 @@
 
 
 
-  global.WBW_WOW_UI = { open: open, close: close, openTable: function (hostEl, tid) { injectCss(); opts0 = {}; if (hostEl) host = hostEl; startOnline(tid); }, _g: function () { return G; }, _act: function (a) { return doAct(a); }, _fast: function (v) { FAST = v; } };
+  global.WBW_WOW_UI = { open: open, close: close, openTable: function (hostEl, tid) { if (hostEl) host = hostEl; if (!host || !tid) return; injectCss(); opts0 = {}; startOnline(tid); }, _g: function () { return G; }, _act: function (a) { return doAct(a); }, _fast: function (v) { FAST = v; } };
 })(typeof window !== 'undefined' ? window : this);
