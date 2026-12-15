@@ -579,12 +579,13 @@
     zoomEvents(area);
     G.onResize = function () { fitBoard(); };
     global.addEventListener('resize', G.onResize);
+    if (global.ResizeObserver) { G.ro = new global.ResizeObserver(function () { if (!G || !gameRoot) return; var a = $('.wow-area'); if (!a) return; var k = a.clientWidth + 'x' + a.clientHeight; if (k !== G.roK) { G.roK = k; fitBoard(); } }); G.ro.observe(area); }
     G.onVis = function () { if (doc.hidden) stopBots(); else if (G && G.on) { onlineRefresh(); chatLoad(); clockPaint(true); } else if (G && !myTurn() && G.st.phase !== 'over') runBots(); };
     doc.addEventListener('visibilitychange', G.onVis);
   }
   function teardown() {
     stopBots(); onlineUnwire();
-    if (G) { global.removeEventListener('resize', G.onResize); doc.removeEventListener('visibilitychange', G.onVis); }
+    if (G) { global.removeEventListener('resize', G.onResize); doc.removeEventListener('visibilitychange', G.onVis); if (G.ro) { G.ro.disconnect(); G.ro = null; } }
     if (gameRoot && gameRoot.parentNode) gameRoot.parentNode.removeChild(gameRoot);
     gameRoot = null;
   }
