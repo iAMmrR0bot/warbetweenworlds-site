@@ -10,6 +10,14 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
   if (!d || typeof d !== 'object') d = {};
+  if (d.kind === 'arcade_release' && d.cabinet === 'groovin-glute') {
+    e.waitUntil(self.registration.showNotification('WAR BETWEEN WORLDS', {
+      body: 'Get your dancing shoes on generals, “Groovin’ Glute” has arrived - CLICK TO PLAY!',
+      tag: 'wbw-release-groovin-glute', renotify: false, icon: 'icons/wbw-192.png',
+      data: { kind: 'arcade_release', cabinet: 'groovin-glute' }
+    }));
+    return;
+  }
   if (d.kind === 'fellow_invite') {
     var inviteGame = typeof d.invite_game_id === 'string' && GID.test(d.invite_game_id)
       ? d.invite_game_id.toLowerCase() : null;
@@ -94,6 +102,17 @@ function acceptInviteClick(client, gameId) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var data = e.notification.data || {};
+  if (data.kind === 'arcade_release' && data.cabinet === 'groovin-glute') {
+    var cabinetUrl = new URL('arcade/groovin-glute/', self.registration.scope);
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i], url = new URL(c.url);
+        if (url.origin === cabinetUrl.origin && url.pathname === cabinetUrl.pathname && typeof c.focus === 'function') return c.focus();
+      }
+      return self.clients.openWindow(cabinetUrl.href);
+    }));
+    return;
+  }
   var invite = data.kind === 'fellow_invite';
   var arcade = data.kind === 'arcade';
   var belt = data.kind === 'belt';
