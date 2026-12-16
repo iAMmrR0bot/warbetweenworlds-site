@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6q5lRveZSKhsOqmMoLQEbVDQ39NJ01tqCGHF1KYPbHc='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bq11+26RR8bWs5MajWOboHvTXN+PaBHywkEEPQzctG0='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#0a111c;color:#f9e2b6;overflow:hidden;color-scheme:dark}body{font:600 14px system-ui;display:grid;place-items:center}.shell{position:relative;width:min(100%,480px);height:100%;max-height:980px;isolation:isolate;background:#152638}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 17px auto;pointer-events:none;display:flex;justify-content:space-between;align-items:start;text-shadow:0 2px 6px #111}.eyebrow{font-size:9px;letter-spacing:.24em;color:#e8a872}.score{font:700 28px Georgia;line-height:1.1}.chip{margin-top:2px;padding:7px 12px;border:1px solid #a779517f;background:#16202ad9;border-radius:20px;font-size:12px}.chip b{color:#ffc46c}.overlay{position:absolute;inset:0;display:grid;align-items:end;padding:23px 20px max(28px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(0deg,#0b111c 2%,#0b111cee 19%,#0b111c00 55%)}.overlay[hidden]{display:none}.intro{pointer-events:auto;text-align:left;max-width:375px}.stamp{margin-bottom:3px;color:#f1ad76;font-size:10px;letter-spacing:.22em}.intro h1{font:700 clamp(41px,13vw,64px)/.88 Georgia;margin:10px 0 13px;letter-spacing:-.065em;text-shadow:0 3px 22px #000}.intro p{color:#f2d7ad;line-height:1.4;margin:0 0 14px;font-weight:500}.intro button{min-height:51px;width:100%;border:1px solid #ffd58e;border-radius:7px;background:linear-gradient(105deg,#f0ad5e,#fbd397);color:#29181a;font:750 14px system-ui;letter-spacing:.11em;cursor:pointer}.intro small{display:block;text-align:center;margin-top:10px;color:#c9bca6;font-size:11px}.pause{position:absolute;top:max(70px,calc(env(safe-area-inset-top) + 52px));right:17px;min-width:44px;min-height:44px;background:#111d2cc9;color:#ffe2b2;border:1px solid #cfb18566;border-radius:50%;font-size:15px}.pause[hidden]{display:none}.tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #c997624c;border-radius:18px;background:#0e172ad9;color:#ffe6bf;padding:8px 13px;font-weight:700;letter-spacing:.095em;font-size:10px;pointer-events:none}*:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .paint-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#backdrop{z-index:-2}.gpucanyon{z-index:-1}#world{position:relative}.shot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;width:74px;min-height:50px;background:#221822d9;color:#ffe2a5;border:1px solid #aa784e;border-radius:9px;font:700 15px Georgia;letter-spacing:.08em}.shot small{display:block;font:500 9px system-ui;color:#dcb986}.shot[data-ready=true]{background:linear-gradient(130deg,#a46232,#482d2a);border-color:#f1bd78}.shot:disabled{opacity:.58}.firekiss{letter-spacing:.13em}
@@ -104,8 +104,22 @@ body.dash-offscreen #cover[data-scene="ready"] :is(#titlePlate,#titleAir){animat
 /* Intrinsic canvas dimensions from the last frame must never stretch the viewport on resume. */
 body{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .shell{min-height:0;min-width:0;overflow:hidden}
+#pace{left:14px;right:auto;width:117px;padding:8px 10px 9px;min-height:54px;background:linear-gradient(165deg,#211c17f2,#0d121cea);color:#ffe6bc;border-radius:5px;border-color:#efbd767d;font:700 11px system-ui;letter-spacing:.1em;touch-action:manipulation;user-select:none}
+#pace[aria-pressed=true]{border-color:#fff0aa;background:linear-gradient(135deg,#80380f,#372010);box-shadow:0 0 20px #ffb54870}
+#pace:disabled{color:#d2c1b2}
+#pace small{display:block;font:600 9px system-ui;letter-spacing:.12em;margin-top:3px}
+#pace i{display:block;background:#090c11;border-radius:2px;overflow:hidden;margin:5px auto 0}
+#pace b{display:block;height:4px;background:linear-gradient(90deg,#eda744,#fff1ac);transform-origin:left}
+#pace:disabled b{background:#9bb7ba}
+#banter{bottom:max(92px,calc(env(safe-area-inset-bottom) + 68px));max-width:290px;width:83%;pointer-events:none}
+#gateChallenge{left:14px;bottom:max(91px,calc(env(safe-area-inset-bottom) + 68px))}
+#paceScore{display:block;font:700 12px system-ui;letter-spacing:.04em;line-height:1.2;color:#ffdc94;text-align:right}
+#paceScore.hot{color:#ffefaf;text-shadow:0 1px 10px #ed8a22}
+#hud .chip{border-radius:6px;text-align:right;padding:6px 9px;color:#e6c49a}
+#hud .score{font-size:clamp(17px,5vw,22px)}
+#fire[data-seal=true]{background:linear-gradient(160deg,#7f244e,#46112d);border-color:#ff9aac;box-shadow:0 0 21px #ff38825e;color:#fff1cd;width:110px;min-height:54px}
 </style>
-<main class="shell" aria-label="CAMEL DASH 2: THE HEAT (DEMO)"><canvas id="backdrop" class="paint-layer" aria-hidden="true"></canvas><canvas id="world" aria-label="Moon Gate canyon course"></canvas><div id="hud"><div><div class="eyebrow" id="chapterName">THE BROKEN FRONT</div><div class="score" id="distance">0 m</div></div><div class="chip">✦ <b id="coins">0</b></div></div><div id="crown" hidden><b>THE CINDER KING</b><span id="plates"></span><i id="fuse"></i></div><button class="shot" id="fire" hidden aria-label="Call Gloop to ride shotgun"><span>CALL GLOOP</span><small></small></button><button class="pause" style="top:max(122px,calc(env(safe-area-inset-top) + 104px))" id="audio" type="button" aria-pressed="false" aria-label="Sound is off" hidden>♪</button><button class="pause" id="pause" hidden aria-label="Pause or resume"><i></i></button><div class="tip" id="tip" hidden></div><aside class="banter" id="banter" aria-live="polite" hidden><strong></strong><span></span></aside><button class="gate-challenge" id="gateChallenge" hidden>HOLD THE LINE <small>OPTIONAL · +20 SPOILS</small></button><section id="gallery" hidden aria-label="Optional Hold the Line checkpoint"><div id="gaArt"><div id="gaEnemy" hidden></div><div id="gaReticle"></div></div><div id="gaHud"><div class="stamp">MOON GATE · HOLD THE LINE</div><strong id="gaScore" aria-live="polite">0 / 5 HITS</strong><b id="gaClock">12.0 s</b><p id="gaWarning">Drag to aim. Tap Fire when you’re lined up.</p></div><div id="gaDialogue" hidden><div class="stamp">BREATHER · JUST TALK</div><button data-quip="0">Gloop, I have swamp ass.</button><button data-quip="1">Wowza. I am sweating bullets.</button><button data-quip="2">Anyone got an ice pack?</button><p id="gaReply" aria-live="polite"></p></div><div id="gaControls"><button id="gaZoom">ZOOM</button><button id="gaCover">DUCK</button><button id="gaFire">FIRE</button><button id="gaLeave">BACK TO RUN</button></div></section><div id="restFade" aria-hidden="true"></div><section id="interlude" hidden aria-label="Between battlefield levels"><canvas id="restFx" aria-hidden="true"></canvas><div id="coolHud"><div id="coolStamp" class="stamp"></div><h2 id="coolTitle"></h2><p id="coolBanter"></p><button id="coolNext" type="button"></button></div></section><div id="findStatus" role="status" hidden></div><div id="cover" class="overlay" data-scene="ready"><div id="titlePlate" aria-hidden="true"></div><div id="titleAir" aria-hidden="true"></div><div id="titleShade" aria-hidden="true"></div><section class="intro"><div class="stamp" id="stamp">THE BROKEN FRONT</div><h1 id="title">CAMEL DASH 2:<em>THE HEAT (DEMO)</em></h1><p id="line" role="status"></p><button id="start" type="button">Start</button><button type="button" id="caseBtn">Treasures</button><label class="blood-control"><input id="bloodPref" type="checkbox"> Blood effects</label><small>Swipe to turn, jump or slide · Drag low for spoils</small></section></div><dialog id="case"><h2>Desert treasures</h2><p id="tally"></p><div id="shelf"></div><p>Look for the blue flame beyond the turn. Jump through it to claim a relic.</p><form method="dialog"><button>Back</button></form></dialog></main>
+<main class="shell" aria-label="CAMEL DASH 2: THE HEAT (DEMO)"><canvas id="backdrop" class="paint-layer" aria-hidden="true"></canvas><canvas id="world" aria-label="Moon Gate canyon course"></canvas><div id="hud"><div><div class="eyebrow" id="chapterName">THE BROKEN FRONT</div><div class="score" id="distance">0 m</div></div><div class="chip"><span id="paceScore">0 PTS</span>✦ <b id="coins">0</b></div></div><div id="crown" hidden><b>THE CINDER KING</b><span id="plates"></span><i id="fuse"></i></div><button class="shot" id="pace" type="button" aria-pressed="false" aria-keyshortcuts="Shift" hidden><span>SPRINT</span><small>2× POINTS</small><i aria-hidden="true"><b id="paceFill"></b></i></button><button class="shot" id="fire" hidden aria-label="Call Gloop to ride shotgun"><span>CALL GLOOP</span><small></small></button><button class="pause" style="top:max(122px,calc(env(safe-area-inset-top) + 104px))" id="audio" type="button" aria-pressed="false" aria-label="Sound is off" hidden>♪</button><button class="pause" id="pause" hidden aria-label="Pause or resume"><i></i></button><div class="tip" id="tip" hidden></div><aside class="banter" id="banter" aria-live="polite" hidden><strong></strong><span></span></aside><button class="gate-challenge" id="gateChallenge" hidden>HOLD THE LINE <small>OPTIONAL · +20 SPOILS</small></button><section id="gallery" hidden aria-label="Optional Hold the Line checkpoint"><div id="gaArt"><div id="gaEnemy" hidden></div><div id="gaReticle"></div></div><div id="gaHud"><div class="stamp">MOON GATE · HOLD THE LINE</div><strong id="gaScore" aria-live="polite">0 / 5 HITS</strong><b id="gaClock">12.0 s</b><p id="gaWarning">Drag to aim. Tap Fire when you’re lined up.</p></div><div id="gaDialogue" hidden><div class="stamp">BREATHER · JUST TALK</div><button data-quip="0">Gloop, I have swamp ass.</button><button data-quip="1">Wowza. I am sweating bullets.</button><button data-quip="2">Anyone got an ice pack?</button><p id="gaReply" aria-live="polite"></p></div><div id="gaControls"><button id="gaZoom">ZOOM</button><button id="gaCover">DUCK</button><button id="gaFire">FIRE</button><button id="gaLeave">BACK TO RUN</button></div></section><div id="restFade" aria-hidden="true"></div><section id="interlude" hidden aria-label="Between battlefield levels"><canvas id="restFx" aria-hidden="true"></canvas><div id="coolHud"><div id="coolStamp" class="stamp"></div><h2 id="coolTitle"></h2><p id="coolBanter"></p><button id="coolNext" type="button"></button></div></section><div id="findStatus" role="status" hidden></div><div id="cover" class="overlay" data-scene="ready"><div id="titlePlate" aria-hidden="true"></div><div id="titleAir" aria-hidden="true"></div><div id="titleShade" aria-hidden="true"></div><section class="intro"><div class="stamp" id="stamp">THE BROKEN FRONT</div><h1 id="title">CAMEL DASH 2:<em>THE HEAT (DEMO)</em></h1><p id="line" role="status"></p><button id="start" type="button">Start</button><button type="button" id="caseBtn">Treasures</button><label class="blood-control"><input id="bloodPref" type="checkbox"> Blood effects</label><small>Swipe to turn, jump or slide · Drag low for spoils</small></section></div><dialog id="case"><h2>Desert treasures</h2><p id="tally"></p><div id="shelf"></div><p>Look for the blue flame beyond the turn. Jump through it to claim a relic.</p><form method="dialog"><button>Back</button></form></dialog></main>
 <script>
 'use strict';
 const canvas=document.getElementById('world');
@@ -123,6 +137,12 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 // Scale vertical velocity and gravity together to preserve v²/(2g).
 const jumpRate=1.2, launchSpeed=10.6*jumpRate, gravity=22*jumpRate*jumpRate;
 const sunMarks=[154,165,177],sunReward=5;
+// The seal and the contextual button share one target. A broken seal never
+// spends the player's regular summon on the synthetic click after a touch.
+function sealTarget(s){
+ const next=s.rows.find(q=>!q.used);
+ return next?.seal&&!next.broken&&next.at-s.d<=33?next:null;
+}
 const slideSpan=.84;
 function create(seed=2201,level=1,wardRoll=Math.random()){
  const rank=Math.min(level,6), target=180+(rank-1)*24;
@@ -139,10 +159,10 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  function plan(){
    // Recombine short movement phrases, with sight lines at each arch.
    const phrases=['RDSJLS','LSJRDS','RJLDSJ','LDJRSD','DSRJLD','JRDSJL','LJDRSJ','SDLRJD','DLJDRJ','RJDLJD','JDLJRD','LRJDJS'];
-   let at=272,lane=0,prior=-1;
+   let at=272,lane=0,prior=-1,lastVault=0,lastSeal=0;
    for(const end of [...stations,finish]){
      while(at<end-32){
-       const pace=Math.min(1,(rank-1)*.105+.64*at/finish);
+       const pace=Math.min(1,.23+(rank-1)*.095+.74*at/finish);
        const count=Math.min(phrases.length,4+Math.floor(9*pace));
        let n=Math.floor(r()*count);
        if(n===prior)n=(n+1)%count;
@@ -156,8 +176,13 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
            lane=to;
          }else if(a==='S')lane=0;
          else if(pace>.36&&r()<pace*.78)lane=lane===0?dir:0;
-         course.push({at,a,lane});
-         const gap=1.73-.78*pace+(r()-.5)*.21;
+         // Every few lines the gold bends over a stack. The neighboring lane stays open.
+         const seal=lastSeal===0||(at-lastSeal>top*(9-4.5*pace)&&a!=='D'&&a!=='J');
+         if(seal)lastSeal=at;
+         const vault=!seal&&at-lastVault>top*(7.3-3.6*pace)&&a!=='D'&&a!=='J';
+         if(vault)lastVault=at;
+         course.push({at,a,lane,vault,seal});
+         const gap=1.65-.72*pace+(r()-.5)*.21;
          at+=Math.round(top*Math.max(.97,gap));
        }
      }
@@ -167,13 +192,23 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  let cursor=0;
 
  let rng=seed>>>0;const r=()=>((rng=Math.imul(rng^rng>>>16,0x45d9f3b)+0x9e3779b9>>>0)/4294967296);
- const s={finish,target,stations,relic,ward,shield:0,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turned:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,next:118,dead:null,stage:0,lastZ:0,events:0};
+ const s={finish,target,stations,relic,ward,shield:0,stamina:5,recover:0,sprinting:false,boost:0,points:0,vaults:0,seals:0,lastBlast:-1,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turned:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,next:118,dead:null,stage:0,lastZ:0,events:0};
  function row(at,cells,hint,coinLane,air=false){
    if(at<=s.lastZ)throw Error('row order'); s.lastZ=at;
    s.rows.push({at,cells,hint,action:cells[1]==='rift'?'jump':cells.every(x=>x==='banner')?'duck':null,used:false,items:Array.from({length:5},(_,i)=>({at:at-7+i*1.8,lane:coinLane,h:air?1.2+1.65*Math.sin(i/4*Math.PI*.5):.5,taken:false}))});
  }
  // Teach each move alone, then combine lane reads with vertical moves.
  // Retry uses the same route. Keep the approach to the bend uncluttered.
+ function vaultLine(at,lane){
+   const safe=lane===0?(level%2?1:-1):0;
+   const cells=['stack','stack','stack'];cells[safe+1]=null;
+   row(at,cells,'JUMP FOR GOLD',lane);
+   const q=s.rows[s.rows.length-1];
+   q.vault=true;q.action='jump';
+   // An early leap misses the low lead-in. A late one clips the stack.
+   const heights=[.5,.5,1.46,2.12,2.71];
+   q.items.forEach((coin,i)=>{coin.h=heights[i];coin.risk=true;});
+ }
  function gate(at,lane){
    const cells=['stack','stack','stack'];cells[lane+1]=null;
    row(at,cells,lane===1?'SWIPE RIGHT':'SWIPE LEFT',lane);
@@ -207,6 +242,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  s.next=137;
  // The gate is a checkpoint. Only a victory can bank the chapter.
  function beginBoss(){
+   s.finishTime=s.finishTime??s.t;s.sprinting=false;s.boost=0;
    s.boss={phase:'enter',time:1.65,span:1.65,hp:3,hearts:3,attack:0,lane:0,cycle:0};
    s.riderAmmo=0;s.rider=1;s.buffer=0;
  }
@@ -238,7 +274,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
     }
     case 'cast':
      if(--b.hp)phase('hit',.65);
-     else {s.coins+=20;phase('fall',1.8);}
+     else {s.coins+=20;s.points+=200;phase('fall',1.8);}
      break;
     case 'fall':phase('won',Infinity);break;
    }
@@ -253,12 +289,24 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
     }
     s.steerX=null;s.lane=clamp(s.lane+(a==='left'?-1:1),-1,1);s.events++;return;
    }
+  if(a==='sprint'){
+    if(s.boss)return;
+    if(s.sprinting){s.sprinting=false;s.recover=.75;}
+    else if(s.stamina>=1){s.sprinting=true;s.recover=0;}
+    return;
+  }
   if(a==='shoot'){
    if(s.boss){
      if(s.boss.phase==='open')phase('cast',.26);
      return;
    }
-   if(s.coins-s.spent<5||s.rider>0)return;
+   const wall=sealTarget(s);
+   if(wall){
+     wall.broken=true;wall.brokenAt=s.t;wall.cells[wall.items[0].lane+1]=null;
+     s.seals++;s.lastBlast=s.t;s.cleared++;s.kick=.28;
+     return;
+   }
+   if(s.t-s.lastBlast<.42||s.coins-s.spent<5||s.rider>0)return;
    s.spent+=5;s.rider=8;s.riderAmmo=2;s.riderGap=.58;
    return;
   }
@@ -284,7 +332,13 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
     if(q){s.riderAmmo--;s.riderGap=.85;s.fireFx=.24;s.fireTarget={at:q.at,lane:l-1};s.cleared++;q.cells=q.cells.slice();q.cells[l]=null;}
    }
    s.fireFx=Math.max(0,s.fireFx-dt);s.trip=Math.max(0,s.trip-dt);s.tripLock=Math.max(0,s.tripLock-dt);
-   s.speed=Math.min(s.boss?22:top,initial+s.d*.033)*(s.trip>0?.70:1);s.d+=s.speed*dt;s.gait+=dt*(2.02+Math.max(0,s.speed-14)*.033);
+   if(s.sprinting){
+     s.stamina=Math.max(0,s.stamina-dt);
+     if(s.stamina<1e-8){s.stamina=0;s.sprinting=false;s.recover=.75;}
+   }else if(s.recover>0)s.recover=Math.max(0,s.recover-dt);
+   else s.stamina=Math.min(5,s.stamina+dt*.5);
+   s.boost=clamp(s.boost+(s.sprinting?4:-5)*dt,0,1);
+   s.speed=Math.min(s.boss?22:top,initial+s.d*.033)*(s.trip>0?.70:1)*(1+.28*s.boost);s.d+=s.speed*dt;s.gait+=dt*(2.02+Math.max(0,s.speed-14)*.033);
    s.turnWarn=Math.max(0,s.turnWarn-dt);
    if(!s.turned&&s.d>=BEND&&s.turnQueued)s.turned=true;
    if(!s.turned&&s.d>BEND+s.speed*.16){s.dead='turn';return;}
@@ -297,13 +351,16 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
      else s.sunFailed=true;
    }
    if(s.turned&&s.suns===sunMarks.length&&!s.sunPaid){
-     s.sunPaid=true;s.coins+=sunReward;
+     s.sunPaid=true;s.coins+=sunReward;s.points+=sunReward*10;
    }
    if(s.buffer>0&&s.y===0&&s.vy===0){
      s.vy=launchSpeed;s.buffer=0;s.slide=0;s.kick=.27;s.events++;
    }
    if(s.y>0||s.vy>0){
-     s.y+=(s.vy-.5*gravity*dt)*dt;s.vy-=gravity*dt;
+     // Use the same pace factor for vertical and forward travel.
+     // Toggling during flight changes timing but preserves the arc over the road.
+     const airStep=dt*(1+.28*s.boost);
+     s.y+=(s.vy-.5*gravity*airStep)*airStep;s.vy-=gravity*airStep;
      if(s.y<=0){
        s.y=s.vy=0;s.landedAt=s.t;
        if(s.airDuck){s.slide=slideSpan;s.kick=.28;s.airDuck=false;s.events++;}
@@ -316,8 +373,15 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
     const pat=patterns[Math.floor(r()*patterns.length)];row(s.next,pat.cells,pat.act==='duck'?'LOW BANNERS':pat.act==='jump'?'RIFT AHEAD':'',pat.open,pat.act==='jump');s.next+=s.speed*1.27+8+r()*5;}
    if(s.next>=222&&!course.length)plan();
    while(cursor<course.length&&course[cursor].at<s.d+FAR+16){
-     const {at,a,lane}=course[cursor++];
-     if(a==='S')row(at,['stack',null,'stack'],'FOLLOW THE SPOILS',0);
+     const {at,a,lane,vault,seal}=course[cursor++];
+     if(seal){
+       const cells=['stack','stack','stack'];
+       cells[lane===0?(level%2?0:2):1]=null;
+       cells[lane+1]='seal';
+       row(at,cells,'',lane);
+       s.rows[s.rows.length-1].seal=true;
+     }else if(vault)vaultLine(at,lane);
+     else if(a==='S')row(at,['stack',null,'stack'],'FOLLOW THE SPOILS',0);
      else if(a==='R'||a==='L')gate(at,lane);
      else crossing(at,lane,a==='J');
    }
@@ -336,7 +400,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
        const f=clamp((q.at-d0)/(s.d-d0),0,1), lane=clamp(Math.round((x0+(s.x-x0)*f)/TRACK),-1,1);
        const y=y0+(s.y-y0)*f, kind=q.cells[lane+1];
        if(s.shield>0&&kind){if(kind!=='rift'){q.cells=q.cells.slice();q.cells[lane+1]=null;}s.kick=.27;}
-       else if((kind==='stack'&&y<.72)||(kind==='rift'&&y<.76)||(kind==='banner'&&!(s.slide>0&&y<.18))){
+       else if(kind==='seal'||(kind==='stack'&&y<.72)||(kind==='rift'&&y<.76)||(kind==='banner'&&!(s.slide>0&&y<.18))){
          const drift=Math.abs(x0+(s.x-x0)*f-TRACK*lane);
          const graze=kind==='stack'&&(drift>=1.01||y>=.56);
          if(graze&&s.tripLock===0){s.trip=.48;s.tripLock=4.3;s.trips++;s.kick=.30;}
@@ -348,13 +412,22 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
          else if(!kind&&lane===q.items[0].lane)s.mastered|=1;
        }
      }
-     for(const c of q.items)if(!c.taken&&d0<c.at&&s.d>=c.at&&Math.abs(s.x-TRACK*c.lane)<1.06&&Math.abs(s.y+.48-c.h)<1.10){c.taken=true;s.coins++;s.kick=Math.max(s.kick,.11);}
+     for(const c of q.items){
+       if(c.taken||d0>=c.at||s.d<c.at)continue;
+       const f=(c.at-d0)/(s.d-d0);
+       if(Math.abs(x0+(s.x-x0)*f-TRACK*c.lane)>=1.06)continue;
+       if(Math.abs(y0+(s.y-y0)*f+.48-c.h)>=(c.risk?.79:1.10))continue;
+       c.taken=true;s.coins++;s.points+=s.sprinting?20:10;if(!s.sprinting)q.normalCoin=true;s.kick=Math.max(s.kick,.11);
+     }
    }
    for(const q of s.rows){
      if(!q.scored&&s.d>=q.items[4].at){
        q.scored=true;
        s.chain=q.items.every(c=>c.taken)?s.chain+1:0;
        if(s.chain>s.longest)s.longest=s.chain;
+       if(q.vault&&s.chain){
+         s.vaults++;s.vaultAt=s.t;s.vaultBonus=q.normalCoin?50:100;s.points+=s.vaultBonus;
+       }
        if(s.chain&&s.chain%5===0)s.flashAt=s.t;
      }
    }
@@ -504,6 +577,7 @@ function camelFoley(){
      if(p==='cast')play(kit.sweep,.89,0,2.2);
      if(p==='hurt'||p==='hit'||p==='fall'){play(kit.hit,.78,0,p==='fall'?.52:.89);play(kit.land,.85);}
    }
+   if(old.t<s.lastBlast&&s.t>=s.lastBlast){play(kit.split,.84);play(kit.hit,.6,0,1.25);}
    if(old.d<145&&s.d>=145)play(kit.land,.78,-.5,.55);
    if(s.coins>old.coins)play(kit.coin,.32,0,.88+(s.coins%4)*.027);
    if(old.y<.025&&s.y>.07)play(kit.takeoff,.44);
@@ -933,7 +1007,45 @@ function gate(z){
  for(const a of [-1,1]){const x=a*4.43;for(let y=.44;y<2.65;y+=.46)line(proj(x-.39,y,z-1.07),proj(x+.38,y,z-1.07),'#513d4e96',.8);}
 
 }
+function drawSeal(x,z){
+ const [px,py,k]=proj(x,0,z);
+ ctx.save();ctx.translate(px,py);ctx.scale(k,k);
+ ellipse(0,0,1.24,.24,'#130d12bf');
+ const crate=camelArt.crate;
+ if(crate?.naturalWidth){
+   for(let i=0;i<3;i++)ctx.drawImage(crate,-1.13,-1.28-i*1.13,2.26,1.35);
+ }else{ctx.fillStyle='#743a36';ctx.fillRect(-1.12,-3.5,2.24,3.5);}
+ ctx.fillStyle='#330e29a8';ctx.fillRect(-1.11,-3.43,2.22,3.43);
+ for(const a of [-1,1]){
+   line([a*1.08,-.05],[a*1.08,-3.52],'#ae8059',.08);
+   line([a,-.18],[-a,-3.36],'#350d1c',.23);
+   line([a,-.18],[-a,-3.36],'#eb5985',.06);
+ }
+ glowAt(0,-1.87,1.68,'#ff3074cb');
+ ellipse(0,-1.87,.76,.76,'#40132e');
+ ctx.beginPath();ctx.arc(0,-1.87,.73,0,TAU);ctx.strokeStyle='#ffb1a0';ctx.lineWidth=.075;ctx.stroke();
+ poly([[0,-2.45],[.21,-2.04],[.5,-1.87],[.20,-1.70],[0,-1.29],[-.20,-1.70],[-.5,-1.87],[-.21,-2.04]],'#ffdfb4');
+ ctx.restore();
+}
+function sealBurst(row,s){
+ const u=(s.t-row.brokenAt)/.43;
+ if(u>=1)return;
+ const end=proj(row.items[0].lane*TRACK,1.85,Math.max(2,row.at-s.d+RIDER));
+ const k=end[2],start=proj(s.x+.24,s.y+2.88,RIDER);
+ ctx.save();ctx.globalAlpha=1-u;
+ if(u<.25&&!motion.matches){
+   line(start,end,'#f74b9894',k*.23);line(start,end,'#ffdda9',k*.073);
+ }
+ glowAt(end[0],end[1],k*2.55,'#ff5a8aba');
+ if(!motion.matches)for(let i=0;i<18;i++){
+   const a=i*2.4,r=k*(u*.85+.3)*(1+i%4*.65);
+   const x=end[0]+Math.cos(a)*r,y=end[1]+Math.sin(a)*r+u*u*k*1.4;
+   poly([[x,y],[x+k*.095,y-k*.17],[x-k*.14,y-k*.21]],i%2?'#ffc986':'#ff84b3');
+ }
+ ctx.restore();
+}
 function object(kind,x,z){
+ if(kind==='seal'){drawSeal(x,z);return;}
  if(kind==='banner'){drawBanner(x,z);return;}
  const source=camelArt.crate;
  if(source?.complete&&source.naturalWidth){
@@ -1065,7 +1177,11 @@ function drawRift(z,t){
  }
  ctx.restore();
 }
-function gold(x,y,z,time){const p=proj(x,y,z), k=p[2], v=.6+.4*Math.abs(Math.sin(time*5+z*.22));ellipse(p[0],p[1],k*.25*v,k*.26,'#e6a65455');ellipse(p[0],p[1],k*.16*v,k*.18,'#ffd581');ellipse(p[0],p[1],k*.065*v,k*.10,'#9d6545');}
+function gold(x,y,z,time,risk){const p=proj(x,y,z), k=p[2], v=.6+.4*Math.abs(Math.sin(time*5+z*.22));if(risk){
+  glowAt(p[0],p[1],k*.58,'#ff9f36a0');
+  ctx.save();ctx.strokeStyle='#ffdb88';ctx.lineWidth=Math.max(.7,k*.04);
+  ctx.beginPath();ctx.arc(p[0],p[1],k*.26,0,TAU);ctx.stroke();ctx.restore();
+ }ellipse(p[0],p[1],k*.25*v,k*.26,'#e6a65455');ellipse(p[0],p[1],k*.16*v,k*.18,'#ffd581');ellipse(p[0],p[1],k*.065*v,k*.10,'#9d6545');}
 function creature(x,z,s,time){
  const ph=motion.matches?0:time*12.4, low=s.slide>0&&s.y<.18, flight=s.y>0.18;
  const lean=clamp((s.lane*TRACK-x)*.11,-.22,.22);
@@ -1777,7 +1893,7 @@ function draw(scene){
  C.w=w;C.h=h;C.cx=w*.5;C.hz=h*.255;C.f=w*1.18;C.eye=(h*.765-C.hz)*11/C.f;C.camera=scene.x*.60;C.world=scene.d;C.dist=scene.d;
  if(!motion.matches){
    for(const row of scene.rows){
-     if(row.action!=='jump')continue;
+     if(row.action!=='jump'||row.vault)continue;
      const gap=row.at-scene.d;
      if(gap>16||gap< -3)continue;
      const amount=clamp((16-gap)/12,0,1)*clamp((gap+3)/5,0,1);
@@ -1814,13 +1930,13 @@ function draw(scene){
    const z=row.at-scene.d+RIDER;
    if(z>FAR||z< -4)continue;
    // Paint the rift on the ground, underneath airborne hooves and coins.
-   if(row.action==='jump')drawRift(z,scene.t);
+   if(row.action==='jump'&&!row.vault)drawRift(z,scene.t);
    else if(z>=-2)row.cells.forEach((kind,i)=>{
      if(kind)things.push({z,draw:()=>object(kind,(i-1)*TRACK,z)});
    });
    for(const c of row.items){
      const zz=c.at-scene.d+RIDER;
-     if(!c.taken&&zz>-2)things.push({z:zz,draw:()=>gold(c.lane*TRACK,c.h,zz,scene.t)});
+     if(!c.taken&&zz>-2)things.push({z:zz,draw:()=>gold(c.lane*TRACK,c.h,zz,scene.t,c.risk)});
    }
  }
  if(!scene.sunFailed)for(let i=scene.suns;i<sunMarks.length;i++){
@@ -1848,10 +1964,11 @@ function draw(scene){
    const z=item.at-scene.d+RIDER;
    if(z>1&&z<52)things.push({z,draw:()=>drawFind(item,z,scene.t)});
  }
+ for(const row of scene.rows)if(row.broken)sealBurst(row,scene);
  if(scene.boss)kingScene(scene,things);
  things.push({z:RIDER,draw:()=>{spriteRunner(scene.x,RIDER,scene,scene.t);}});
  things.sort((a,b)=>b.z-a.z);things.forEach(i=>i.draw());
- sparkWind(scene,w,h);
+ sparkWind(scene,w,h);windStreaks(scene,w,h);
  drawTrail(scene);if(scene.shield>0)wardGlow(scene);
  if(!motion.matches)for(let i=0;i<19;i++){const x=(i*49.29+scene.t*(17+i%4*7))%w,y=h*(.45+((i*89)%100)*.005);line([x,y],[x+3+i%4,y-.4],'#ffc7914a',.75);}
  if(!motion.matches){
@@ -1994,9 +2111,9 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
  function running(){return mode==='run'&&!hostSuspended;}
  function openGallery(){
   if(!running()||galleryUsed||sim.s.d<131||sim.s.d>158)return;
-  galleryUsed=true;galleryResult=null;repliedTo=-1;by('gaReply').textContent='';by('gaDialogue').hidden=true;banterBox.hidden=true;mode='gallery';prev=null;debt=0;gesture=null;galleryPointer=null;sound.setRunning(false);
+  galleryUsed=true;galleryResult=null;repliedTo=-1;by('gaReply').textContent='';by('gaDialogue').hidden=true;banterBox.hidden=true;by('pace').hidden=true;mode='gallery';prev=null;debt=0;gesture=null;galleryPointer=null;sound.setRunning(false);
   by('gateChallenge').hidden=true;by('pause').hidden=true;by('fire').hidden=true;by('audio').hidden=true;by('tip').hidden=true;by('gallery').hidden=false;
-  gallery=makeHoldTheLine((n,record)=>{galleryResult=record;sim.s.coins+=n;by('gallery').hidden=true;gallery=null;show('run');});
+  gallery=makeHoldTheLine((n,record)=>{galleryResult=record;sim.s.coins+=n;sim.s.points+=10*n;by('gallery').hidden=true;gallery=null;show('run');});
   updateGallery(0);
  }
  function updateGallery(dt){
@@ -2054,15 +2171,15 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
  };
  function restPage(page){
   interludePage=page;by('interlude').dataset.page=page;by('interlude').hidden=false;
-  by('coolStamp').textContent=page==='pool'?'CHAPTER '+chapter+' COMPLETE · '+bankedSpoils+' SPOILS BANKED':'CHAPTER '+chapter+'  ·  '+chapterName(chapter).toUpperCase();
+  by('coolStamp').textContent=page==='pool'?'CHAPTER '+chapter+' COMPLETE · '+bankedSpoils+' SPOILS · '+totalPoints.toLocaleString('en-US')+' PTS':'CHAPTER '+chapter+'  ·  '+chapterName(chapter).toUpperCase();
   if(page==='pool'&&sim.s.relic.taken)by('coolStamp').textContent+='  ·  '+findNames[sim.s.relic.id];
   showExchange(page);
   by('coolNext').textContent=page==='pool'?'CONTINUE':'NEXT · '+chapterName(chapter+1);
  }
  function endLevel(){
   if(!running())return;
-  saveRun(sim.s);
-  bankedSpoils+=Math.max(0,sim.s.coins-sim.s.spent);best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));
+  saveRun(sim.s);by('pace').hidden=true;
+  totalPoints+=sim.s.points;bankedSpoils+=Math.max(0,sim.s.coins-sim.s.spent);best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));
   try{localStorage.setItem(bestKey,String(best));}catch(_){}
   by('crown').hidden=true;by('tip').hidden=true;
   by('findStatus').hidden=true;mode='rest';gesture=null;prev=null;debt=0;sound.setRunning(false);banterBox.hidden=true;
@@ -2092,33 +2209,33 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
  by('gaArt').onpointerup=by('gaArt').onpointercancel=ev=>{if(galleryPointer===ev.pointerId)galleryPointer=null;};
 const findNames=['Scarab of Dawn','Moon of the Well','Rain Vessel','Key of Embers','The Lost Sun','Salt Crown'];
 const progressKey='wbw.camel-dash-2.fieldbook.1';
-let learned=0,collection=0,chainBest=0,kingWon=false;
+let learned=0,collection=0,chainBest=0,bestScore=0,kingWon=false;
 function readBook(){
  try{
    const data=JSON.parse(localStorage.getItem(progressKey)||'{}');
-   chainBest=Math.max(chainBest,data.chainBest|0);kingWon||=data.kingWon===true;learned|=data.learned&15;collection|=data.collection&63;
+   bestScore=Math.max(bestScore,Number(data.bestScore)||0);chainBest=Math.max(chainBest,data.chainBest|0);kingWon||=data.kingWon===true;learned|=data.learned&63;collection|=data.collection&63;
  }catch(_){}
 }
 readBook();
 const countFinds=()=>findNames.filter((_,i)=>collection&(1<<i)).length;
 function writeBook(){
- try{localStorage.setItem(progressKey,JSON.stringify({learned,collection,chainBest,kingWon}));}catch(_){}
+ try{localStorage.setItem(progressKey,JSON.stringify({learned,collection,chainBest,kingWon,bestScore}));}catch(_){}
 }
 function saveRun(s){
  readBook();
- chainBest=Math.max(chainBest,s.longest);
+ bestScore=Math.max(bestScore,totalPoints+s.points);chainBest=Math.max(chainBest,s.longest);
  kingWon||=s.boss?.phase==='won';
  writeBook();
 }
 function updateFinds(s){
- const found=s.relic.taken?1<<s.relic.id:0,skills=s.mastered|(found?8:0);
+ const found=s.relic.taken?1<<s.relic.id:0,skills=s.mastered|(found?8:0)|(s.vaults?16:0)|(s.seals?32:0);
  if((learned&skills)!==skills||(collection&found)!==found){
    readBook();learned|=skills;collection|=found;
    writeBook();
  }
  const label=by('findStatus');
  const msg=s.shield>0?'INVINCIBLE   ·   '+Math.ceil(s.shield)+'s':
-    found&&s.t-s.relic.when<2.4?findNames[s.relic.id]+'  ·  '+countFinds()+'/6':s.chain&&s.t-s.flashAt<1.3?s.chain+' PERFECT LINES':'';
+    found&&s.t-s.relic.when<2.4?findNames[s.relic.id]+'  ·  '+countFinds()+'/6':s.t-s.vaultAt<1.05?'PERFECT VAULT  +'+s.vaultBonus+' PTS':s.chain&&s.t-s.flashAt<1.3?s.chain+' PERFECT LINES':'';
  if(label.textContent!==msg)label.textContent=msg;
  if(label.hidden===!!msg)label.hidden=!msg;
 }
@@ -2149,7 +2266,7 @@ const medallions=emblems.map((d,id)=>{
 });
 by('caseBtn').onclick=()=>{
  readBook();
- by('tally').textContent=countFinds()+' of 6 recovered · Best streak '+Math.max(chainBest,sim.s.longest)+(kingWon?' · Cinder King defeated':'');
+ by('tally').textContent=countFinds()+' of 6 recovered · Best '+bestScore.toLocaleString('en-US')+' pts · Best streak '+Math.max(chainBest,sim.s.longest)+(kingWon?' · Cinder King defeated':'');
  const shelf=by('shelf');shelf.replaceChildren();
  findNames.forEach((name,i)=>{
    const found=collection&(1<<i),cell=document.createElement('div'),label=document.createElement('span');
@@ -2187,17 +2304,76 @@ function wardGlow(s){
  ctx.fillStyle=halo;ctx.fill();ctx.lineWidth=.041;ctx.strokeStyle='#99ffda';ctx.stroke();ctx.restore();
 }
 
+const paceButton=by('pace'),paceBar=by('paceFill'),pointsLabel=by('paceScore');
+let totalPoints=0;
+function displayPace(s){
+ const score=(totalPoints+s.points).toLocaleString('en-US')+' PTS'+(s.sprinting?' ×2':'');
+ if(pointsLabel.textContent!==score)pointsLabel.textContent=score;
+ pointsLabel.classList.toggle('hot',s.sprinting);
+ const hide=!running()||!!s.boss;
+ if(paceButton.hidden!==hide)paceButton.hidden=hide;
+ if(hide)return;
+ const empty=!s.sprinting&&s.stamina<1;
+ const state=s.sprinting?'on':empty?'rest':'ready';
+ if(paceButton.dataset.state!==state){
+   paceButton.dataset.state=state;
+   paceButton.disabled=empty;
+   paceButton.setAttribute('aria-pressed',String(s.sprinting));
+   paceButton.firstElementChild.textContent=s.sprinting?'EASE OFF':empty?'CATCH BREATH':'SPRINT';
+   paceButton.children[1].textContent=s.sprinting?'2× POINTS':empty?'RECHARGING':'2× POINTS';
+ }
+ const amount=Math.round(100*s.stamina/5);
+ if(paceBar.dataset.value!==String(amount)){
+   paceBar.dataset.value=String(amount);
+   paceBar.style.transform='scaleX('+amount/100+')';
+   paceButton.setAttribute('aria-description','Stamina '+amount+' percent. Press Shift or tap to toggle sprint.');
+ }
+}
+function toggleSprint(){
+ if(!running()||paceButton.disabled||paceButton.hidden)return;
+ cmd('sprint');displayPace(sim.s);
+}
+// Mobile Safari may omit click after a drag. Consume a touch on release,
+// then ignore its follow-up click without blocking keyboard activation.
+let paceTouch=-Infinity;
+paceButton.addEventListener('pointerup',e=>{
+ if(e.pointerType!=='touch'||!e.isPrimary)return;
+ paceTouch=performance.now();
+ const b=paceButton.getBoundingClientRect();
+ if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)toggleSprint();
+});
+paceButton.addEventListener('click',e=>{
+ if(e.detail&&performance.now()-paceTouch<500)return;
+ toggleSprint();
+});
+function windStreaks(s,w,h){
+ if(motion.matches||s.boost<=0)return;
+ ctx.save();ctx.globalAlpha=.44*s.boost;
+ for(let i=0;i<18;i++){
+   const u=(s.d*.054+i*.438)%1, side=i%2?1:-1;
+   const x=w*(.5+side*(.29+.23*u)),y=h*(.38+(i%7)*.038+u*u*.28);
+   line([x,y],[x+side*w*.016,y+h*.041*u],'#ffdfa177',.6+u);
+ }
+ ctx.restore();
+}
+
 function formatTime(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');}
 function renderHud(){
- const s=sim.s, distance=formatTime(Math.min(s.target,s.t))+' / '+formatTime(s.target),coins=String(s.coins);const challenge=by('gateChallenge'),hide=galleryUsed||!running()||s.d<131||s.d>158;
+ const s=sim.s, distance=formatTime(s.boss?s.finishTime:s.t)+'  ·  '+Math.min(s.boss?100:99,Math.floor(s.d*100/s.finish))+'%',coins=String(s.coins);const challenge=by('gateChallenge'),hide=galleryUsed||!running()||s.d<131||s.d>158;
  if(challenge.hidden!==hide)challenge.hidden=hide;
+ displayPace(s);
  const fire=by('fire');
  if(ui.distance.textContent!==distance)ui.distance.textContent=distance;
  if(ui.coins.textContent!==coins)ui.coins.textContent=coins;
+ const wall=sealTarget(s);
+ if(fire.dataset.seal!==String(!!wall)){
+    fire.dataset.seal=String(!!wall);
+    fire.setAttribute('aria-label',wall?'Gloop, break the seal':'Call Gloop');
+ }
  if(s.boss){by('findStatus').hidden=true;kingHud(s);return;}
- const charge=Math.min(5,s.coins-s.spent), cap=s.rider>0?s.riderAmmo+' bursts · '+Math.ceil(s.rider)+'s':charge+'/5';
+ const charge=Math.min(5,s.coins-s.spent), cap=wall?'GLOOP  ·  F':s.rider>0?s.riderAmmo+' bursts · '+Math.ceil(s.rider)+'s':charge+'/5';
  if(fire.lastElementChild.textContent!==cap)fire.lastElementChild.textContent=cap;
- const label=s.rider>0?'GLOOP RIDING':'CALL GLOOP'; if(fire.firstElementChild.textContent!==label)fire.firstElementChild.textContent=label; if(fire.disabled!==(charge<5||s.rider>0))fire.disabled=charge<5||s.rider>0;
+ const label=wall?'BREAK SEAL':s.rider>0?'GLOOP RIDING':'CALL GLOOP'; if(fire.firstElementChild.textContent!==label)fire.firstElementChild.textContent=label; const locked=!wall&&(charge<5||s.rider>0||s.t-s.lastBlast<.42);if(fire.disabled!==locked)fire.disabled=locked;
  if(fire.dataset.ready!==String(charge>=5))fire.dataset.ready=String(charge>=5);
  const row=s.rows.find(q=>!q.used), gap=row?row.at-s.d:0, eta=gap/s.speed;
  let msg='';
@@ -2219,6 +2395,8 @@ function renderHud(){
  if(running()&&!s.turned&&cornerEta>-.16&&cornerEta<1.30){ sound.nextTurn(1,1);
    if(s.sunFailed||s.suns>=2||s.lane===s.sunSide||cornerEta<=.55)msg=s.turnQueued?'TURN LOCKED':s.turnWarn?'RIGHT, NOT LEFT':cornerEta<=.55?'→  TURN RIGHT NOW':'RIGHT TURN AHEAD';
  }
+ if(running()&&wall&&!(learned&32))msg='TAP BREAK SEAL OR DODGE';
+ if(running()&&row?.vault&&gap<29&&gap>1&&!(learned&16))msg=eta<.44?'↑  VAULT NOW':'VAULT FOR BONUS POINTS';
  if(running()&&s.ward&&s.d>s.ward.at-31&&s.d<s.ward.at-1)msg='◆  INVINCIBILITY';
  if(running()&&s.d>s.relic.at-31&&s.d<s.relic.at-1&&!(learned&8))msg='◆  JUMP FOR THE RELIC';
  if(running()&&sim.s.trip>.16)msg='STUMBLE · KEEP MOVING';
@@ -2254,8 +2432,8 @@ function visualPose(s){
  if(mode==='dead'&&!hostSuspended&&impactAge>=0&&impactAge<.76){impactAge+=dt;dirty=true}
  sound.frame(sim.s,running()); if(mode==='gallery')updateGallery(dt);else if(mode==='rest')animateRest(dt);else if(mode!=='ready'&&(running()||dirty)){draw(visualPose(sim.s));renderHud();updateBanter();dirty=false;}wake();
 }
-function show(state){by('findStatus').hidden=true;mode=state;if(state==='paused')sound.setRunning(false);by('cover').dataset.scene=state;by('line').removeAttribute('data-title-status');dirty=true;debt=0;prev=null;priorVisual=null;if(gesture?.drive)sim.steer(null);gesture=null;by('cover').hidden=running();by('pause').hidden=!running();by('audio').hidden=!running();by('fire').hidden=!running();wake();if(running()){setChapter();return;}
- const text=state==='paused'?['RUN PAUSED','Catch your breath. The warden can wait.','RESUME RUN']:state==='dead'?sim.s.dead==='king'?['THE CINDER KING','Your spoils are safe. Dodge, then tap Gloop when the crown opens.','RETRY BOSS']:['RUN ENDED',({stack:'You clipped a troop stack. Change lanes or leap.',banner:'Swipe down to slide under the banner.',rift:'The rift got you. Leap as the edge nears.',turn:'You missed the turn. Swipe right when the arrow lights up.'})[sim.s.dead]+'  '+Math.floor(Math.min(sim.s.finish,sim.s.d))+' m · '+sim.s.coins+' spoils.','RUN AGAIN']:['THE BROKEN FRONT','','Start'];
+function show(state){by('pace').hidden=true;by('findStatus').hidden=true;mode=state;if(state==='paused')sound.setRunning(false);by('cover').dataset.scene=state;by('line').removeAttribute('data-title-status');dirty=true;debt=0;prev=null;priorVisual=null;if(gesture?.drive)sim.steer(null);gesture=null;by('cover').hidden=running();by('pause').hidden=!running();by('audio').hidden=!running();by('fire').hidden=!running();wake();if(running()){setChapter();return;}
+ const text=state==='paused'?['RUN PAUSED','Sprint for double coin points. Jump for glowing coins. Tap Break Seal to smash a pink barrier.','RESUME RUN']:state==='dead'?sim.s.dead==='king'?['THE CINDER KING','Your spoils are safe. Dodge, then tap Gloop when the crown opens.','RETRY BOSS']:['RUN ENDED',({seal:'Tap Break Seal or dodge into the open lane. You can’t jump a sealed wall.',stack:'You clipped a troop stack. Change lanes or leap.',banner:'Swipe down to slide under the banner.',rift:'The rift got you. Leap as the edge nears.',turn:'You missed the turn. Swipe right when the arrow lights up.'})[sim.s.dead]+'  '+Math.floor(Math.min(sim.s.finish,sim.s.d))+' m · '+(totalPoints+sim.s.points).toLocaleString('en-US')+' pts.','RUN AGAIN']:['THE BROKEN FRONT','','Start'];
  by('stamp').textContent=text[0];by('title').textContent=state==='paused'?'Paused':state==='dead'?'Dust yourself off.':'Camel Dash 2';by('line').textContent=text[1];by('start').textContent=text[2];
 }
 function finish(){saveRun(sim.s);impactAge=0;sound.hit();best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));storedBest=best;try{localStorage.setItem(bestKey,String(best));}catch(_){}banterBox.hidden=true;show('dead');}
@@ -2286,7 +2464,13 @@ canvas.addEventListener('pointerdown',e=>{
  if(e.isTrusted)canvas.setPointerCapture(e.pointerId);
  const r=canvas.getBoundingClientRect();
  const onGloop=sim.s.boss?.phase==='open'&&gloopHit&&Math.hypot(e.clientX-r.left-gloopHit.x,e.clientY-r.top-gloopHit.y)<=gloopHit.r;
- gesture={onGloop,cycle:sim.s.boss?.cycle,id:e.pointerId,x:e.clientX,y:e.clientY,last:null,drive:false,originX:sim.s.x,low:e.clientY>r.top+r.height*.72};
+ const wall=sealTarget(sim.s);
+ let onSeal=null;
+ if(wall){
+   const [x,y,k]=proj(wall.items[0].lane*TRACK,1.82,wall.at-C.dist+RIDER);
+   if(Math.abs(e.clientX-r.left-x)<Math.max(24,k*1.14)&&Math.abs(e.clientY-r.top-y)<Math.max(24,k*1.8))onSeal=wall;
+ }
+ gesture={onGloop,onSeal,cycle:sim.s.boss?.cycle,id:e.pointerId,x:e.clientX,y:e.clientY,last:null,drive:false,originX:sim.s.x,low:e.clientY>r.top+r.height*.72};
 });
 function swipe(e){
  const g=gesture;
@@ -2309,6 +2493,7 @@ canvas.addEventListener('pointermove',swipe);
 canvas.addEventListener('pointerup',e=>{
  swipe(e);
  if(gesture?.id!==e.pointerId)return;
+ if(gesture.onSeal&&!gesture.last&&!gesture.drive&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<14&&gesture.onSeal===sealTarget(sim.s))cmd('shoot');
  if(gesture.onGloop&&gesture.cycle===sim.s.boss?.cycle&&!gesture.last&&!gesture.drive&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<14&&sim.s.boss?.phase==='open')cmd('shoot');
  if(gesture.drive){
    // Snap to the intended lane even if down and up land in one frame.
@@ -2320,7 +2505,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 for(const n of ['pointercancel','lostpointercapture'])canvas.addEventListener(n,e=>{if(gesture?.id===e.pointerId){if(gesture.drive)sim.steer(null);gesture=null;}});
 addEventListener('blur',()=>{if(running())show('paused');});document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('dash-offscreen',document.hidden||hostSuspended);if(document.hidden&&running())show('paused');prev=null;wake();});
-addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const a={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'duck',' ':'jump',f:'shoot',F:'shoot',a:'left',A:'left',d:'right',D:'right',w:'jump',W:'jump',s:'duck',S:'duck'}[e.key];if(a&&running()){e.preventDefault();if(!e.repeat)cmd(a);}else if(e.key==='Escape'&&running())show('paused');});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const a={Shift:'sprint',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'duck',' ':'jump',f:'shoot',F:'shoot',a:'left',A:'left',d:'right',D:'right',w:'jump',W:'jump',s:'duck',S:'duck'}[e.key];if(a&&running()){e.preventDefault();if(!e.repeat)cmd(a);}else if(e.key==='Escape'&&running())show('paused');});
 window.WBW_DASH2_HOST={pause(){if(mode==='run')show('paused');hostSuspended=true;document.body.classList.add('dash-offscreen');prev=null;debt=0;sound.setRunning(false);},resume(){hostSuspended=false;document.body.classList.toggle('dash-offscreen',document.hidden);prev=null;debt=0;dirty=true;if(startQueued&&sceneryReady&&!rigLoading&&mode==='ready')startRun();wake();}};
  Object.defineProperty(window,'camelPreview',{value:{create,status:()=>({mode,frames,clock,rigLoading:rigLoading||!sceneryReady,rigFrames:rigs.run.n,galleryResult,repliedTo,chapter,bankedSpoils,interludePage,quality:'high',terrain:false,photo:!!canyon.naturalWidth&&!!pavement.naturalWidth,...sim.s})}});
 // Ask the browser to decode opening assets while the title is visible.

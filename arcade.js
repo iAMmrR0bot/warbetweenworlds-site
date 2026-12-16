@@ -2555,7 +2555,7 @@
       cabList.appendChild(btn);
     });
     var d2Frame=null,d2Stage=null,d2Back=null,d2Open=false,d2Suspended=false,d2Btn=null;
-    var d2Source='/arcade/camel-dash-2/index.html?v=8cdf9ae75bc7';
+    var d2Source='/arcade/camel-dash-2/index.html?v=bebbcb886a6a';
     // Home reparents #page-arcade on every close, which reloads nested frames.
     // Anchor the browsing context to body and track a placeholder in the cabinet.
     var d2Slot=null,d2Size=null,d2Toggle=null,d2Wide=true;
