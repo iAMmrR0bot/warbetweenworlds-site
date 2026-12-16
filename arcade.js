@@ -2554,6 +2554,61 @@
       cabBestLabels[def[0]] = best;
       cabList.appendChild(btn);
     });
+    var d2Frame=null,d2Stage=null,d2Back=null,d2Open=false,d2Suspended=false,d2Btn=null;
+    var d2Source='/arcade/camel-dash-2/index.html';
+    // Home reparents #page-arcade on every close, which reloads nested frames.
+    // Anchor the browsing context to body and track a placeholder in the cabinet.
+    var d2Slot=null,d2Size=null;
+    function placeD2(){
+      if(!d2Frame||!d2Slot)return;
+      var r=d2Slot.getBoundingClientRect(),s=d2Frame.style;
+      if(d2Suspended||!r.width||!r.height){s.visibility='hidden';return;}
+      s.left=r.left+'px';s.top=r.top+'px';s.width=r.width+'px';s.height=r.height+'px';s.visibility='visible';
+    }
+    function d2Call(method) {
+      if(!d2Frame)return;
+      try {var api=d2Frame.contentWindow.WBW_DASH2_HOST;if(api&&typeof api[method]==='function')api[method]();}catch(_){}
+    }
+    if(options.camelDash2===true){
+      d2Btn=el(doc,'button','wbwa-cab');
+      d2Btn.type='button';d2Btn.dataset.cab='camel-dash-2';
+      var d2Caption=el(doc,'span');
+      d2Caption.appendChild(el(doc,'span','wbwa-cab-name','CAMEL DASH 2: THE HEAT (DEMO)'));
+      d2Caption.appendChild(el(doc,'span','wbwa-cab-desc','The Broken Front. Run the siege road.'));
+      d2Btn.appendChild(d2Caption);d2Btn.addEventListener('click',openD2);
+      cabList.insertBefore(d2Btn,cabButtons.dash.nextSibling);
+    }
+    function openD2(){
+      if(!d2Btn||destroyed||d2Open)return;
+      stopLoop();session=null;d2Open=true;d2Suspended=false;picker.hidden=true;stage.hidden=true;
+      d2Stage=el(doc,'section','wbwa-d2-stage');
+      d2Stage.style.cssText='display:flex;flex-direction:column;min-height:0;height:100%;flex:1 1 auto;overflow:hidden';
+      d2Back=el(doc,'button','wbwa-hud-btn','‹ ARCADE');d2Back.type='button';
+      d2Back.style.cssText='min-height:44px;align-self:flex-start;flex:0 0 44px';
+      d2Back.addEventListener('click',function(){closeD2(true);});
+      d2Stage.appendChild(d2Back);
+      d2Frame=el(doc,'iframe');d2Frame.title='CAMEL DASH 2: THE HEAT (DEMO)';
+      d2Frame.style.cssText='position:fixed;visibility:hidden;display:block;z-index:86;border:0;overflow:hidden;background:#141721';
+      d2Frame.addEventListener('load',function(){if(d2Suspended)d2Call('pause');});
+      d2Slot=el(doc,'div');d2Slot.style.cssText='flex:1 1 auto;min-height:0';
+      d2Stage.appendChild(d2Slot);root.appendChild(d2Stage);
+      d2Frame.src=d2Source;doc.body.appendChild(d2Frame);
+      if(global.ResizeObserver){d2Size=new global.ResizeObserver(placeD2);d2Size.observe(d2Slot);}
+      global.addEventListener('resize',placeD2);
+      doc.addEventListener('transitionend',placeD2,true);
+      placeD2();
+      d2Back.focus({preventScroll:true});
+    }
+    function closeD2(restore){
+      if(!d2Open)return;
+      d2Call('pause');
+      if(d2Size)d2Size.disconnect();
+      global.removeEventListener('resize',placeD2);
+      doc.removeEventListener('transitionend',placeD2,true);
+      d2Size=null;d2Slot=null;d2Frame.remove();d2Stage.remove();d2Stage=null;d2Frame=null;d2Open=false;
+      if(restore){picker.hidden=false;d2Btn.focus({preventScroll:true});}
+    }
+    function activateD2(){if(d2Open){d2Suspended=false;placeD2();d2Call('resume');}}
     picker.appendChild(cabList);
     picker.appendChild(el(doc, 'div', 'wbwa-note',
       'Arcade scores earn no gold. Close the arcade to return to your war.'));
@@ -2826,6 +2881,7 @@
     }
 
     function pauseGame() {
+      if(d2Open){d2Suspended=true;placeD2();d2Call('pause');return;}
       if (!session || session.state !== 'playing') return;
       session.state = 'paused';
       stopLoop();
@@ -3274,17 +3330,18 @@
     if (typeof global.addEventListener === 'function') global.addEventListener('deviceorientation', onTilt);
 
     function onVisibility() {
-      if (typeof document !== 'undefined' && document.hidden) pauseGame();
+      if (!d2Open && typeof document !== 'undefined' && document.hidden) pauseGame();
     }
     if (typeof doc.addEventListener === 'function') doc.addEventListener('visibilitychange', onVisibility);
-    function onBlur() { pauseGame(); }
+    function onBlur() { if(!d2Open)pauseGame(); }
     if (typeof global.addEventListener === 'function') global.addEventListener('blur', onBlur);
 
     /* ----- instance API ----- */
     var instance = {
       el: root,
       version: VERSION,
-      open: function (cab) { if (BEST_KEYS.indexOf(cab) >= 0) openCabinet(cab); },
+      open: function (cab) { if(cab==='dash2'){openD2();return;} if (BEST_KEYS.indexOf(cab) >= 0){closeD2(false);openCabinet(cab);} },
+      activate:function(){activateD2();},
       pause: function () { pauseGame(); },
       resume: function () { resumeGame(); },
       getBests: function () {
@@ -3295,6 +3352,7 @@
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
+        closeD2(false);
         stopLoop();
         session = null;
         if (typeof doc.removeEventListener === 'function') doc.removeEventListener('visibilitychange', onVisibility);
