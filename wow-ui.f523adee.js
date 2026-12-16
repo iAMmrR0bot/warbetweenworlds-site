@@ -494,7 +494,7 @@
     showSetup();
   }
   function close() {
-    teardown(); otLobbyStop(); OT.paint = null; OT.list = null; OT.view = 'list'; OT.soldiers = null; OT.pick = []; OT.lobby = null; OT.err = ''; OT.open = 0; OT.leaveArm = 0;
+    teardown(); otLobbyStop(); OT.paint = null; OT.list = null; OT.view = 'list'; OT.soldiers = null; OT.pick = []; OT.lobby = null; OT.err = ''; OT.open = 0; OT.leaveArm = 0; OT.inv = null; OT.joinView = false;
     if (setupRoot && setupRoot.parentNode) setupRoot.parentNode.removeChild(setupRoot);
     gameRoot = setupRoot = null; G = null; visWatch();
     if (ownOv) { ownOv.remove(); ownOv = null; host = null; return; }
@@ -554,6 +554,7 @@
     if (wantT && wantT.id) { OT.view = 'lobby'; OT.lobby = wantT; }
     paint();
     OT.paint = paint; otLoad(paint); visWatch(); if (OT.view === 'lobby' && OT.lobby) otLobbyListen(paint);
+    btJoinLinkCheck(paint);
   }
   function roundOf(sv) { var r = replaySave(sv); return r.st ? (r.st.round || 1) : '?'; }
   // SAVEGUARD1: a saved tape replays under the Exchange policy it was written
@@ -2009,7 +2010,7 @@
   // Friends sit at one table and bots fill the other seats. The server deals, rolls and plays the bots (Edge Function
   // belt-move); this screen plays back each step it sends, the same way it shows a bot game. The online panel stays
   // hidden when the player is signed out or the server half is missing. A test stub can stand in as window.WBW_BELT_NET.
-  var OT = { off: null, list: null, view: 'list', soldiers: null, pick: [], clock: 'live', lobby: null, err: '', busy: 0, sock: null, paint: null, open: 0, readFlight: null, epoch: 0, startClaim: null, entryJob: null, joinJob: null };
+  var OT = { off: null, list: null, view: 'list', soldiers: null, pick: [], clock: 'live', lobby: null, err: '', busy: 0, sock: null, paint: null, open: 0, readFlight: null, epoch: 0, startClaim: null, entryJob: null, joinJob: null, inv: null, joinView: false };
   var OT_OFF_KEY = 'wbw_belt_online_off';
   var BT_MSG = {
     bt_not_your_turn: 'It is not your turn.', bt_stale: 'The table moved on. Showing the latest.', bt_over: 'This game is over.',
@@ -2092,6 +2093,7 @@
       soldiers: function () { return rpc('fs_list', {}).then(function (d) { return (d && Array.isArray(d.soldiers) ? d.soldiers : []).filter(function (x) { return x && typeof x.id === 'string'; }); }); },
       create: function (o) { return rpc('belt_create', { p_n: o.n, p_clock: o.clock, p_level: o.level, p_gen: o.gen, p_invite: o.invite }); },
       respond: function (tid, yes, gen) { return rpc('belt_respond', { p_table: tid, p_accept: !!yes, p_gen: gen }); },
+      join: function (tid, gen) { return rpc('belt_join', { p_table: tid, p_gen: gen }); },
       leave: function (tid) { return rpc('belt_leave', { p_table: tid }); },
       table: function (tid) { return rpc('belt_table', { p_table: tid }); },
       view: function (tid, have) { return rpc('belt_view', { p_table: tid, p_have: have == null ? -1 : have }); },
@@ -2153,24 +2155,159 @@
     }
     return h + '</div>';
   }
-  function otLobbyHtml() {
-    var t = OT.lobby; if (!t) return '<div class="panel"><p class="wow-dim">Loading.</p></div>';
-    var h = '<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="wow-h4">TABLE · ' + Number(t.n) + ' PLAYERS · ' + (t.clock === 'daily' ? 'DAILY' : 'LIVE') + ' · BOTS AT ' + esc(t.level) + '</div>';
-    if (OT.err) h += '<div class="wow-err">' + esc(OT.err) + '</div>';
-    var joined = 0;
-    for (var i = 0; i < t.n; i++) {
-      var s = (t.seats || []).filter(function (x) { return x.seat === i; })[0], txt, c = s && s.gen != null ? (roster()[s.gen] || {}) : {};
-      if (!s || s.kind === 'open' || s.kind === 'bot') txt = '<span class="wow-dim">Bot</span>';
-      else if (s.kind === 'invited') txt = esc(personName(s.person)) + ' <span class="wow-dim">· invited</span>';
-      else { txt = esc(personName(s.person)) + ' <span class="wow-dim">· ' + esc(c.name || '') + (s.seat === t.my_seat ? ' · you' : '') + '</span>'; joined++; }
-      h += '<div class="wow-line">' + (s && s.kind === 'human' && s.gen != null ? '<span class="wow-lpt">' + portrait(s.gen, 26, s.seat === t.my_seat) + '</span>' : '<span class="wow-dot" style="background:#5d4a1e"></span>') + '<span class="sp">' + txt + '</span></div>';
+  function btLobbyCss() {
+    if (doc.getElementById('btlobby-css')) return;
+    var s = el('style'); s.id = 'btlobby-css';
+    s.textContent = '.wows-root #bt-invite-sec{margin:0 0 14px;padding:2px 0 10px;border-bottom:1px solid rgba(201,162,39,.22)}'
+      + '.wows-root .bt-share{display:block;width:100%;min-height:52px;font-size:17px;letter-spacing:.08em;margin:8px 0 4px}'
+      + '.wows-root .bt-row{display:flex;gap:8px;align-items:stretch;margin:8px 0 2px}'
+      + '.wows-root .bt-link{flex:1 1 auto;min-width:0;margin:0;display:block;width:100%;box-sizing:border-box;min-height:44px;background:#171106;color:var(--cream);border:2px solid var(--bronze-dk);border-radius:6px;padding:9px;font-size:13px}'
+      + '.wows-root .bt-copy{flex:0 0 auto;min-height:44px;min-width:76px;margin:0;padding:0 14px}';
+    (doc.head || doc.documentElement).appendChild(s);
+  }
+  function btInviteLink(t) { return location.origin + location.pathname + '#beltjoin=' + t.id; }
+  function btInviteSay(msg) {
+    var t = OT.lobby; if (!t) return;
+    OT.inv = { tid: t.id, link: btInviteLink(t), msg: msg };
+    if (OT.paint) OT.paint();
+  }
+  function btCopyInvite() {
+    var t = OT.lobby; if (!t) return;
+    var link = btInviteLink(t);
+    var manual = function () {
+      btInviteSay('Copy this link and send it to a friend.');
+      var li = doc.getElementById('bt-link'); if (li) { try { li.focus(); li.select(); } catch (e) { } }
+    };
+    try {
+      if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+        global.navigator.clipboard.writeText(link).then(function () { btInviteSay('Invite link copied.'); }, manual);
+        return;
+      }
+    } catch (e) { }
+    manual();
+  }
+  function btShareInvite() {
+    var t = OT.lobby; if (!t) return;
+    var link = btInviteLink(t), nv = global.navigator;
+    OT.inv = { tid: t.id, link: link, msg: 'Anyone with this link can take an open seat.' };
+    var data = { title: 'THE BELT', text: 'Join my table: THE BELT', url: link };
+    var can = !!(nv && typeof nv.share === 'function');
+    try { if (can && typeof nv.canShare === 'function' && !nv.canShare(data)) can = false; } catch (e) { }
+    if (can) {
+      try {
+        nv.share(data).then(function () { btInviteSay('Invite link shared.'); }, function (e) {
+          if (e && e.name === 'AbortError') { if (OT.paint) OT.paint(); return; }
+          btCopyInvite();
+        });
+        return;
+      } catch (e) { }
     }
+    btCopyInvite();
+  }
+  function btInviteHtml(t) {
+    var inv = OT.inv && OT.inv.tid === t.id ? OT.inv : null;
+    var h = '<section id="bt-invite-sec"><h3 class="online-h">INVITE</h3><div id="bt-invite-box">'
+      + '<button type="button" class="gold-btn bt-share" data-on="share">SHARE INVITE LINK</button>';
+    if (inv) h += '<div class="bt-row"><input readonly class="bt-link" id="bt-link" aria-label="Invite link" value="' + esc(inv.link) + '"><button type="button" class="ghost-btn bt-copy" data-on="copy">COPY</button></div>';
+    h += '<p class="online-sub" role="status" aria-live="polite">' + esc(inv ? (inv.msg || '') : 'Anyone with this link can take an open seat.') + '</p>';
+    return h + '</div></section>';
+  }
+  function btGenOptions(t) {
+    var taken = {};
+    (t.seats || []).forEach(function (x) { if (x.kind === 'human' && x.gen != null) taken[x.gen] = 1; });
+    var pref = lsGet(LS_PREF, {}), free = [];
+    roster().forEach(function (cc, i) { if (!taken[i] && pickable(i)) free.push(i); });
+    if (!free.length) roster().forEach(function (cc, i) { if (!taken[i]) free.push(i); });
+    var sel = free.indexOf(pref.gen) >= 0 ? pref.gen : free[0];
+    return free.map(function (i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc((roster()[i] || {}).name || '') + '</option>'; }).join('');
+  }
+  function otLobbyHtml() {
+    var t = OT.lobby; if (!t) return '<p class="online-sub">Loading.</p>';
+    btLobbyCss();
+    var seats = t.seats || [], i, s, c;
+    var bySeat = function (n) { return seats.filter(function (x) { return x.seat === n; })[0]; };
+    var humans = 0, invited = 0, open = 0;
+    seats.forEach(function (x) { if (x.kind === 'human') humans++; else if (x.kind === 'invited') invited++; else if (x.kind === 'open') open++; });
+    var isHost = !!t.is_host, seated = t.my_kind === 'human';
+    var rows = '';
+    for (i = 0; i < t.n; i++) {
+      s = bySeat(i); c = s && s.gen != null ? (roster()[s.gen] || {}) : {};
+      var who, dot = '#666';
+      if (s && s.kind === 'human') { who = esc(personName(s.person)); if (c.color) dot = c.color; }
+      else if (s && s.kind === 'invited') who = esc(personName(s.person)) + ' · invited';
+      else who = 'OPEN';
+      rows += '<div class="online-row"><span class="dot" style="background:' + dot + '"></span><div class="grow"><b>Seat ' + (i + 1) + ' · ' + esc(c.name || '—') + '</b><div class="online-sub">' + who + '</div></div></div>';
+    }
+    var h = '';
     if (t.status === 'lobby') {
-      if (t.is_host) h += '<button type="button" class="gold-btn wows-start" data-on="start"' + (joined >= 2 ? '' : ' disabled') + '>START</button><div class="wow-dim">' + (joined >= 2 ? 'Seats nobody has joined go to bots.' : 'Waiting for a friend to join.') + '</div><button type="button" class="ghost-btn" data-on="leave">CLOSE TABLE</button>';
-      else h += '<div class="wow-dim">Waiting for ' + esc(personName(t.host)) + ' to start.</div><button type="button" class="ghost-btn" data-on="leave">LEAVE TABLE</button>';
-    } else if (t.status === 'closed') h += '<p class="wow-dim">This table was closed.</p>';
-    h += '<button type="button" class="ghost-btn" data-on="list">BACK</button>';
-    return h + '</div>';
+      h += '<div class="os100"><p class="online-sub os100-state">WAITING FOR PLAYERS · ' + (open > 0 ? 'PUBLIC OPEN' : 'PRIVATE') + '</p>'
+        + '<p class="online-sub">' + humans + ' of ' + Number(t.n) + ' seats filled' + (open ? ' · ' + open + (open === 1 ? ' open seat' : ' open seats') : '') + (invited ? ' · ' + invited + ' invited' : '') + '</p>'
+        + '<p class="online-sub">Map: THE BELT · Bots: ' + esc(t.level) + '</p>'
+        + '<p class="online-sub os100-clock">The ' + (t.clock === 'daily' ? '24h' : '2 min') + ' clock starts when the game starts.</p></div>';
+      if (OT.err) h += '<p class="online-sub" style="color:#e88">' + esc(OT.err) + '</p>';
+      if (isHost && open > 0) h += btInviteHtml(t);
+      h += rows;
+      if (isHost) {
+        h += '<h3 class="online-h">START</h3><button type="button" class="ghost-btn" data-on="start"' + (humans >= 2 ? '' : ' disabled') + '>START GAME</button>'
+          + '<p class="online-sub">' + (humans >= 2 ? 'Seats nobody has joined go to bots.' : 'Waiting for a friend to join.') + '</p>';
+      }
+      if (!seated) {
+        h += '<h3 class="online-h">TAKE A SEAT</h3><label class="online-l">YOUR GENERAL <select id="bt-join-general">' + btGenOptions(t) + '</select></label>'
+          + '<button type="button" class="ghost-btn" data-on="joinseat">JOIN THIS WAR</button>';
+      }
+      h += '<div class="online-row">' + (isHost ? '<button type="button" class="ghost-btn" data-on="leave">CANCEL TABLE</button>' : (seated || t.my_kind === 'invited') ? '<button type="button" class="ghost-btn" data-on="leave">LEAVE LOBBY</button>' : '') + '</div>';
+    } else if (t.status === 'closed') {
+      h += '<div class="os100"><p class="online-sub os100-state">CLOSED</p></div>' + rows + '<p class="online-sub">This table was closed.</p>';
+    } else {
+      h += '<div class="os100"><p class="online-sub os100-state">' + esc(String(t.status || '').toUpperCase()) + '</p></div>' + rows;
+    }
+    return h;
+  }
+  var BTJL_KEY = 'wbw_belt_joinlink', BTJL_ARMED = false;
+  function btJoinLinkRead() {
+    var m = /^#beltjoin=([0-9a-f-]{36})$/i.exec(global.location.hash || '');
+    if (m) {
+      try { global.history.replaceState(null, '', global.location.pathname + global.location.search); } catch (e) { }
+      try { global.sessionStorage.setItem(BTJL_KEY, JSON.stringify({ tid: m[1].toLowerCase(), at: Date.now() })); } catch (e) { }
+    }
+    try {
+      var k = JSON.parse(global.sessionStorage.getItem(BTJL_KEY) || 'null');
+      if (k && Date.now() - k.at < 15 * 60e3) return k.tid;
+      global.sessionStorage.removeItem(BTJL_KEY);
+    } catch (e) { }
+    return null;
+  }
+  function btJoinLinkCheck(paint) {
+    btJoinLinkArm();
+    var tid = btJoinLinkRead(); if (!tid) return;
+    var n = bnet(); if (!n.me()) return;
+    if (OT.view === 'lobby' && OT.lobby && OT.lobby.id === tid) { try { global.sessionStorage.removeItem(BTJL_KEY); } catch (e) { } return; }
+    try { global.sessionStorage.removeItem(BTJL_KEY); } catch (e) { }
+    n.table(tid).then(function (t) {
+      if (!setupRoot || !t) return;
+      OT.view = 'lobby'; OT.lobby = t; OT.joinView = t.my_kind !== 'human';
+      paint(); otLobbyListen(paint);
+    }, function (e) {
+      if (!setupRoot) return;
+      OT.err = btText(e); paint();
+    });
+  }
+  function btJoinLinkOpen() {
+    if (!btJoinLinkRead()) return;
+    if (!bnet().me()) return;
+    if (setupRoot) { if (OT.paint) btJoinLinkCheck(OT.paint); return; }
+    open(null);
+  }
+  function btJoinLinkArm() {
+    if (BTJL_ARMED) return; BTJL_ARMED = true;
+    try { global.addEventListener('hashchange', function () { btJoinLinkOpen(); }); } catch (e) { }
+    try {
+      if (global.WBW_SB && global.WBW_SB.onAuthChange) global.WBW_SB.onAuthChange(function () { setTimeout(function () { btJoinLinkOpen(); }, 0); });
+    } catch (e) { }
+    try {
+      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { btJoinLinkOpen(); });
+      else btJoinLinkOpen();
+    } catch (e) { }
   }
   // the host picks the bots' Generals the way a bot game does: far in colour from the people at the table
   function pickBotGens(humans, count) {
@@ -2286,6 +2423,24 @@
       return true;
     }
     if (act === 'play') { startOnline(d.t); return true; }
+    if (act === 'share') { btShareInvite(); return true; }
+    if (act === 'copy') { btCopyInvite(); return true; }
+    if (act === 'joinseat') {
+      var t2 = OT.lobby; if (!t2) return true;
+      var sel = doc.getElementById('bt-join-general'), jgen = sel ? +sel.value : st.gen;
+      b.disabled = true;
+      var joined = function (t3) { OT.lobby = t3 || OT.lobby; OT.joinView = false; OT.err = ''; b.disabled = false; paint(); otLobbyListen(paint); };
+      var seatErr = function (e) {
+        if (btCode(e) === 'bt_already_seated') {
+          n.table(t2.id).then(function (t3) { if (t3) { OT.lobby = t3; OT.joinView = false; paint(); otLobbyListen(paint); } }, function () { fail(e); });
+          return;
+        }
+        fail(e);
+      };
+      if (t2.my_kind === 'invited') n.respond(t2.id, true, jgen).then(joined, seatErr);
+      else n.join(t2.id, jgen).then(joined, seatErr);
+      return true;
+    }
     if (act === 'leave') {
       if (!OT.leaveArm || OT.leaveArm < Date.now()) { OT.leaveArm = Date.now() + 3000; b.textContent = 'TAP AGAIN TO LEAVE'; return true; }
       b.disabled = true; n.leave(OT.lobby.id).then(function () { OT.view = 'list'; OT.lobby = null; otLobbyStop(); otLoad(paint); paint(); }, fail);
@@ -2635,5 +2790,6 @@
 
 
 
+  btJoinLinkArm();
   global.WBW_WOW_UI = { open: open, close: close, openTable: function (hostEl, tid) { if (hostEl) host = hostEl; if (!host || !tid) return; injectCss(); opts0 = {}; startOnline(tid); }, _g: function () { return G; }, _act: function (a) { return doAct(a); }, _fast: function (v) { FAST = v; } };
 })(typeof window !== 'undefined' ? window : this);
