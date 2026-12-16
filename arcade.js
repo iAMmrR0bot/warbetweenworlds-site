@@ -1157,12 +1157,14 @@
       if (want !== 0) {
         p.vx = clamp(p.vx + want * 2800 * dt, -305, 305);
         p.face = want;
-      } else if (s.tiltOn && Math.abs(s.tilt) > 0.045) {
-        p.vx = clamp(s.tilt * 330, -330, 330);
+      } else if (s.tiltOn && Math.abs(s.tilt) > 0.08) {
+        var tiltVx = clamp(s.tilt * 330, -330, 330);
+        p.vx += (tiltVx - p.vx) * Math.min(1, 10 * dt);
         p.face = s.tilt > 0 ? 1 : -1;
       } else if (s.targetX != null) {
         var dx = s.targetX - (p.x + p.w / 2);
-        p.vx = clamp(dx * 11, -335, 335);
+        var ptrVx = clamp(dx * 5.5, -335, 335);
+        p.vx += (ptrVx - p.vx) * Math.min(1, 10 * dt);
         if (Math.abs(dx) > 6) p.face = dx > 0 ? 1 : -1;
       } else {
         var drag = 130 * dt;
@@ -3267,7 +3269,7 @@
     });
     function onTilt(ev) {
       if (!tiltOn || !session || session.cab !== 'leap') return;
-      if (ev && typeof ev.gamma === 'number') session.sim.setTilt(ev.gamma / 22);
+      if (ev && typeof ev.gamma === 'number') session.sim.setTilt(ev.gamma / 40);
     }
     if (typeof global.addEventListener === 'function') global.addEventListener('deviceorientation', onTilt);
 
