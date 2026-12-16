@@ -2555,14 +2555,24 @@
       cabList.appendChild(btn);
     });
     var d2Frame=null,d2Stage=null,d2Back=null,d2Open=false,d2Suspended=false,d2Btn=null;
-    var d2Source='/arcade/camel-dash-2/index.html';
+    var d2Source='/arcade/camel-dash-2/index.html?v=8cdf9ae75bc7';
     // Home reparents #page-arcade on every close, which reloads nested frames.
     // Anchor the browsing context to body and track a placeholder in the cabinet.
-    var d2Slot=null,d2Size=null;
+    var d2Slot=null,d2Size=null,d2Toggle=null,d2Wide=true;
     function placeD2(){
       if(!d2Frame||!d2Slot)return;
       var r=d2Slot.getBoundingClientRect(),s=d2Frame.style;
-      if(d2Suspended||!r.width||!r.height){s.visibility='hidden';return;}
+      if(d2Suspended||!r.width||!r.height){s.visibility=d2Toggle.style.visibility='hidden';return;}
+      var mobile=global.innerWidth<=600;
+      d2Toggle.style.visibility=mobile?'visible':'hidden';
+      d2Toggle.style.top=d2Wide?'calc(env(safe-area-inset-top,0px) + 68px)':(r.top-44)+'px';
+      d2Toggle.style.left=d2Wide?'13px':(r.right-48)+'px';
+      d2Back.tabIndex=mobile&&d2Wide?-1:0;
+      if(mobile&&d2Wide){
+        s.left='0';s.top='env(safe-area-inset-top,0px)';s.width='100%';
+        s.height='calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))';
+        s.visibility='visible';return;
+      }
       s.left=r.left+'px';s.top=r.top+'px';s.width=r.width+'px';s.height=r.height+'px';s.visibility='visible';
     }
     function d2Call(method) {
@@ -2592,12 +2602,23 @@
       d2Frame.addEventListener('load',function(){if(d2Suspended)d2Call('pause');});
       d2Slot=el(doc,'div');d2Slot.style.cssText='flex:1 1 auto;min-height:0';
       d2Stage.appendChild(d2Slot);root.appendChild(d2Stage);
-      d2Frame.src=d2Source;doc.body.appendChild(d2Frame);
+      d2Wide=true;
+      d2Toggle=el(doc,'button','wbwa-d2-view','‹');
+      d2Toggle.setAttribute('aria-label','Show Arcade controls');
+      d2Toggle.type='button';
+      d2Toggle.style.cssText='position:fixed;visibility:hidden;z-index:87;padding:0;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#ffdfab;background:#10171ebd;border:1px solid #dfba765e;font:30px Georgia;touch-action:manipulation';
+      d2Toggle.addEventListener('click',function(){
+        d2Wide=!d2Wide;
+        d2Toggle.textContent=d2Wide?'‹':'+';
+        d2Toggle.setAttribute('aria-label',d2Wide?'Show Arcade controls':'Expand game');
+        placeD2();
+      });
+      d2Frame.src=d2Source;doc.body.appendChild(d2Frame);doc.body.appendChild(d2Toggle);
       if(global.ResizeObserver){d2Size=new global.ResizeObserver(placeD2);d2Size.observe(d2Slot);}
       global.addEventListener('resize',placeD2);
       doc.addEventListener('transitionend',placeD2,true);
       placeD2();
-      d2Back.focus({preventScroll:true});
+      (global.innerWidth<=600?d2Toggle:d2Back).focus({preventScroll:true});
     }
     function closeD2(restore){
       if(!d2Open)return;
@@ -2605,7 +2626,7 @@
       if(d2Size)d2Size.disconnect();
       global.removeEventListener('resize',placeD2);
       doc.removeEventListener('transitionend',placeD2,true);
-      d2Size=null;d2Slot=null;d2Frame.remove();d2Stage.remove();d2Stage=null;d2Frame=null;d2Open=false;
+      d2Size=null;d2Slot=null;d2Toggle.remove();d2Toggle=null;d2Frame.remove();d2Stage.remove();d2Stage=null;d2Frame=null;d2Open=false;
       if(restore){picker.hidden=false;d2Btn.focus({preventScroll:true});}
     }
     function activateD2(){if(d2Open){d2Suspended=false;placeD2();d2Call('resume');}}
