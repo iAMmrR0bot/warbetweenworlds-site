@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bq11+26RR8bWs5MajWOboHvTXN+PaBHywkEEPQzctG0='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gCKx9AoYmybocPpq+p+HKc+JoHfl3RMKANOgOLl/Hck='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#0a111c;color:#f9e2b6;overflow:hidden;color-scheme:dark}body{font:600 14px system-ui;display:grid;place-items:center}.shell{position:relative;width:min(100%,480px);height:100%;max-height:980px;isolation:isolate;background:#152638}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 17px auto;pointer-events:none;display:flex;justify-content:space-between;align-items:start;text-shadow:0 2px 6px #111}.eyebrow{font-size:9px;letter-spacing:.24em;color:#e8a872}.score{font:700 28px Georgia;line-height:1.1}.chip{margin-top:2px;padding:7px 12px;border:1px solid #a779517f;background:#16202ad9;border-radius:20px;font-size:12px}.chip b{color:#ffc46c}.overlay{position:absolute;inset:0;display:grid;align-items:end;padding:23px 20px max(28px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(0deg,#0b111c 2%,#0b111cee 19%,#0b111c00 55%)}.overlay[hidden]{display:none}.intro{pointer-events:auto;text-align:left;max-width:375px}.stamp{margin-bottom:3px;color:#f1ad76;font-size:10px;letter-spacing:.22em}.intro h1{font:700 clamp(41px,13vw,64px)/.88 Georgia;margin:10px 0 13px;letter-spacing:-.065em;text-shadow:0 3px 22px #000}.intro p{color:#f2d7ad;line-height:1.4;margin:0 0 14px;font-weight:500}.intro button{min-height:51px;width:100%;border:1px solid #ffd58e;border-radius:7px;background:linear-gradient(105deg,#f0ad5e,#fbd397);color:#29181a;font:750 14px system-ui;letter-spacing:.11em;cursor:pointer}.intro small{display:block;text-align:center;margin-top:10px;color:#c9bca6;font-size:11px}.pause{position:absolute;top:max(70px,calc(env(safe-area-inset-top) + 52px));right:17px;min-width:44px;min-height:44px;background:#111d2cc9;color:#ffe2b2;border:1px solid #cfb18566;border-radius:50%;font-size:15px}.pause[hidden]{display:none}.tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #c997624c;border-radius:18px;background:#0e172ad9;color:#ffe6bf;padding:8px 13px;font-weight:700;letter-spacing:.095em;font-size:10px;pointer-events:none}*:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .paint-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#backdrop{z-index:-2}.gpucanyon{z-index:-1}#world{position:relative}.shot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;width:74px;min-height:50px;background:#221822d9;color:#ffe2a5;border:1px solid #aa784e;border-radius:9px;font:700 15px Georgia;letter-spacing:.08em}.shot small{display:block;font:500 9px system-ui;color:#dcb986}.shot[data-ready=true]{background:linear-gradient(130deg,#a46232,#482d2a);border-color:#f1bd78}.shot:disabled{opacity:.58}.firekiss{letter-spacing:.13em}
@@ -118,8 +118,33 @@ body{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 #hud .chip{border-radius:6px;text-align:right;padding:6px 9px;color:#e6c49a}
 #hud .score{font-size:clamp(17px,5vw,22px)}
 #fire[data-seal=true]{background:linear-gradient(160deg,#7f244e,#46112d);border-color:#ff9aac;box-shadow:0 0 21px #ff38825e;color:#fff1cd;width:110px;min-height:54px}
+#case{padding:16px 14px;background:linear-gradient(152deg,#352820,#131b24 48%,#091019);border-color:#9a784b;max-height:95dvh;overscroll-behavior:contain}
+#case h2{font-size:25px;margin:0}
+#case #tally{margin:5px 0 13px;color:#c3b7a3;font-size:12px}
+#goal{text-align:left;padding:10px 12px;border:1px solid #b389516e;background:linear-gradient(110deg,#593b2280,#37281950);border-radius:5px;color:#ffdea3}
+#goal strong{font:600 16px Georgia}
+#goalMark{float:right;letter-spacing:.11em;font:700 10px system-ui;color:#efca87;margin-top:3px}
+#goal[data-complete=true]{border-color:#86dab0}
+#goal[data-complete=true] #goalMark{color:#9de5c6}
+#goalCount{display:block;color:#ffefd8;font:500 12px system-ui;margin-top:3px}
+#case #shelf{display:grid;grid-template-columns:1fr;gap:5px;margin:10px 0}
+#case #shelf button{margin:0;display:flex;align-items:center;width:100%;min-height:48px;text-transform:none;letter-spacing:0;gap:8px;text-align:left;background:#151e27;border:1px solid #aa8d5f6b;border-radius:4px;padding:4px 8px;touch-action:manipulation}
+#case #shelf button:disabled{opacity:.6}
+#case #shelf canvas{width:38px;height:38px}
+#case #shelf .lost canvas{opacity:.48;filter:grayscale(1)}
+#shelf strong{display:block;font:500 clamp(13px,3.8vw,16px) Georgia;color:#fff0d5}
+#shelf small{display:block;font:11px system-ui;color:#b3babe;margin-top:3px}
+#shelf .found small{color:#fbd292}
+#shelf b{margin-left:auto;font:650 10px system-ui;letter-spacing:.05em}
+#case label{display:flex;justify-content:center;gap:9px;align-items:center;min-height:38px;font:13px system-ui;color:#bce5e8}
+#ghostSwitch{width:18px;height:18px;accent-color:#9ae1e3}
+#case #syncState{font:12px system-ui;color:#b9ad9c;margin:4px 0}
+#case form{position:sticky;bottom:-16px;background:#0b121b;padding:4px 0 8px}
+#case form button{width:100%;margin:0}
+#caseBtn{font-size:11px;letter-spacing:.07em;padding:0 10px}
+#raceGap{font:650 10px system-ui;color:#acedef;letter-spacing:.08em}
 </style>
-<main class="shell" aria-label="CAMEL DASH 2: THE HEAT (DEMO)"><canvas id="backdrop" class="paint-layer" aria-hidden="true"></canvas><canvas id="world" aria-label="Moon Gate canyon course"></canvas><div id="hud"><div><div class="eyebrow" id="chapterName">THE BROKEN FRONT</div><div class="score" id="distance">0 m</div></div><div class="chip"><span id="paceScore">0 PTS</span>✦ <b id="coins">0</b></div></div><div id="crown" hidden><b>THE CINDER KING</b><span id="plates"></span><i id="fuse"></i></div><button class="shot" id="pace" type="button" aria-pressed="false" aria-keyshortcuts="Shift" hidden><span>SPRINT</span><small>2× POINTS</small><i aria-hidden="true"><b id="paceFill"></b></i></button><button class="shot" id="fire" hidden aria-label="Call Gloop to ride shotgun"><span>CALL GLOOP</span><small></small></button><button class="pause" style="top:max(122px,calc(env(safe-area-inset-top) + 104px))" id="audio" type="button" aria-pressed="false" aria-label="Sound is off" hidden>♪</button><button class="pause" id="pause" hidden aria-label="Pause or resume"><i></i></button><div class="tip" id="tip" hidden></div><aside class="banter" id="banter" aria-live="polite" hidden><strong></strong><span></span></aside><button class="gate-challenge" id="gateChallenge" hidden>HOLD THE LINE <small>OPTIONAL · +20 SPOILS</small></button><section id="gallery" hidden aria-label="Optional Hold the Line checkpoint"><div id="gaArt"><div id="gaEnemy" hidden></div><div id="gaReticle"></div></div><div id="gaHud"><div class="stamp">MOON GATE · HOLD THE LINE</div><strong id="gaScore" aria-live="polite">0 / 5 HITS</strong><b id="gaClock">12.0 s</b><p id="gaWarning">Drag to aim. Tap Fire when you’re lined up.</p></div><div id="gaDialogue" hidden><div class="stamp">BREATHER · JUST TALK</div><button data-quip="0">Gloop, I have swamp ass.</button><button data-quip="1">Wowza. I am sweating bullets.</button><button data-quip="2">Anyone got an ice pack?</button><p id="gaReply" aria-live="polite"></p></div><div id="gaControls"><button id="gaZoom">ZOOM</button><button id="gaCover">DUCK</button><button id="gaFire">FIRE</button><button id="gaLeave">BACK TO RUN</button></div></section><div id="restFade" aria-hidden="true"></div><section id="interlude" hidden aria-label="Between battlefield levels"><canvas id="restFx" aria-hidden="true"></canvas><div id="coolHud"><div id="coolStamp" class="stamp"></div><h2 id="coolTitle"></h2><p id="coolBanter"></p><button id="coolNext" type="button"></button></div></section><div id="findStatus" role="status" hidden></div><div id="cover" class="overlay" data-scene="ready"><div id="titlePlate" aria-hidden="true"></div><div id="titleAir" aria-hidden="true"></div><div id="titleShade" aria-hidden="true"></div><section class="intro"><div class="stamp" id="stamp">THE BROKEN FRONT</div><h1 id="title">CAMEL DASH 2:<em>THE HEAT (DEMO)</em></h1><p id="line" role="status"></p><button id="start" type="button">Start</button><button type="button" id="caseBtn">Treasures</button><label class="blood-control"><input id="bloodPref" type="checkbox"> Blood effects</label><small>Swipe to turn, jump or slide · Drag low for spoils</small></section></div><dialog id="case"><h2>Desert treasures</h2><p id="tally"></p><div id="shelf"></div><p>Look for the blue flame beyond the turn. Jump through it to claim a relic.</p><form method="dialog"><button>Back</button></form></dialog></main>
+<main class="shell" aria-label="CAMEL DASH 2: THE HEAT (DEMO)"><canvas id="backdrop" class="paint-layer" aria-hidden="true"></canvas><canvas id="world" aria-label="Moon Gate canyon course"></canvas><div id="hud"><div><div class="eyebrow" id="chapterName">THE BROKEN FRONT</div><div class="score" id="distance">0 m</div><div id="raceGap" hidden></div></div><div class="chip"><span id="paceScore">0 PTS</span>✦ <b id="coins">0</b></div></div><div id="crown" hidden><b>THE CINDER KING</b><span id="plates"></span><i id="fuse"></i></div><button class="shot" id="pace" type="button" aria-pressed="false" aria-keyshortcuts="Shift" hidden><span>SPRINT</span><small>2× POINTS</small><i aria-hidden="true"><b id="paceFill"></b></i></button><button class="shot" id="fire" hidden aria-label="Call Gloop to ride shotgun"><span>CALL GLOOP</span><small></small></button><button class="pause" style="top:max(122px,calc(env(safe-area-inset-top) + 104px))" id="audio" type="button" aria-pressed="false" aria-label="Sound is off" hidden>♪</button><button class="pause" id="pause" hidden aria-label="Pause or resume"><i></i></button><div class="tip" id="tip" hidden></div><aside class="banter" id="banter" aria-live="polite" hidden><strong></strong><span></span></aside><button class="gate-challenge" id="gateChallenge" hidden>HOLD THE LINE <small>OPTIONAL · +20 SPOILS</small></button><section id="gallery" hidden aria-label="Optional Hold the Line checkpoint"><div id="gaArt"><div id="gaEnemy" hidden></div><div id="gaReticle"></div></div><div id="gaHud"><div class="stamp">MOON GATE · HOLD THE LINE</div><strong id="gaScore" aria-live="polite">0 / 5 HITS</strong><b id="gaClock">12.0 s</b><p id="gaWarning">Drag to aim. Tap Fire when you’re lined up.</p></div><div id="gaDialogue" hidden><div class="stamp">BREATHER · JUST TALK</div><button data-quip="0">Gloop, I have swamp ass.</button><button data-quip="1">Wowza. I am sweating bullets.</button><button data-quip="2">Anyone got an ice pack?</button><p id="gaReply" aria-live="polite"></p></div><div id="gaControls"><button id="gaZoom">ZOOM</button><button id="gaCover">DUCK</button><button id="gaFire">FIRE</button><button id="gaLeave">BACK TO RUN</button></div></section><div id="restFade" aria-hidden="true"></div><section id="interlude" hidden aria-label="Between battlefield levels"><canvas id="restFx" aria-hidden="true"></canvas><div id="coolHud"><div id="coolStamp" class="stamp"></div><h2 id="coolTitle"></h2><p id="coolBanter"></p><button id="coolNext" type="button"></button></div></section><div id="findStatus" role="status" hidden></div><div id="cover" class="overlay" data-scene="ready"><div id="titlePlate" aria-hidden="true"></div><div id="titleAir" aria-hidden="true"></div><div id="titleShade" aria-hidden="true"></div><section class="intro"><div class="stamp" id="stamp">THE BROKEN FRONT</div><h1 id="title">CAMEL DASH 2:<em>THE HEAT (DEMO)</em></h1><p id="line" role="status"></p><button id="start" type="button">Start</button><button type="button" id="caseBtn">Chapters &amp; trophies</button><label class="blood-control"><input id="bloodPref" type="checkbox"> Blood effects</label><small>Swipe to turn, jump or slide · Drag low for spoils</small></section></div><dialog id="case" aria-labelledby="caseTitle"><h2 id="caseTitle">Chapters &amp; trophies</h2><p id="tally"></p><div id="goal"><b id="goalMark">VICTORY</b><strong>Golden Camel</strong><span id="goalCount"></span></div><div id="shelf"></div><label><input type="checkbox" id="ghostSwitch">Race my fastest chapter</label><p id="syncState" role="status"></p><form method="dialog"><button>Back</button></form></dialog></main>
 <script>
 'use strict';
 const canvas=document.getElementById('world');
@@ -155,6 +180,9 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  // A ward is never in the bend, the treasure jump or a boss arena.
  const wardSites=stations.filter(station=>station!==relic.at);
  const ward=wardRoll<.35?{at:wardSites[Math.floor(wardRoll*wardSites.length/.35)],lane:-relic.lane,taken:false}:null;
+ // Optional crossings never replace a trophy or ward.
+ const forks=stations.filter(at=>at!==relic.at&&at!==ward?.at).filter((_,i)=>i%2===0)
+   .map((at,i)=>({at,lane:(i+level)%2?1:-1}));
  const course=[];
  function plan(){
    // Recombine short movement phrases, with sight lines at each arch.
@@ -192,7 +220,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  let cursor=0;
 
  let rng=seed>>>0;const r=()=>((rng=Math.imul(rng^rng>>>16,0x45d9f3b)+0x9e3779b9>>>0)/4294967296);
- const s={finish,target,stations,relic,ward,shield:0,stamina:5,recover:0,sprinting:false,boost:0,points:0,vaults:0,seals:0,lastBlast:-1,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turned:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,next:118,dead:null,stage:0,lastZ:0,events:0};
+ const s={finish,target,stations,forks,forkIndex:0,cutUntil:0,cutBoost:0,rescued:false,rescueAt:-10,relic,ward,shield:0,stamina:5,recover:0,sprinting:false,boost:0,points:0,vaults:0,seals:0,lastBlast:-1,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turned:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,next:118,dead:null,stage:0,lastZ:0,events:0};
  function row(at,cells,hint,coinLane,air=false){
    if(at<=s.lastZ)throw Error('row order'); s.lastZ=at;
    s.rows.push({at,cells,hint,action:cells[1]==='rift'?'jump':cells.every(x=>x==='banner')?'duck':null,used:false,items:Array.from({length:5},(_,i)=>({at:at-7+i*1.8,lane:coinLane,h:air?1.2+1.65*Math.sin(i/4*Math.PI*.5):.5,taken:false}))});
@@ -338,7 +366,9 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    }else if(s.recover>0)s.recover=Math.max(0,s.recover-dt);
    else s.stamina=Math.min(5,s.stamina+dt*.5);
    s.boost=clamp(s.boost+(s.sprinting?4:-5)*dt,0,1);
-   s.speed=Math.min(s.boss?22:top,initial+s.d*.033)*(s.trip>0?.70:1)*(1+.28*s.boost);s.d+=s.speed*dt;s.gait+=dt*(2.02+Math.max(0,s.speed-14)*.033);
+   s.cutBoost=clamp(s.cutBoost+(s.d<s.cutUntil?3:-3)*dt,0,1);
+   const paceFactor=1+.28*s.boost+.23*s.cutBoost*(1-.76*s.boost);
+   s.speed=Math.min(s.boss?22:top,initial+s.d*.033)*(s.trip>0?.70:1)*paceFactor;s.d+=s.speed*dt;s.gait+=dt*(2.02+Math.max(0,s.speed-14)*.033);
    s.turnWarn=Math.max(0,s.turnWarn-dt);
    if(!s.turned&&s.d>=BEND&&s.turnQueued)s.turned=true;
    if(!s.turned&&s.d>BEND+s.speed*.16){s.dead='turn';return;}
@@ -359,7 +389,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    if(s.y>0||s.vy>0){
      // Use the same pace factor for vertical and forward travel.
      // Toggling during flight changes timing but preserves the arc over the road.
-     const airStep=dt*(1+.28*s.boost);
+     const airStep=dt*paceFactor;
      s.y+=(s.vy-.5*gravity*airStep)*airStep;s.vy-=gravity*airStep;
      if(s.y<=0){
        s.y=s.vy=0;s.landedAt=s.t;
@@ -385,6 +415,22 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
      else if(a==='R'||a==='L')gate(at,lane);
      else crossing(at,lane,a==='J');
    }
+   const fork=forks[s.forkIndex];
+   if(fork&&s.d>=fork.at){
+     s.forkIndex++;
+     const f=clamp((fork.at-d0)/(s.d-d0),0,1);
+     if(Math.abs(x0+(s.x-x0)*f-fork.lane*TRACK)<1.03&&y0+(s.y-y0)*f>1.05){
+       // Change only rows beyond the draw horizon. No visible obstacle swaps.
+       s.cutUntil=fork.at+284;
+       let j=0;
+       for(let i=cursor;i<course.length&&course[i].at<s.cutUntil;i++){
+         const q=course[i];
+         if(q.seal||q.vault)continue;
+         q.a=j%2?'D':'J';
+         q.lane=[0,-fork.lane,0,fork.lane][j++%4];
+       }
+     }
+   }
    for(const item of [relic,ward]){
      if(!item||item.taken||d0>=item.at||s.d<item.at)continue;
      const f=(item.at-d0)/(s.d-d0);
@@ -404,7 +450,13 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
          const drift=Math.abs(x0+(s.x-x0)*f-TRACK*lane);
          const graze=kind==='stack'&&(drift>=1.01||y>=.56);
          if(graze&&s.tripLock===0){s.trip=.48;s.tripLock=4.3;s.trips++;s.kick=.30;}
-         else {s.dead=kind;return;}
+         else if(s.rider>0&&!s.rescued){
+           s.rescued=true;s.rescueAt=s.t;s.rider=0;s.riderAmmo=0;s.riderGap=0;
+           s.kick=.42;s.shield=.55;
+           if(kind==='rift'){s.y=1.1;s.vy=1.4;s.airDuck=false;s.slide=0;}
+           else if(kind==='banner'){s.y=s.vy=0;s.airDuck=false;s.slide=slideSpan;}
+           else{q.cells=q.cells.slice();q.cells[lane+1]=null;}
+         }else {s.dead=kind;return;}
        }else if(!s.shield){
          if(kind==='banner')s.slide=Math.max(.21,s.slide);
          if(q.action==='duck')s.mastered|=2;
@@ -578,6 +630,7 @@ function camelFoley(){
      if(p==='hurt'||p==='hit'||p==='fall'){play(kit.hit,.78,0,p==='fall'?.52:.89);play(kit.land,.85);}
    }
    if(old.t<s.lastBlast&&s.t>=s.lastBlast){play(kit.split,.84);play(kit.hit,.6,0,1.25);}
+   if(old.t<s.rescueAt&&s.t>=s.rescueAt){play(kit.sweep,.74);play(kit.land,.6);}
    if(old.d<145&&s.d>=145)play(kit.land,.78,-.5,.55);
    if(s.coins>old.coins)play(kit.coin,.32,0,.88+(s.coins%4)*.027);
    if(old.y<.025&&s.y>.07)play(kit.takeoff,.44);
@@ -1965,6 +2018,7 @@ function draw(scene){
    if(z>1&&z<52)things.push({z,draw:()=>drawFind(item,z,scene.t)});
  }
  for(const row of scene.rows)if(row.broken)sealBurst(row,scene);
+ routeMarker(scene,things);ghostPace(scene,things);
  if(scene.boss)kingScene(scene,things);
  things.push({z:RIDER,draw:()=>{spriteRunner(scene.x,RIDER,scene,scene.t);}});
  things.sort((a,b)=>b.z-a.z);things.forEach(i=>i.draw());
@@ -1992,7 +2046,9 @@ function draw(scene){
  }
 }
 let banterQ=[],banterSeen=new Set(),banterCurrent=null,banterBox=by('banter'),bloodOn=false,banterPrev=0;
- const bestKey='wbw.camel-dash-2.best.v1';
+ const playerBook=window.frameElement?.dashProgress;
+ const profileSuffix=playerBook&&playerBook.key!=='guest'?'~'+playerBook.key:'';
+ const bestKey='wbw.camel-dash-2.best.v1'+profileSuffix;
  let storedBest=0;try{storedBest=Number(localStorage.getItem(bestKey))||0}catch(_){}
  function gapSafe(s){const q=s.rows.find(q=>!q.used),eta=q?(q.at-s.d)/s.speed:90;
    const turnEta=(BEND-s.d)/s.speed;return (!s.turned&&turnEta<1.18&&turnEta>-.4)?false:eta>.78;
@@ -2178,7 +2234,7 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
  }
  function endLevel(){
   if(!running())return;
-  saveRun(sim.s);by('pace').hidden=true;
+  saveRun(sim.s,true);saveTrace(sim.s);by('pace').hidden=true;
   totalPoints+=sim.s.points;bankedSpoils+=Math.max(0,sim.s.coins-sim.s.spent);best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));
   try{localStorage.setItem(bestKey,String(best));}catch(_){}
   by('crown').hidden=true;by('tip').hidden=true;
@@ -2187,7 +2243,7 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
   pushCut('pool');
  }
  function enterNextChapter(){
-   chapter++;sim=create(2201+113*(chapter-1),chapter);galleryUsed=false;galleryResult=null;repliedTo=-1;
+   chapter++;sim=create(2201+113*(chapter-1),chapter);beginTrace();galleryUsed=false;galleryResult=null;repliedTo=-1;
    banterQ=[];banterSeen=new Set();banterCurrent=null;banterPrev=0;interludePage='';
    by('interlude').hidden=true;sound.setRunning(true);sound.nextTurn(20+chapter,-1);show('run');
  }
@@ -2208,24 +2264,87 @@ function queueOnce(key,lines){if(banterSeen.has(key))return;banterSeen.add(key);
  by('gaArt').onpointermove=ev=>{if(galleryPointer===ev.pointerId)aim(ev);};
  by('gaArt').onpointerup=by('gaArt').onpointercancel=ev=>{if(galleryPointer===ev.pointerId)galleryPointer=null;};
 const findNames=['Scarab of Dawn','Moon of the Well','Rain Vessel','Key of Embers','The Lost Sun','Salt Crown'];
-const progressKey='wbw.camel-dash-2.fieldbook.1';
-let learned=0,collection=0,chainBest=0,bestScore=0,kingWon=false;
+const progressKey='wbw.camel-dash-2.fieldbook.1'+profileSuffix;
+let learned=0,collection=0,chainBest=0,bestScore=0,kingWon=false,unlocked=1,ghostOn=true;
+let cloudRead=false,cloudBits=0,syncing=false,syncRetry=0,syncFailed=false,savedHere=true;
+function milestones(){
+ return collection|(kingWon?64:0)|(((1<<(unlocked-1))-1)<<7);
+}
+function mergeMilestones(bits){
+ collection|=bits&63;
+ kingWon||=!!(bits&64);
+ for(let n=2;n<=6;n++)if(bits&(1<<(5+n)))unlocked=Math.max(unlocked,n);
+}
 function readBook(){
  try{
    const data=JSON.parse(localStorage.getItem(progressKey)||'{}');
-   bestScore=Math.max(bestScore,Number(data.bestScore)||0);chainBest=Math.max(chainBest,data.chainBest|0);kingWon||=data.kingWon===true;learned|=data.learned&63;collection|=data.collection&63;
+   bestScore=Math.max(bestScore,Number(data.bestScore)||0);
+   chainBest=Math.max(chainBest,data.chainBest|0);
+   learned|=data.learned&63;collection|=data.collection&63;
+   kingWon||=data.kingWon===true;
+   unlocked=Math.max(unlocked,Math.min(6,data.unlocked|0));
+   // A legacy win or trophy proves the chapter was reached on this device.
+   if(kingWon)unlocked=Math.max(4,unlocked);
+   for(let i=0;i<6;i++)if(collection&(1<<i))unlocked=Math.max(unlocked,i+1);
+   ghostOn=data.ghostOn!==false;
  }catch(_){}
 }
 readBook();
 const countFinds=()=>findNames.filter((_,i)=>collection&(1<<i)).length;
-function writeBook(){
- try{localStorage.setItem(progressKey,JSON.stringify({learned,collection,chainBest,kingWon,bestScore}));}catch(_){}
+function victoryReady(){return collection===63&&kingWon;}
+function storeBook(){
+ try{
+   localStorage.setItem(progressKey,JSON.stringify({learned,collection,chainBest,kingWon,bestScore,unlocked,ghostOn}));
+   savedHere=true;
+ }catch(_){savedHere=false;}
 }
-function saveRun(s){
+function updateGoal(){
+ by('goalCount').textContent=countFinds()+'/6 trophies  ·  '+(kingWon?'Cinder King defeated':'Defeat the Cinder King');
+ by('goal').dataset.complete=String(victoryReady());
+ by('goalMark').textContent=victoryReady()?'GOALS MET':'VICTORY';
+ by('syncState').textContent=!playerBook?.sync?(savedHere?'Saved on this device':'Session only'):
+   syncFailed?(savedHere?'Saved here · Sync pending':'Sync pending'):
+   syncing?'Syncing…':'Saved to your profile';
+}
+async function syncBook(){
+ if(!playerBook?.sync||syncing)return;
+ syncing=true;syncFailed=false;updateGoal();
+ const sent=cloudRead?milestones()&~cloudBits:0;
+ try{
+   const received=await playerBook.sync(sent);
+   if((received&sent)!==sent)throw Error('save not confirmed');
+   cloudRead=true;cloudBits|=received;
+   readBook();mergeMilestones(cloudBits);storeBook();syncRetry=0;
+   if(by('case').open)paintBook();
+ }catch(_){
+   syncFailed=true;
+   if(syncRetry<2)setTimeout(syncBook,[5000,30000][syncRetry++]);
+ }finally{
+   syncing=false;updateGoal();
+   if(!syncFailed&&(milestones()&~cloudBits))void syncBook();
+ }
+}
+function writeBook(){
+ storeBook();
+ if(milestones()&~cloudBits)void syncBook();
+}
+addEventListener('online',()=>{if(syncFailed)void syncBook()});
+addEventListener('storage',e=>{
+ if(e.key!==progressKey||!e.newValue)return;
+ const old=milestones();
+ readBook();
+ if(milestones()!==old&&by('case').open)paintBook();
+});
+function saveRun(s,complete=false){
  readBook();
  bestScore=Math.max(bestScore,totalPoints+s.points);chainBest=Math.max(chainBest,s.longest);
+ if(complete)unlocked=Math.max(unlocked,Math.min(6,chapter+1));
  kingWon||=s.boss?.phase==='won';
  writeBook();
+}
+function saveRelic(s){
+ if(!s.relic.taken||collection&(1<<s.relic.id))return;
+ readBook();collection|=1<<s.relic.id;writeBook();
 }
 function updateFinds(s){
  const found=s.relic.taken?1<<s.relic.id:0,skills=s.mastered|(found?8:0)|(s.vaults?16:0)|(s.seals?32:0);
@@ -2234,7 +2353,7 @@ function updateFinds(s){
    writeBook();
  }
  const label=by('findStatus');
- const msg=s.shield>0?'INVINCIBLE   ·   '+Math.ceil(s.shield)+'s':
+ const msg=s.t-s.rescueAt<1.55?'GLOOP CAUGHT YOU':s.shield>0?'INVINCIBLE   ·   '+Math.ceil(s.shield)+'s':
     found&&s.t-s.relic.when<2.4?findNames[s.relic.id]+'  ·  '+countFinds()+'/6':s.t-s.vaultAt<1.05?'PERFECT VAULT  +'+s.vaultBonus+' PTS':s.chain&&s.t-s.flashAt<1.3?s.chain+' PERFECT LINES':'';
  if(label.textContent!==msg)label.textContent=msg;
  if(label.hidden===!!msg)label.hidden=!msg;
@@ -2264,18 +2383,119 @@ const medallions=emblems.map((d,id)=>{
  }
  return c;
 });
-by('caseBtn').onclick=()=>{
- readBook();
- by('tally').textContent=countFinds()+' of 6 recovered · Best '+bestScore.toLocaleString('en-US')+' pts · Best streak '+Math.max(chainBest,sim.s.longest)+(kingWon?' · Cinder King defeated':'');
+function paintBook(){
+ by('tally').textContent='Best '+bestScore.toLocaleString('en-US')+' pts · Longest streak '+Math.max(chainBest,sim.s.longest);
+ updateGoal();
+ by('ghostSwitch').checked=ghostOn;
  const shelf=by('shelf');shelf.replaceChildren();
  findNames.forEach((name,i)=>{
-   const found=collection&(1<<i),cell=document.createElement('div'),label=document.createElement('span');
+   const found=collection&(1<<i),cell=document.createElement('button'),label=document.createElement('span');
+   const title=document.createElement('strong'),mark=document.createElement('small');
+   cell.type='button';cell.disabled=i+1>unlocked;
    cell.className=found?'found':'lost';
-   label.textContent=found?name:'Chapter '+(i+1);
-   cell.append(medallions[i],label);shelf.append(cell);
+   title.textContent=(i+1)+'  ·  '+chapterName(i+1);
+   mark.textContent=found?name:'Trophy missing';
+   label.append(title,mark);
+   const action=document.createElement('b');
+   action.textContent=cell.disabled?'LOCKED':'PLAY  ›';
+   cell.append(medallions[i],label,action);shelf.append(cell);
+   cell.onclick=()=>{
+     if(i+1>unlocked||hostSuspended)return;
+     const midRun=mode==='paused'||(mode==='dead'&&sim.s.boss);
+     if(midRun&&!confirm('Start a new run? Your trophies and records will stay saved.'))return;
+     by('case').close();chapter=i+1;totalPoints=0;bankedSpoils=0;mode='ready';
+     by('start').click();
+   };
  });
- by('case').showModal();
+}
+by('caseBtn').onclick=()=>{
+ readBook();paintBook();by('case').showModal();
+ if(syncFailed)void syncBook();
 };
+by('ghostSwitch').onchange=()=>{
+ const value=by('ghostSwitch').checked;readBook();ghostOn=value;writeBook();
+};
+void syncBook();
+// A private, device-local time trial for each of the six original courses.
+// Each sample stores decimetres along the route and centimetres across it.
+let trace=[],ghost=null,traceKey='',lastSample=-1;
+function beginTrace(){
+ trace=[];lastSample=-1;ghost=null;
+ traceKey=progressKey+'.pace1.'+chapter;
+ if(chapter>6)return;
+ try{
+   const g=JSON.parse(localStorage.getItem(traceKey));
+   if(g&&Number.isFinite(g.duration)&&g.duration>0&&g.duration<600&&
+     Array.isArray(g.path)&&g.path.length===5*Math.ceil(g.duration*10)&&
+     g.path.every(Number.isFinite))ghost=g;
+ }catch(_){}
+ sampleRun(sim.s);
+}
+function sampleRun(s){
+ if(chapter>6||s.boss||s.t>=600)return;
+ const index=Math.floor(s.t*10+1e-6);
+ if(index<=lastSample)return;
+ lastSample=index;
+ trace.push(Math.round(s.d*10),Math.round(s.x*100),Math.round(s.y*100),Math.round(s.slide*100),Math.round(s.gait*100));
+}
+function saveTrace(s){
+ const duration=s.finishTime??s.t;
+ if(chapter>6||duration>=600||ghost&&ghost.duration<=duration)return;
+ const length=5*Math.ceil(duration*10);
+ if(trace.length<length)return;
+ try{
+   const previous=JSON.parse(localStorage.getItem(traceKey));
+   if(previous?.duration<=duration&&previous.path?.length===5*Math.ceil(previous.duration*10))return;
+   localStorage.setItem(traceKey,JSON.stringify({duration,path:trace.slice(0,length)}));
+ }catch(_){}
+}
+function ghostPace(s,things){
+ const badge=by('raceGap');
+ if(!ghostOn||!ghost||s.boss||s.dead){badge.hidden=true;return;}
+ const p=ghost.path,index=Math.min(p.length/5-1,s.t*10),a=Math.floor(index)*5,b=Math.min(p.length-5,a+5),q=index%1;
+ const interp=n=>p[a+n]+q*(p[b+n]-p[a+n]);
+ const d=interp(0)/10,gap=d-s.d,z=RIDER+gap;
+ const tag='GHOST  '+(gap>1?'+'+Math.round(gap)+' m':gap< -1?'−'+Math.round(-gap)+' m':'EVEN');
+ badge.hidden=false;if(badge.textContent!==tag)badge.textContent=tag;
+ if(!rigImages.run?.naturalWidth||z<1.8||z>54||s.t>=ghost.duration||motion.matches)return;
+ const x=interp(1)/100,y=interp(2)/100,slide=interp(3)/100;
+ if(Math.abs(gap)<1.6&&Math.abs(x-s.x)<1.1)return;
+ const frame=Math.floor(interp(4)/100*rigs.run.n)%rigs.run.n;
+ things.push({z,draw:()=>{
+   const [u,v,k]=proj(x,y,z),cfg=rigs.run;
+   const h=k*(slide>.03?2.84:4.14),w=k*4.14*cfg.w/cfg.h;
+   ctx.save();ctx.globalAlpha=.4*clamp((54-z)/14,0,1)*clamp((z-1.8)/1.1,0,1);
+   ctx.globalCompositeOperation='screen';
+   ctx.drawImage(rigImages.run,(frame%cfg.cols)*cfg.w,Math.floor(frame/cfg.cols)*cfg.h,cfg.w,cfg.h,u-w*cfg.center,v-h,w,h);
+   ellipse(u,v-h-k*.13,k*.12,k*.12,'#8cffff');
+   ctx.restore();
+ }});
+}
+function routeMarker(scene,things){
+ if(scene.cutUntil>scene.d){
+   for(let at=Math.ceil(scene.d/5)*5;at<Math.min(scene.d+55,scene.cutUntil);at+=5){
+     const z=at-scene.d+RIDER;
+     for(const edge of [-3.86,3.86]){
+       const a=proj(edge,.08,z),b=proj(edge,.08,z+2.6);
+       line(a,b,'#6fefdfb0',Math.max(1,.055*a[2]));
+     }
+   }
+ }
+ const fork=scene.forks[scene.forkIndex];
+ if(!fork||fork.at-scene.d>60)return;
+ const z=fork.at-scene.d+RIDER;
+ things.push({z,draw:()=>{
+   const x=fork.lane*TRACK,[u,v,k]=proj(x,0,z);
+   ctx.save();ctx.globalAlpha=easeUnit((60-z)/18);
+   for(let i=0;i<3;i++){
+     const h=1.35+i*.62;
+     for(const side of [-1,1])line(proj(x+side*.68,h,z),proj(x,h+.44,z),'#8dffea',k*.13);
+   }
+   glowAt(u,v-2.16*k,k*1.6,'#48eed899');
+   ellipse(u,v,.99*k,.15*k,'#94ffe0ac');
+   ctx.restore();
+ }});
+}
 function drawFind(item,z,t){
  const ward=item.id===undefined, x=item.lane*TRACK;
  const [px,py,k]=proj(x,ward?1.1:2.95,z),foot=proj(x,0,z);
@@ -2371,7 +2591,7 @@ function renderHud(){
     fire.setAttribute('aria-label',wall?'Gloop, break the seal':'Call Gloop');
  }
  if(s.boss){by('findStatus').hidden=true;kingHud(s);return;}
- const charge=Math.min(5,s.coins-s.spent), cap=wall?'GLOOP  ·  F':s.rider>0?s.riderAmmo+' bursts · '+Math.ceil(s.rider)+'s':charge+'/5';
+ const charge=Math.min(5,s.coins-s.spent), cap=wall?'GLOOP  ·  F':s.rider>0?(s.rescued?s.riderAmmo+' bursts':'Rescue')+' · '+Math.ceil(s.rider)+'s':charge+'/5';
  if(fire.lastElementChild.textContent!==cap)fire.lastElementChild.textContent=cap;
  const label=wall?'BREAK SEAL':s.rider>0?'GLOOP RIDING':'CALL GLOOP'; if(fire.firstElementChild.textContent!==label)fire.firstElementChild.textContent=label; const locked=!wall&&(charge<5||s.rider>0||s.t-s.lastBlast<.42);if(fire.disabled!==locked)fire.disabled=locked;
  if(fire.dataset.ready!==String(charge>=5))fire.dataset.ready=String(charge>=5);
@@ -2395,6 +2615,9 @@ function renderHud(){
  if(running()&&!s.turned&&cornerEta>-.16&&cornerEta<1.30){ sound.nextTurn(1,1);
    if(s.sunFailed||s.suns>=2||s.lane===s.sunSide||cornerEta<=.55)msg=s.turnQueued?'TURN LOCKED':s.turnWarn?'RIGHT, NOT LEFT':cornerEta<=.55?'→  TURN RIGHT NOW':'RIGHT TURN AHEAD';
  }
+ const fork=s.forks[s.forkIndex];
+ if(running()&&fork&&fork.at-s.d<33&&fork.at>s.d+1)msg=fork.lane>0?'SHORTCUT  ·  RIGHT + JUMP':'SHORTCUT  ·  LEFT + JUMP';
+ if(running()&&s.cutUntil-s.d>259&&!msg)msg='HIGH ROAD  ·  FASTER';
  if(running()&&wall&&!(learned&32))msg='TAP BREAK SEAL OR DODGE';
  if(running()&&row?.vault&&gap<29&&gap>1&&!(learned&16))msg=eta<.44?'↑  VAULT NOW':'VAULT FOR BONUS POINTS';
  if(running()&&s.ward&&s.d>s.ward.at-31&&s.d<s.ward.at-1)msg='◆  INVINCIBILITY';
@@ -2427,7 +2650,7 @@ function visualPose(s){
   // A slow first presentation must not consume several metres of play
   // before the runner has been visible. Resume normal timing after takeoff.
   debt+=sim.s.t===0?Math.min(dt,1/30):dt;
-  while(debt>=STEP&&running()){priorVisual={d:sim.s.d,t:sim.s.t,x:sim.s.x,y:sim.s.y,gait:sim.s.gait};sim.step(STEP);debt-=STEP;if(sim.s.dead)finish();else if(sim.s.boss?sim.s.boss.phase==='won':sim.s.d>=sim.s.finish)endLevel();}
+  while(debt>=STEP&&running()){priorVisual={d:sim.s.d,t:sim.s.t,x:sim.s.x,y:sim.s.y,gait:sim.s.gait};sim.step(STEP);sampleRun(sim.s);if(sim.s.relic.taken)saveRelic(sim.s);debt-=STEP;if(sim.s.dead)finish();else if(sim.s.boss?sim.s.boss.phase==='won':sim.s.d>=sim.s.finish)endLevel();}
  }
  if(mode==='dead'&&!hostSuspended&&impactAge>=0&&impactAge<.76){impactAge+=dt;dirty=true}
  sound.frame(sim.s,running()); if(mode==='gallery')updateGallery(dt);else if(mode==='rest')animateRest(dt);else if(mode!=='ready'&&(running()||dirty)){draw(visualPose(sim.s));renderHud();updateBanter();dirty=false;}wake();
@@ -2438,7 +2661,7 @@ function show(state){by('pace').hidden=true;by('findStatus').hidden=true;mode=st
 }
 function finish(){saveRun(sim.s);impactAge=0;sound.hit();best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));storedBest=best;try{localStorage.setItem(bestKey,String(best));}catch(_){}banterBox.hidden=true;show('dead');}
 let startQueued=false,sceneryReady=false;
-function startRun(){impactAge=-1;startQueued=false;by('start').disabled=false;if(mode==='dead'&&sim.s.dead==='king'){sim.retryBoss();banterCurrent=null;}else if(mode!=='paused'){sim=create(2201+113*(chapter-1),chapter);galleryUsed=false;galleryResult=null;banterQ=[];banterSeen=new Set();banterCurrent=null;banterPrev=0;}sound.setRunning(true);show('run');}
+function startRun(){const firstEntry=mode==='ready';impactAge=-1;startQueued=false;by('start').disabled=false;if(mode==='dead'&&sim.s.dead==='king'){sim.retryBoss();banterCurrent=null;}else if(mode!=='paused'){sim=create(2201+113*(chapter-1),chapter);beginTrace();galleryUsed=false;galleryResult=null;banterQ=[];banterSeen=new Set();banterCurrent=null;banterPrev=0;}sound.setRunning(true);show('run');if(firstEntry&&parent!==window)parent.postMessage('wbw-dash2-run-started',location.origin);}
 // A retry after swiping can receive pointerup without a synthesized click.
  // The mode guard also makes a follow-up click harmless.
  bindTransition(by('start'),()=>{
