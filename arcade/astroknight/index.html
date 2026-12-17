@@ -5295,7 +5295,7 @@ const openingLines=[
 const reefs=[[220,104,344],[390,114,228],[1164,102,253],[1316,111,232],[1488,108,250],[1610,110,264]];
 const dryFloor=388;
 function newPrelude(){
- return {phase:'film',mem:{},age:0,hero:{x:132,y:dryFloor,vx:0,vy:0,face:1,run:0,onGround:true},
+ return {startedAt:performance.now(),phase:'film',mem:{},age:0,hero:{x:132,y:dryFloor,vx:0,vy:0,face:1,run:0,onGround:true},
   notes:0,missed:-100,jumpHeld:false,crouch:false,cell:false,liftY:344,ride:0,cut:false,coil:false,loose:0,bob:false,swing:0,grace:0,jump:0,wave:0,aim:null}
 }
 function setAct(o,name){
@@ -5649,7 +5649,13 @@ function openingStep(o){
      interrupt(6,'Twelve wardens accounted for.\nWelcome back, Commander.',4.6,'cold')
    }
    if(o.age>=1640){
-     completeTrail(o);book.emptySea=true;if(o.rang)book.schoolBell=true;later();saveBook();
+     completeTrail(o);
+     if(!o.reported){
+       o.reported=true;
+       report({type:'wbw-astroknight-chapter-complete',chapter:'chapter-1',won:true,
+         summary:{score:Math.max(0,Math.floor(s?.score||0)),timeMs:Math.max(0,Math.round(performance.now()-o.startedAt))}});
+     }
+     book.emptySea=true;if(o.rang)book.schoolBell=true;later();saveBook();
      if(chapterOnly){setAct(o,'ending');dialog()}else landAtPier();
      return
    }

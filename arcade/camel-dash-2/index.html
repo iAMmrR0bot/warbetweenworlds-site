@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gCKx9AoYmybocPpq+p+HKc+JoHfl3RMKANOgOLl/Hck='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uLwRG398G5jJQpDaQbjtnqEP+SgjqYBB21vGcJEqv34='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT (DEMO)</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#0a111c;color:#f9e2b6;overflow:hidden;color-scheme:dark}body{font:600 14px system-ui;display:grid;place-items:center}.shell{position:relative;width:min(100%,480px);height:100%;max-height:980px;isolation:isolate;background:#152638}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 17px auto;pointer-events:none;display:flex;justify-content:space-between;align-items:start;text-shadow:0 2px 6px #111}.eyebrow{font-size:9px;letter-spacing:.24em;color:#e8a872}.score{font:700 28px Georgia;line-height:1.1}.chip{margin-top:2px;padding:7px 12px;border:1px solid #a779517f;background:#16202ad9;border-radius:20px;font-size:12px}.chip b{color:#ffc46c}.overlay{position:absolute;inset:0;display:grid;align-items:end;padding:23px 20px max(28px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(0deg,#0b111c 2%,#0b111cee 19%,#0b111c00 55%)}.overlay[hidden]{display:none}.intro{pointer-events:auto;text-align:left;max-width:375px}.stamp{margin-bottom:3px;color:#f1ad76;font-size:10px;letter-spacing:.22em}.intro h1{font:700 clamp(41px,13vw,64px)/.88 Georgia;margin:10px 0 13px;letter-spacing:-.065em;text-shadow:0 3px 22px #000}.intro p{color:#f2d7ad;line-height:1.4;margin:0 0 14px;font-weight:500}.intro button{min-height:51px;width:100%;border:1px solid #ffd58e;border-radius:7px;background:linear-gradient(105deg,#f0ad5e,#fbd397);color:#29181a;font:750 14px system-ui;letter-spacing:.11em;cursor:pointer}.intro small{display:block;text-align:center;margin-top:10px;color:#c9bca6;font-size:11px}.pause{position:absolute;top:max(70px,calc(env(safe-area-inset-top) + 52px));right:17px;min-width:44px;min-height:44px;background:#111d2cc9;color:#ffe2b2;border:1px solid #cfb18566;border-radius:50%;font-size:15px}.pause[hidden]{display:none}.tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #c997624c;border-radius:18px;background:#0e172ad9;color:#ffe6bf;padding:8px 13px;font-weight:700;letter-spacing:.095em;font-size:10px;pointer-events:none}*:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .paint-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#backdrop{z-index:-2}.gpucanyon{z-index:-1}#world{position:relative}.shot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;width:74px;min-height:50px;background:#221822d9;color:#ffe2a5;border:1px solid #aa784e;border-radius:9px;font:700 15px Georgia;letter-spacing:.08em}.shot small{display:block;font:500 9px system-ui;color:#dcb986}.shot[data-ready=true]{background:linear-gradient(130deg,#a46232,#482d2a);border-color:#f1bd78}.shot:disabled{opacity:.58}.firekiss{letter-spacing:.13em}
@@ -2339,10 +2339,24 @@ function saveRun(s,complete=false){
  readBook();
  bestScore=Math.max(bestScore,totalPoints+s.points);chainBest=Math.max(chainBest,s.longest);
  if(complete)unlocked=Math.max(unlocked,Math.min(6,chapter+1));
+ if(complete&&s.boss?.phase==='won'&&!s.boss.reported){
+   s.boss.reported=true;
+   sendDashResult(s,{type:'wbw-camel-dash-boss-win',boss:'cinder-king',won:true});
+ }
  kingWon||=s.boss?.phase==='won';
  writeBook();
 }
+const trophyIds=['scarab','moon','vessel','key','sun','crown'];
+function sendDashResult(s,msg){
+ if(window.parent===window||!playerBook?.sync)return;
+ msg.summary={spoils:Math.max(0,s.coins-s.spent),timeMs:Math.round(1000*s.t)};
+ window.parent.postMessage(msg,location.origin);
+}
 function saveRelic(s){
+ if(s.relic.taken&&s.relic.id===chapter-1&&trophyIds[s.relic.id]){
+   s.relic.reported=true;
+   sendDashResult(s,{type:'wbw-camel-dash-trophy',trophy:trophyIds[s.relic.id]});
+ }
  if(!s.relic.taken||collection&(1<<s.relic.id))return;
  readBook();collection|=1<<s.relic.id;writeBook();
 }
@@ -2650,7 +2664,7 @@ function visualPose(s){
   // A slow first presentation must not consume several metres of play
   // before the runner has been visible. Resume normal timing after takeoff.
   debt+=sim.s.t===0?Math.min(dt,1/30):dt;
-  while(debt>=STEP&&running()){priorVisual={d:sim.s.d,t:sim.s.t,x:sim.s.x,y:sim.s.y,gait:sim.s.gait};sim.step(STEP);sampleRun(sim.s);if(sim.s.relic.taken)saveRelic(sim.s);debt-=STEP;if(sim.s.dead)finish();else if(sim.s.boss?sim.s.boss.phase==='won':sim.s.d>=sim.s.finish)endLevel();}
+  while(debt>=STEP&&running()){priorVisual={d:sim.s.d,t:sim.s.t,x:sim.s.x,y:sim.s.y,gait:sim.s.gait};sim.step(STEP);sampleRun(sim.s);if(sim.s.relic.taken&&!sim.s.relic.reported)saveRelic(sim.s);debt-=STEP;if(sim.s.dead)finish();else if(sim.s.boss?sim.s.boss.phase==='won':sim.s.d>=sim.s.finish)endLevel();}
  }
  if(mode==='dead'&&!hostSuspended&&impactAge>=0&&impactAge<.76){impactAge+=dt;dirty=true}
  sound.frame(sim.s,running()); if(mode==='gallery')updateGallery(dt);else if(mode==='rest')animateRest(dt);else if(mode!=='ready'&&(running()||dirty)){draw(visualPose(sim.s));renderHud();updateBanter();dirty=false;}wake();
