@@ -18,6 +18,14 @@ self.addEventListener('push', function (e) {
     }));
     return;
   }
+  if (d.kind === 'arcade_release' && d.cabinet === 'astroknight') {
+    e.waitUntil(self.registration.showNotification('WAR BETWEEN WORLDS', {
+      body: 'Click here to begin restoring the galaxy. Astroknight is waiting.',
+      tag: 'wbw-release-astroknight', renotify: false, icon: 'icons/wbw-192.png',
+      data: { kind: 'arcade_release', cabinet: 'astroknight' }
+    }));
+    return;
+  }
   if (d.kind === 'fellow_invite') {
     var inviteGame = typeof d.invite_game_id === 'string' && GID.test(d.invite_game_id)
       ? d.invite_game_id.toLowerCase() : null;
@@ -110,6 +118,17 @@ self.addEventListener('notificationclick', function (e) {
         if (url.origin === cabinetUrl.origin && url.pathname === cabinetUrl.pathname && typeof c.focus === 'function') return c.focus();
       }
       return self.clients.openWindow(cabinetUrl.href);
+    }));
+    return;
+  }
+  if (data.kind === 'arcade_release' && data.cabinet === 'astroknight') {
+    var astroUrl = new URL('arcade/astroknight/', self.registration.scope);
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var j = 0; j < list.length; j++) {
+        var w = list[j], wurl = new URL(w.url);
+        if (wurl.origin === astroUrl.origin && wurl.pathname === astroUrl.pathname && typeof w.focus === 'function') return w.focus();
+      }
+      return self.clients.openWindow(astroUrl.href);
     }));
     return;
   }
