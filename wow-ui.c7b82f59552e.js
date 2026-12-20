@@ -58,6 +58,19 @@
   function ink(c) { try { if (typeof nameInk === 'function') return nameInk(c); } catch (e) { } return c; }
   function pickable(i) { try { if (typeof sk96Offer === 'function') return !!sk96Offer(i, typeof onlineUser === 'function' && !!onlineUser()); } catch (e) { } return i < 10; }
   function me() { var p = profile(); return (p && (p.displayName || p.login)) || 'You'; }
+  /* BELTPICK1 (Tom 2026-12-14): no General is chosen for the player unless they picked one. Same rule as the
+     page's own pickers (GENPICK1): the player's own pick here, else the page's remembered General, else none. */
+  function startGen(pref) {
+    var i = -1, p = profile();
+    if (pref.gen != null && (pref.picked || pref.gen !== 0)) i = pref.gen;
+    if (i < 0) {
+      try {
+        if (typeof rememberedGeneralName === 'function') { var nm = rememberedGeneralName(); if (nm) i = roster().findIndex(function (c) { return c.name === nm; }); }
+        else if (p && (p.generalPicked || p.generalIdx > 0)) i = p.generalIdx;
+      } catch (e) { }
+    }
+    return i >= 0 && pickable(i) ? i : null;
+  }
   function rng(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   /* ---------------- icons ---------------- */
@@ -304,7 +317,7 @@
     '.wows-head{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1.5px solid var(--bronze-dk)}.wows-head h2{margin:0;font-family:var(--font-head);color:#e9c46a;letter-spacing:.1em;font-size:19px}',
     '.wows-head .ghost-btn{padding:7px 10px;font-family:var(--font-head);letter-spacing:.08em;font-size:12px;display:inline-flex;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto}.wows-head .ghost-btn .ic-svg{width:16px;height:16px;margin:0}',
     '.wows-body{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:12px}',
-    '.wows-hero{display:flex;gap:10px;align-items:center}.wows-hero .pt{width:64px;height:64px;border-radius:8px;overflow:hidden;border:2px solid var(--c);flex:0 0 auto}.wows-hero .pt img{width:100%;height:100%;object-fit:cover}',
+    '.wows-hero{display:flex;gap:10px;align-items:center}.wows-hero .pt{width:64px;height:64px;border-radius:8px;overflow:hidden;border:2px solid var(--c);flex:0 0 auto}.wows-hero .pt img{width:100%;height:100%;object-fit:cover}.wows-nogen{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-family:var(--font-head);font-size:30px;font-weight:700;color:var(--cream-dim)}',
     '.wows-hero .nm{font-family:var(--font-head);font-weight:700;font-size:17px;color:#ffe9a3}.wows-hero .who{font-family:var(--font-head);font-size:10.5px;letter-spacing:.12em;color:var(--cream-dim)}',
     '.wows-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}',
     '.wows-grid button{padding:0;min-width:0;border-radius:8px;overflow:hidden;border:2px solid #5d4a1e;background:#160f07;position:relative;display:flex;flex-direction:column;align-items:stretch}.wows-grid .wows-face{aspect-ratio:1;display:grid;place-items:center;background:#000;overflow:hidden}.wows-grid button img{width:100%;height:100%;object-fit:cover;display:block}.wows-grid .wows-name{min-height:26px;display:grid;place-items:center;padding:2px 1px;color:var(--cream,#f1e0ad);font:700 10px/1.12 var(--font-head,serif);letter-spacing:0;overflow-wrap:anywhere;text-align:center}.wows-grid button.on .wows-name{color:#f0c75e}',
@@ -561,10 +574,9 @@
     reconcileBeltClaims(true);
     if (gameRoot && gameRoot.parentNode) gameRoot.parentNode.removeChild(gameRoot); gameRoot = null;
     var pref = lsGet(LS_PREF, {}), p = profile();
-    var gen = pref.gen != null ? pref.gen : (p && p.generalIdx != null ? p.generalIdx : 0);
-    if (!pickable(gen)) { gen = 0; for (var i = 0; i < roster().length; i++) if (pickable(i)) { gen = i; break; } }
+    var gen = startGen(pref);
     if (opts0.gen != null && pickable(opts0.gen)) gen = opts0.gen;
-    var st = { gen: gen, players: opts0.players === 3 || opts0.players === 4 ? opts0.players : pref.players === 4 ? 4 : 3, level: LEVELS.indexOf(pref.level) >= 0 ? pref.level : 'KNIGHT' };
+    var st = { gen: gen, picked: gen != null, players: opts0.players === 3 || opts0.players === 4 ? opts0.players : pref.players === 4 ? 4 : 3, level: LEVELS.indexOf(pref.level) >= 0 ? pref.level : 'KNIGHT' };
     var wantT = opts0.table || null;
     var wantPicks = opts0.picks || null;
     opts0 = {};
@@ -583,14 +595,14 @@
           '<div style="display:flex;gap:8px"><button type="button" class="gold-btn" data-a="resume" style="flex:1">RESUME</button><button type="button" class="ghost-btn" data-a="drop">NEW GAME</button></div></div>';
       }
       h += '<div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="wow-h4">CHOOSE YOUR GENERAL</div>' +
-        '<div class="wows-hero" style="--c:' + esc(c.color || '#c9a44a') + '"><div class="pt">' + portrait(st.gen, 64, true) + '</div><div><div class="who">YOU PLAY AS</div><div class="nm">' + esc(me()) + '</div><div class="wow-dim">' + esc(c.name || '') + '</div></div></div>' +
+        '<div class="wows-hero" style="--c:' + esc(c.color || '#c9a44a') + '"><div class="pt">' + (st.gen == null ? '<span class="wows-nogen">?</span>' : portrait(st.gen, 64, true)) + '</div><div><div class="who">YOU PLAY AS</div><div class="nm">' + esc(me()) + '</div><div class="wow-dim">' + (st.gen == null ? 'Pick your General' : esc(c.name || '')) + '</div></div></div>' +
         '<div class="wows-grid">';
       roster().forEach(function (cc, i) { if (!pickable(i)) return; h += '<button type="button" data-g="' + i + '" class="' + (i === st.gen ? 'on' : '') + '" aria-label="' + esc(cc.name) + '">' + '<span class="wows-face">' + portrait(i, 64, true) + '</span><span class="wows-name" aria-hidden="true">' + esc(cc.name) + '</span></button>'; });
       h += '</div><div class="wow-h4">PLAYERS</div><div class="wows-seg"><button type="button" class="diff-btn' + (st.players === 3 ? ' on' : '') + '" data-p="3">3 PLAYERS</button><button type="button" class="diff-btn' + (st.players === 4 ? ' on' : '') + '" data-p="4">4 PLAYERS</button></div>' +
         '<div class="wow-dim">' + (st.players === 4 ? '12' : '10') + ' points to win. Bots fill ' + (st.players - 1) + ' seats with other generals.</div>' +
         '<div class="wow-h4">BOT LEVEL</div><div class="wows-seg">' + LEVELS.map(function (l) { return '<button type="button" class="diff-btn' + (l === st.level ? ' on' : '') + '" data-l="' + l + '">' + l + '</button>'; }).join('') + '</div>' +
         '<div class="wow-dim">Your record at this level: ' + r.w + ' W · ' + r.l + ' L</div>' +
-        '<button type="button" class="gold-btn wows-start" data-a="start">' + (saved ? 'START NEW GAME' : 'START') + '</button></div>' +
+        '<button type="button" class="gold-btn wows-start" data-a="start"' + (st.gen == null ? ' disabled' : '') + '>' + (saved ? 'START NEW GAME' : 'START') + '</button></div>' +
         otPanelHtml(st) + '<div class="panel"><div class="wow-h4">RULES</div>' + rulesHtml() + '</div></div>';
       setupRoot.innerHTML = h;
       try { var __bwB2 = setupRoot.querySelector('.wows-body'); if (__bwB2) __bwB2.scrollTop = __bwY; } catch (e) { }
@@ -610,13 +622,13 @@
     setupRoot.addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.on != null) { otClick(b, st, paint); return; }
-      if (b.dataset.g != null) { st.gen = +b.dataset.g; }
+      if (b.dataset.g != null) { st.gen = +b.dataset.g; st.picked = true; }
       else if (b.dataset.p) st.players = +b.dataset.p;
       else if (b.dataset.l) st.level = b.dataset.l;
       else if (b.dataset.a === 'back') { close(); return; }
       else if (b.dataset.a === 'drop') { if (!terminalGuardOk(null)) return; lsSet(LS_SAVE, null); }
       else if (b.dataset.a === 'resume') { var sv = lsGet(LS_SAVE, null); if (sv) startGame(sv); return; }
-      else if (b.dataset.a === 'start') { lsSet(LS_PREF, st); startGame(newGame(st)); return; }
+      else if (b.dataset.a === 'start') { if (st.gen == null) return; lsSet(LS_PREF, st); startGame(newGame(st)); return; }
       var restoreGen = b.dataset.g != null && doc.activeElement === b ? st.gen : null;
       lsSet(LS_PREF, st); paint();
       if (restoreGen != null) { var next = setupRoot.querySelector('.wows-grid [data-g="' + restoreGen + '"]'); if (next) next.focus({ preventScroll: true }); }
