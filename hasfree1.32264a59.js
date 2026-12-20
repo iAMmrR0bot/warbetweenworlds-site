@@ -285,8 +285,13 @@
     var hit = null, all = false; SEENT = new Set(); if (!SB) structSel();
     function add(c) { if (!hit) hit = new Set(); hit.add(c); }
     function touches(n, sel) { return n.nodeType === 1 && (n.matches(sel) || !!n.querySelector(sel)); }
-    for (var i = 0; i < recs.length && !all; i++) {
+    for (var i = 0; i < recs.length; i++) {
       var r = recs[i], tg = r.target;
+      if (all) { /* full re-check already due: only pick up style sheets added later in this batch */
+        if (r.type === "childList") { if (tg.nodeName === "STYLE") hookSheet(tg); for (var q = 0; q < r.addedNodes.length; q++) if (r.addedNodes[q].nodeName === "STYLE" || r.addedNodes[q].nodeName === "LINK") hookSheet(r.addedNodes[q]); }
+        else if (r.type === "characterData" && tg.parentNode && tg.parentNode.nodeName === "STYLE") hookSheet(tg.parentNode);
+        continue;
+      }
       if (r.type === "attributes") {
         if (r.attributeName === "class") {
           var a = (r.oldValue || "").split(/\s+/), b2 = (tg.getAttribute("class") || "").split(/\s+/), ch = {};
@@ -307,11 +312,13 @@
       var nodes = [], j;
       for (j = 0; j < r.addedNodes.length; j++) { var x = r.addedNodes[j]; if (x.nodeName === "STYLE" || x.nodeName === "LINK") { hookSheet(x); all = true; } if (x.nodeType === 1) nodes.push(x); }
       for (j = 0; j < r.removedNodes.length; j++) if (r.removedNodes[j].nodeType === 1) nodes.push(r.removedNodes[j]);
+      if (all) continue; /* BELTFIX: new rules arrived (SB rebuilt lazily); everything is re-checked below */
       var sel = anySel();
       if (nodes.length && ( nodes.some(function (n) { return touches(n, sel); })))
         CONDS.forEach(function (c) { if (c.argSel !== "*" && nodes.some(function (n) { return touches(n, c.argSel); })) add(c); });
       /* copies of marked elements (cloneNode / innerHTML) carry stale tokens: re-check those conditions */
       for (j = 0; j < r.addedNodes.length; j++) if (r.addedNodes[j].nodeType === 1 && touches(r.addedNodes[j], "[data-hz]")) [r.addedNodes[j]].concat(Array.prototype.slice.call(r.addedNodes[j].querySelectorAll("[data-hz]"))).forEach(function (e) { (e.getAttribute("data-hz") || "").split(" ").forEach(function (t) { var c = BYTOK[t]; if (c) { add(c); STRAY = true; } }); });
+      if (!SB) structSel();
       if (tg.nodeType === 1 && STRUCT.length) {
         var sk = SEENT.has(tg); SEENT.add(tg);
         var inBase = !sk && !!tg.closest(SB.base), isText = !sk && !!SB.text && tg.matches(SB.text);
@@ -332,14 +339,19 @@
     if (el.nodeName === "LINK") { if (el.sheet) processSheet(el.sheet); else el.addEventListener("load", function () { processSheet(el.sheet); flush(true); }, { once: true }); return; }
     if (el.sheet) { seen.delete(el.sheet); processSheet(el.sheet); }
   }
-  function onMut(recs) { if (busy) return; var r = relevant(recs); if (r) evalAll(r); }
+  /* BELTFIX: an engine fault must never throw into page code (flush runs inside page reads); fall back to a full re-check */
+  function apply(recs) {
+    try { var r = relevant(recs); if (r) evalAll(r); }
+    catch (e) { stats.faults = (stats.faults || 0) + 1; busy = false; SB = null; ANYSEL = ""; try { evalAll(); } catch (e2) { busy = false; } }
+  }
+  function onMut(recs) { if (busy) return; apply(recs); }
   /* apply pending DOM changes before any style/layout read, so synchronous measurements see the same styles as the old rules gave */
   function flush(force) {
     if (busy || !mo || offOn) return;
     var recs = mo.takeRecords();
-    if (force) { evalAll(); return; }
+    if (force) { try { evalAll(); } catch (e) { stats.faults = (stats.faults || 0) + 1; busy = false; } return; }
     if (!recs.length) return;
-    var r = relevant(recs); if (r) evalAll(r);
+    apply(recs);
   }
   function guard(proto, name, isGetter) {
     if (!proto) return;
