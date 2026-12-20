@@ -22,55 +22,8 @@
 <meta name="twitter:image" content="https://warbetweenworlds.com/icons/og-join.jpg">
 <meta name="twitter:image:alt" content="WAR BETWEEN WORLDS crest and title beside the Maelstrom map">
 <meta name="theme-color" content="#0e1626">
-<meta name="referrer" content="no-referrer">
-<style>
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(#1a2c46,#0b1323);color:#fff4de;font:18px/1.45 Georgia,serif;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:20px}
-main{max-width:420px;width:100%;text-align:center}
-img{width:100%;border-radius:14px;display:block}
-h1{font-size:26px;color:#ffda8c;font-variant:small-caps;margin:22px auto 8px}
-p{margin:0 auto 22px;color:#e3e7ef}strong{color:#ffdfa4}
-button,a,input{width:100%;padding:13px;border-radius:12px;display:block;color:#ffdf9c;border:1px solid #62708d;background:#1a2a43;text-decoration:none;font:bold 18px Georgia,serif}
-button{color:#132138;background:linear-gradient(#ffe3a2,#eaba68);border-color:#ffe3a2;cursor:pointer}
-input{font:16px Georgia,serif} [hidden]{display:none}
-#status{margin:14px 0;font-size:16px}
-</style>
+<style>html,body{margin:0;background:#0e1626;color:#efe6cc;font:16px Georgia,serif;}a{color:#e8c87a;}p{padding:24px;text-align:center;}</style>
+<script>(function(){var h=location.hash;location.replace('./'+(/^#o=[0-9a-fA-F-]{36}(&invite=[A-Za-z0-9_-]{1,200})?$/.test(h)?h:''));})();</script>
 </head>
-<body>
-<main hidden>
-<img alt="War Between Worlds" width="1200" style="height:auto;aspect-ratio:1200/630">
-<h1>Open in the Home Screen app</h1>
-<p>Copy the invite, open WBW from your Home Screen, then paste it in <strong>Play → War → Open Invite</strong>.</p>
-<button type="button">Copy War Invite</button>
-<div id="status" role="status"></div>
-<input type="text" readonly hidden aria-label="War invite link">
-<a href="./">Continue in Browser</a>
-</main>
-<noscript><a href="./">War Between Worlds</a></noscript>
-<script>
-(function(){
- const h=location.hash
- const valid=/^#o=[0-9a-fA-F-]{36}(&invite=[A-Za-z0-9_-]{1,200})?$/.test(h)
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
- if(!valid||!ios||navigator.standalone||matchMedia('(display-mode: standalone)').matches){
-   location.replace('./'+(valid?h:''));return
- }
- const $=s=>document.querySelector(s)
- $('a').href='./'+h
- $('img').src='./icons/og-join.jpg'
- $('main').hidden=false
- $('button').onclick=async function(){
-   const link=location.origin+'/join.html'+h
-   try{
-     await navigator.clipboard.writeText(link)
-     $('input').hidden=true
-     $('#status').textContent='Copied. Open WBW from your Home Screen.'
-   }catch{
-     $('#status').textContent='Select the link below and tap Copy.'
-     const field=$('input')
-     field.value=link;field.hidden=false;field.focus();field.select();field.setSelectionRange(0,link.length)
-   }
- }
-})()
-</script>
-</body>
+<body><p><a href="./">WAR BETWEEN WORLDS</a></p></body>
 </html>
