@@ -25,7 +25,7 @@ var TEAM_PLAY_REV = 12; /* TEAMMODES (Tom 2026-12-07): teammate placement + frie
 var ROSES_PARITY_REV = 8; /* FIX99_ROSESPARITY: WarGear War Of The Roses rules, rev >= 8 wars on a Roses map only */
 var FORTIFY_BACK_REV = 3; /* FIX99_FORTIFYBACK: from rev 3, FORTIFY -> ATTACK until the turn's first fortify move */
 function truceKindFor(settings) {
-var t = settings && settings.treaties;
+var t = settings && !settings.teamplay && settings.treaties;
 return t === "handshake" ? "soft" : t === "formal" ? "strict" : null;
 }
 function trucesOn(state) {
@@ -50,6 +50,7 @@ if ((ts[i].a === x && ts[i].b === y) || (ts[i].a === y && ts[i].b === x)) return
 return null;
 }
 function truceActive(state, x, y) {
+if (state.settings && state.settings.teamplay) return null;
 var t = truceBetween(state, x, y);
 return t && t.on ? t : null;
 }
@@ -91,7 +92,6 @@ switch (action.type) {
 case "truceOffer": {
 var to = typeof action.to === "string" ? playerById(state, action.to) : null;
 if (!to || to.id === me.id || !to.alive) return fail("no such general");
-if (teamModeActive(state) && me.team != null && me.team === to.team) return fail("teammates cannot make a truce");
 var kind = truceKindFor(state.settings);
 if (action.kind !== undefined && action.kind !== kind) return fail("this war allows only " + kind + " truces");
 if (!Number.isInteger(action.rounds) || action.rounds < 1 || action.rounds > TRUCE_MAX_ROUNDS) {
@@ -591,6 +591,34 @@ return state.settings.inventionDuelOpening === true && state.players.length === 
     return event.type === "income" && event.player === playerId;
   });
 }
+// Revision 14 only affects new deals on the two small Earth boards.
+// The original Warfare payload predates board IDs.
+var SPLIT_CONTINENTS_REV = 14;
+function splitContinentsMap(map) {
+  return map && (map.id === "micromission-wg1986" || map.id === "micromission" ||
+    map.id === "warfare" || (!map.id && map.territories.length === 42 && /^Warfare\b/.test(map.name)));
+}
+function splitOpening(map, ids, per, count, seed) {
+  if (per < 2 || count < 2) return;
+  var bonuses = map.continents.filter(function(c) {
+    return !c.factory && c.bonus > 0 && c.territories.length > 0 && c.territories.length <= per;
+  });
+  if (!bonuses.length) return;
+  // Preserve the deck, neutral count, and subsequent random stream. Keeping
+  // the daily seed unchanged also preserves date lookup on resume.
+  var rng = makeRng((seed ^ 0x434f4e54) >>> 0);
+  var seats = Object.create(null);
+  for (var attempt = 0; attempt < 256; attempt++) {
+    if (attempt) rng.shuffle(ids);
+    for (var i = 0; i < ids.length; i++) seats[ids[i]] = Math.floor(i / per);
+    var complete = bonuses.some(function(c) {
+      var seat = seats[c.territories[0]];
+      return seat < count && c.territories.every(function(id) { return seats[id] === seat; });
+    });
+    if (!complete) return;
+  }
+  throw new Error("No valid opening deal. Please try again.");
+}
 function createGame(map, players, settings, seed) {
 var st = {};
 var k;
@@ -599,7 +627,7 @@ if (settings) for (k in settings) st[k] = settings[k];
 st.cardValues = (st.cardValues || [5]).slice();
 if (typeof st.rulesRev !== "number" && truceKindFor(st) && st.truceTurns === undefined) st.truceTurns = true; /* TRUCETURNS: new truce wars only; replays (explicit rulesRev) and live wars keep round-wrap expiry */
 if (typeof st.rulesRev !== "number" && st.tradeTillAttack === undefined) st.tradeTillAttack = true; /* CARDS1: new wars only; replays (explicit rulesRev) and live wars keep the turn-start window */
-if (typeof st.rulesRev !== "number") st.rulesRev = RULES_REV;
+if (typeof st.rulesRev !== "number") st.rulesRev = splitContinentsMap(map) ? SPLIT_CONTINENTS_REV : RULES_REV;
 if (map && map.deck) {
 if (!settings || typeof settings.deckSuits !== "number") st.deckSuits = map.deck.suits;
 if (!settings || typeof settings.deckPerSuit !== "number") st.deckPerSuit = map.deck.perSuit;
@@ -664,6 +692,9 @@ if (rubbleIds) { var rubbleSet = {}; rubbleIds.forEach(function (id) { rubbleSet
 var per = players.length ? Math.floor(dealable.length / (players.length + ((rCtx && st.rulesRev >= ROSES_PARITY_REV && Object.prototype.hasOwnProperty.call(ROSES_WG_NEUTRAL_SHARES, map.id)) ? ROSES_WG_NEUTRAL_SHARES[map.id] : 0))) : 0; /* FIX99_ROSESPARITY */
 var ccDeal = ccWG({ settings: st, map: map }); /* FIX100_CCPARITY */
 if (ccDeal && players.length) per = Math.min(Math.ceil(dealable.length / (players.length + 1)), Math.floor(dealable.length / players.length)); /* FIX100_CCPARITY: WarGear Neutral count Low */
+if (st.rulesRev >= SPLIT_CONTINENTS_REV && splitContinentsMap(map)) {
+  splitOpening(map, dealable, per, players.length, seed === undefined ? 0x9E3779B9 : seed);
+}
 var terr = {};
 var dealt = {};
 var idx = 0;
@@ -2255,7 +2286,7 @@ var domV = copy.dom ? copy.dom.ids : (state.settings && state.settings.domOpen =
 return copy;
 }
 return {
-createGame: createGame,
+createGame: createGame, splitContinentsMap: splitContinentsMap,
 incomeFor: incomeFor,
 tradeValue: tradeValue,
 findTrade: findTrade,
@@ -2378,6 +2409,6 @@ var bestF=null,bestS=0;mine.forEach((function(s){var sur=units(s)-keep(s);if(sur
         (n===bestF.n&&map.id==="maelstrom-wbw1"&&D.smart&&
          currentReserve(d)>currentReserve(bestF.to)))){bestS=sc;bestF={type:"fortify",from:s,to:d,n}}}))}));if(SCR)mine.forEach((function(f){var n=units(f)-1;if(hidden(f)||imp(f)>1||n<3)return;if(!B.atkOut[f].some((function(g){if(!attackable(g))return false;gain(g);return!!bk[g]})))return;B.fortOut[f].forEach((function(s){if(!own(s)||!hidden(s)||B.fortOut[s].indexOf(f)<0)return;var sc=(.6+.05*n)*P.screen;if(sc>bestS){bestS=sc;bestF={type:"fortify",from:f,to:s,n}}}))}));if(bestF&&bestS>.3){var bfF=rpFit(bestF,bestF.to);if(bfF)return bfF}/*! FIX99_ROSESPARITY */return{type:"endTurn"}}return{type:"endTurn"}}return{choose,personaFor,assault,PERSONAS,VERSION:"bots-2",styleFor,teamStyleFor,STYLES,ekFor,MODES100:1,STYLE_REV:1};/*! FIX100_BOTMODES */ /*! FIX100_BOTELIM */}))
 ;
-var BOTOFF_FP="12960253.86ef35bc.162567",BOTOFF_WFP="5a284784.1651f837.328";
+var BOTOFF_FP="5201f826.982229e4.164116",BOTOFF_WFP="5a284784.1651f837.328";
 /*! BOTOFFMAIN1 worker side: checks the page's copy of its sources ({t:"src"}), then answers {t:"ask"} with WBW_BOT_BRAIN.choose on its own copy of the map and log. */
 (function(){var E=self.LOB_ENGINE,B=self.WBW_BOT_BRAIN,M={},L=[],ok=false;function hash(s){var h1=0xdeadbeef,h2=0x41c6ce57,i,ch;for(i=0;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16)+"."+(h1>>>0).toString(16)+"."+s.length}self.onmessage=function(ev){var m=ev.data;if(!m)return;if(m.t==="src"){ok=typeof m.src==="string"&&hash(m.src)===BOTOFF_FP;self.postMessage({t:"hi",ok:ok,wfp:BOTOFF_WFP});return}if(!ok)return;if(m.t==="map"){M={};M[m.id]=m.map;L=[];return}if(m.t!=="ask")return;var r;try{if(m.lf)L=m.lv;else for(var i=0;i<m.lv.length;i++)L.push(m.lv[i]);var s=m.s;s.map=M[m.mid];s.log=L.slice();var o=m.o;o.map=s.map;var a=B.choose(s,m.cid,E,o);r={t:"ans",id:m.id,a:a,ek:B.ekFor?B.ekFor(s,m.cid):undefined}}catch(e){r={t:"ans",id:m.id,err:String(e&&e.message||e)}}self.postMessage(r)}})();

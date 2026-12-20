@@ -1,0 +1,42 @@
+# BOTOFF2: fails when the bot helper (bot-worker.<sha8>.js) no longer matches the engine + bot brain inside index.html.
+# A stale helper does not break the game; bots just think on the main thread again (lag). Fix: rebuild the helper with
+# the bot-worker build script in the same commit as any engine/brain edit.
+name: bot-helper-check
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Bot helper matches index.html
+        run: |
+          cat > /tmp/check-worker.cjs <<'JS'
+          // check-worker (BOTOFFMAIN1): is the bot worker named in index.html in step with the page's engine script + bot brain?
+          // The worker (bot-worker.<sha8>.js, next to index.html) carries byte-for-byte copies of both. If the page's copies change
+          // and the worker is not rebuilt, bots silently think on the main thread again; this check turns that into a gate failure.
+          // Rebuild: node /mnt/project-files/wbw/speed-botoff1/test/build-worker.cjs <repo dir>  (rewrites the worker, its name in
+          // index.html and the CSP pin). Self-contained (no npm deps). Usage: node check-worker.cjs path/to/index.html ; exit 1 on failure.
+          const fs=require('fs'),path=require('path'),crypto=require('crypto');
+          const H=process.argv[2]||'index.html';const html=fs.readFileSync(H,'utf8');
+          const m=html.match(/bot-worker\.([0-9a-f]{8})\.js/);if(!m){console.log('BOTOFF: a bot-worker file sits next to the page but the page names none');process.exit(1)}
+          const W=path.join(path.dirname(H),m[0]);if(!fs.existsSync(W)){console.log('BOTOFF: missing',m[0]);process.exit(1)}
+          const w=fs.readFileSync(W,'utf8');const fp=(w.match(/BOTOFF_FP="([^"]+)"/)||[])[1];
+          const bl=[];const re=/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g;let x;while((x=re.exec(html))){if(x[1]&&/src=/.test(x[1]))continue;bl.push(x[2])}
+          const ei=bl.findIndex(b=>b.includes('root.LOB_ENGINE'+' = api;'));const eng=ei>=0?bl[ei]:null;
+          const A='(function(root,factory){var api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.'+'WBW_BOT_BRAIN=api})',Z='STYLE_REV:1};/*! FIX100_BOTMODES */ /*! FIX100_BOTELIM */'+'}))';
+          let br=null;if(eng!==null)for(const b of bl.slice(ei+1)){const a=b.indexOf(A);if(a>=0){const z=b.indexOf(Z,a);if(z>a)br=b.slice(a,z+Z.length);break}}
+          function hash(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16)+"."+(h1>>>0).toString(16)+"."+s.length}
+          const sha=crypto.createHash('sha256').update(w).digest('hex').slice(0,8);
+          const ok=!!(eng&&br&&hash(eng+'\n;\n'+br)===fp&&w.includes(eng)&&w.includes(br)&&sha===m[1]);
+          console.log(ok?'BOTOFF: worker '+m[0]+' matches the page':'BOTOFF: STALE worker '+m[0]+' (page engine/brain changed, or the file was edited or renamed): rebuild it with build-worker.cjs (see the head of this file); until then bots think on the main thread as before');process.exit(ok?0:1)
+          JS
+          node /tmp/check-worker.cjs index.html
