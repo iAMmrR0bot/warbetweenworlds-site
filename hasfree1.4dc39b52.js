@@ -10,7 +10,7 @@
   "use strict";
   try { if (W.localStorage && localStorage.getItem("wbw_hasfree") === "0") return; } catch (e) {}
   if (W.__HASFREE1) return;
-  var CONDS = [], BYKEY = {}, OWN = /(^|\s)hz\d+(?=\s|$)/g, ATTRS = { "class": 1 }, FOCUS = false, pending = false, busy = false, mo = null, seen = new WeakSet();
+  var CONDS = [], BYKEY = {}, ATTRS = { "class": 1 }, FOCUS = false, pending = false, busy = false, mo = null, seen = new WeakSet();
   var CLS2C = {}, OPTS = null, offOn = false, DONE = [], stats = { rules: 0, skipped: 0, evals: 0, ms: 0 };
 
   /* ---------- selector text helpers ---------- */
@@ -256,9 +256,10 @@
         try { now = find(c); } catch (e) { try { now = D.querySelectorAll(c.q); } catch (e2) { continue; } }
         c.ms = (c.ms || 0) + ((W.performance ? performance.now() : 0) - t1);
         var next = Array.isArray(now) ? now : Array.prototype.slice.call(now), old = c.els;
-        if (next.length === old.length) { var same = true; for (var j = 0; j < next.length; j++) if (next[j] !== old[j]) { same = false; break; } if (same) continue; }
-        var keep = new Set(next);
+        if (next.length === old.length) { var same = true; for (var j = 0; j < next.length; j++) if (next[j] !== old[j]) { same = false; break; } if (same && D.querySelectorAll('[data-hz~="' + c.tok + '"]').length === next.length) continue; }
+        var keep = new Set(next), stale = D.querySelectorAll('[data-hz~="' + c.tok + '"]');
         for (j = 0; j < old.length; j++) if (!keep.has(old[j])) mark(old[j], c.tok, false);
+        for (j = 0; j < stale.length; j++) if (!keep.has(stale[j])) mark(stale[j], c.tok, false); /* copies made with cloneNode/innerHTML */
         for (j = 0; j < next.length; j++) mark(next[j], c.tok, true);
         c.els = next;
       }
@@ -302,7 +303,12 @@
       var sel = anySel();
       if (nodes.length && ( nodes.some(function (n) { return touches(n, sel); })))
         CONDS.forEach(function (c) { if (c.argSel !== "*" && nodes.some(function (n) { return touches(n, c.argSel); })) add(c); });
-      if (tg.nodeType === 1) CONDS.forEach(function (c) { if ((c.structural || c.argSel === "*") && (tg.closest(c.baseSel) || (c.text && tg.matches(c.argSel)))) add(c); });
+      if (tg.nodeType === 1) CONDS.forEach(function (c) {
+        if (!(c.structural || c.argSel === "*")) return;
+        if (tg.closest(c.baseSel) || (c.text && tg.matches(c.argSel))) { add(c); return; }
+        if (nodes.some(function (n) { return touches(n, c.baseSel); })) { add(c); return; } /* a base element arrived or left with the change */
+        if ((c.rel === "+" || c.rel === "~") && Array.prototype.some.call(tg.children, function (ch) { return ch.matches(c.baseSel); })) add(c); /* siblings changed under a parent holding a base */
+      });
     }
     if (all) return CONDS;
     if (!hit) return null;
