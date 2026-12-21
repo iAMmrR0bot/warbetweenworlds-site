@@ -625,6 +625,7 @@ var k;
 for (k in DEFAULT_SETTINGS) st[k] = DEFAULT_SETTINGS[k];
 if (settings) for (k in settings) st[k] = settings[k];
 st.cardValues = (st.cardValues || [5]).slice();
+if (typeof st.rulesRev !== "number" && rosesCtx(map)) st.roseBonusNow = true;
 if (typeof st.rulesRev !== "number" && truceKindFor(st) && st.truceTurns === undefined) st.truceTurns = true; /* TRUCETURNS: new truce wars only; replays (explicit rulesRev) and live wars keep round-wrap expiry */
 if (typeof st.rulesRev !== "number" && st.tradeTillAttack === undefined) st.tradeTillAttack = true; /* CARDS1: new wars only; replays (explicit rulesRev) and live wars keep the turn-start window */
 if (typeof st.rulesRev !== "number") st.rulesRev = splitContinentsMap(map) ? SPLIT_CONTINENTS_REV : RULES_REV;
@@ -782,6 +783,8 @@ if (st.lendLease === true && st.partners === true) throw new Error("lendLease ca
 if (llOn(st, players)) { state.aidConsent = {}; state.aidUsed = false; } /* FIX100_LENDLEASE_ENG */
 if (ptnOn(st, players)) state.pairs = ptnDeal(players, rng.s); /* FIX100_PARTNERS_ENG: separate stream, main rng untouched */
 if (hzOn(st)) state.hz = hzDeal(map, rng.s, st); /* FIX100_HOTZONE_ENG: separate stream, main rng untouched */
+/* POTATO1: board-printed starting cards by seat (WarGear starting_cards). Seat N (1-based) is handed the listed card types on top of the deck (the deck stays whole, as on WarGear, so 12 seats still get all 6 wilds); no RNG is drawn. Boards without seatStartCards deal exactly as before. */
+if (map && map.seatStartCards) { state.players.forEach(function (q, si) { var want = map.seatStartCards[String(si + 1)]; if (!want) return; for (var wi = 0; wi < want.length; wi++) q.cards.push(want.charAt(wi)); }); }
 var sndDeal = sndOn(st, players, map); /* FIX100_SND_ENG */
 if (domOn(st, map)) state.dom = domDeal(map, players, st); /* FIX100_DOM_ENG: no rng */
 if (state.players.length) {
@@ -1027,7 +1030,7 @@ rosesLandlessElim(ns, p.id, null, events);
 checkWinner(ns, events);
 }
 function rosesGrantRoses(ns, victim, killer, events) { if (!killer || !victim || !rosesWG(ns)) return; var gain = (victim.roseKills || 0) + 1; killer.roses = (killer.roses || 0) + gain; killer.roseKills = (killer.roseKills || 0) + 1; events.push({ type: "roses", player: killer.id, gained: gain, total: killer.roses, from: victim.id }); } /* FIX103_ROSES: roses come only from eliminations — the victim's rose-kills plus one for the suitor */
-function rosesRoseKill(ns, victimId, killer, events) {
+function rosesRoseKill(ns, victimId, killer, events, deploy) {
 var ctx = rosesCtx(ns.map);
 if (!ctx) return false;
 var victim = playerById(ns, victimId);
@@ -1047,14 +1050,14 @@ victim.reserves = 0;
 } else {
 reservesLost = victim.reserves || 0;
 }
-var bonus = s.elimBonus || 0;
+var bonus = deploy ? 3 : s.elimBonus || 0;
 var bonusCredited = bonus;
 var cap = (s.maxReserves === undefined ? null : s.maxReserves);
-if (cap !== null) {
+if (!deploy && cap !== null) {
 var room = Math.max(0, cap - (killer.reserves || 0));
 bonusCredited = Math.min(bonus, room);
 }
-killer.reserves = (killer.reserves || 0) + bonusCredited;
+if (deploy) { if (ns.players.some(function(p){return p.alive && p.id !== victimId && p.id !== killer.id;})) ns.toPlace += bonusCredited; } else killer.reserves = (killer.reserves || 0) + bonusCredited;
 var cardsCaptured = 0;
 if (s.cardCapture) {
 cardsCaptured = victim.cards.length;
@@ -1063,6 +1066,7 @@ killer.cards = killer.cards.concat(victim.cards);
 victim.cards = [];
 victim.alive = false;
 events.push({ type: "elimination", player: victimId, by: killer.id, via: "rose", bonus: bonusCredited, reservesCaptured: reservesCaptured, reservesLost: reservesLost, cardsCaptured: cardsCaptured });
+if (deploy && ns.toPlace > 0) events[events.length-1].placeNow = bonusCredited;
 return true;
 }
 function incomeFor(state, playerId) {
@@ -2137,7 +2141,7 @@ events.push({ type: "capitalFall", mode: "hidden", player: defenderId, by: cur.i
 var roseKill = false;
 if (rCtxA) {
 var toDefA = rCtxA.defs[action.to];
-if (toDefA && typeof toDefA.capitalSeat === "number") roseKill = rosesRoseKill(ns, defenderId, cur, events);
+if (toDefA && typeof toDefA.capitalSeat === "number") roseKill = rosesRoseKill(ns, defenderId, cur, events, ns.settings.roseBonusNow === true && action.from === rCtxA.crownId);
 }
 if (!roseKill && rCtxA && rosesElimOn(ns) && rosesLandOf(ns, defenderId) === 0) roseKill = rosesLandlessElim(ns, defenderId, cur, events); /* FIX100_ROSESELIM */
 if (!roseKill && !hidCapFall && inventionCapitalOn(ns)) { var invCtxF = inventionCtxE(ns.map); if (invCtxF && invCtxF.capitals[action.to]) inventionCapitalFall(ns, defenderId, cur, events, action.to, toGarrisonBefore); } /* FIX178_INVCAP */
@@ -2409,6 +2413,6 @@ var bestF=null,bestS=0;mine.forEach((function(s){var sur=units(s)-keep(s);if(sur
         (n===bestF.n&&map.id==="maelstrom-wbw1"&&D.smart&&
          currentReserve(d)>currentReserve(bestF.to)))){bestS=sc;bestF={type:"fortify",from:s,to:d,n}}}))}));if(SCR)mine.forEach((function(f){var n=units(f)-1;if(hidden(f)||imp(f)>1||n<3)return;if(!B.atkOut[f].some((function(g){if(!attackable(g))return false;gain(g);return!!bk[g]})))return;B.fortOut[f].forEach((function(s){if(!own(s)||!hidden(s)||B.fortOut[s].indexOf(f)<0)return;var sc=(.6+.05*n)*P.screen;if(sc>bestS){bestS=sc;bestF={type:"fortify",from:f,to:s,n}}}))}));if(bestF&&bestS>.3){var bfF=rpFit(bestF,bestF.to);if(bfF)return bfF}/*! FIX99_ROSESPARITY */return{type:"endTurn"}}return{type:"endTurn"}}return{choose,personaFor,assault,PERSONAS,VERSION:"bots-2",styleFor,teamStyleFor,STYLES,ekFor,MODES100:1,STYLE_REV:1};/*! FIX100_BOTMODES */ /*! FIX100_BOTELIM */}))
 ;
-var BOTOFF_FP="5201f826.982229e4.164116",BOTOFF_WFP="5a284784.1651f837.328";
+var BOTOFF_FP="436694b.9d16d656.165027",BOTOFF_WFP="5a284784.1651f837.328";
 /*! BOTOFFMAIN1 worker side: checks the page's copy of its sources ({t:"src"}), then answers {t:"ask"} with WBW_BOT_BRAIN.choose on its own copy of the map and log. */
 (function(){var E=self.LOB_ENGINE,B=self.WBW_BOT_BRAIN,M={},L=[],ok=false;function hash(s){var h1=0xdeadbeef,h2=0x41c6ce57,i,ch;for(i=0;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(h2>>>0).toString(16)+"."+(h1>>>0).toString(16)+"."+s.length}self.onmessage=function(ev){var m=ev.data;if(!m)return;if(m.t==="src"){ok=typeof m.src==="string"&&hash(m.src)===BOTOFF_FP;self.postMessage({t:"hi",ok:ok,wfp:BOTOFF_WFP});return}if(!ok)return;if(m.t==="map"){M={};M[m.id]=m.map;L=[];return}if(m.t!=="ask")return;var r;try{if(m.lf)L=m.lv;else for(var i=0;i<m.lv.length;i++)L.push(m.lv[i]);var s=m.s;s.map=M[m.mid];s.log=L.slice();var o=m.o;o.map=s.map;var a=B.choose(s,m.cid,E,o);r={t:"ans",id:m.id,a:a,ek:B.ekFor?B.ekFor(s,m.cid):undefined}}catch(e){r={t:"ans",id:m.id,err:String(e&&e.message||e)}}self.postMessage(r)}})();
