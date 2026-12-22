@@ -397,3 +397,4 @@ WEEKLY1 wbw-20261222T181041Z-3db1c52b (Tom "Yes, ship weekly too" Dec 22 17:08Z)
 NOTIMERS3 ob wbw-20261222T181742Z-6a6318f1 (Tom "Go" Dec 22 15:23Z): the first-game guide ring check (OB100, was every 0.15 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and 6a6318f1.
 
 wbw-20261222T182623Z-85c21bbf PRIVATE-ARCADE7. Add private cabinet music playback. Previous build 85c21bbf.
+NOTIMERS3 tutc wbw-20261222T182649Z-f2279de1 (Tom "Go" Dec 22 15:23Z): the tutorial coach check (tutcTick, was every 0.2 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and f2279de1.
