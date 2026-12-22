@@ -375,3 +375,5 @@ wbw-20261222T153734Z-0ab1a437 PRIVATE-ARCADE2. Private cabinet, authenticated in
 wbw-20261222T154356Z-bba58489 STATSFIX1. Stats count each human turn end once, each war ending once, and a reopened finished war as resumed, not a new ending; title screen counted at boot. Analytics only, nothing players see. Rollback to e3780ea.
 
 wbw-20261222T161133Z-920aea54 BELTOPEN1. Home's Belt Open tables list skips a table with missing seat info instead of showing Tables unavailable. Rollback to 39c0a8b.
+
+wbw-20261222T164405Z-4496d899 JOINPICK5. War preview Join asks you to pick a General when you have no saved one, instead of joining with the first free one. Rollback to 8586528.
