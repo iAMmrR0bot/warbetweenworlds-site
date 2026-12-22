@@ -345,3 +345,5 @@ wbw-20261222T031734Z-7dcd0d3b PRIVATE-ARCADE2. Update private preview and matchi
 wbw-20261222T032946Z-e5ef2bac WORDSLOAD2. Coalesce duplicate Words launches, retry interrupted downloads once and preserve the team message destination on retry. Rollback to e5ef2bac.
 
 wbw-20261222T034429Z-b9d30cae PRIVATE-ARCADE3. Update preview and matching content security pins. Rollback to b9d30cae.
+
+wbw-20261222T034624Z-17e16f43 PRIVATE-ARCADE4. Update preview and matching content security pins. Rollback to 17e16f43.
