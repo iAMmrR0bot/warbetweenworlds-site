@@ -379,3 +379,5 @@ wbw-20261222T161133Z-920aea54 BELTOPEN1. Home's Belt Open tables list skips a ta
 wbw-20261222T164405Z-4496d899 JOINPICK5. War preview Join asks you to pick a General when you have no saved one, instead of joining with the first free one. Rollback to 8586528.
 
 wbw-20261222T165822Z-b61a35b9 SIGNINLINE1. Sign-in card shows one line above the tabs: Turn-based strategy. Move armies, take territory, win the map. Rollback to d7309c5.
+
+wbw-20261222T170342Z-64b03a05 PRIVATE-ARCADE3. Private cabinet update, invite room chat and game message dates. Previous build 64b03a05.
