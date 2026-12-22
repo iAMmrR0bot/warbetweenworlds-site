@@ -351,3 +351,5 @@ wbw-20261222T034624Z-17e16f43 PRIVATE-ARCADE4. Update preview and matching conte
 wbw-20261222T035201Z-a7fef4f8 FINDCOUNT1. Show available games on Home and War, refresh private Arcade preview and matching security pins. Rollback to a7fef4f8.
 
 wbw-20261222T035432Z-6a4d7491 FINDCOUNT2. Use a quiet pale gold count on Find a Game. Rollback to 6a4d7491.
+
+wbw-20261222T040627Z-095bc3d5 PRIVATE-ARCADE6. Refresh the private Arcade preview and matching content security pins. Rollback to 095bc3d5.
