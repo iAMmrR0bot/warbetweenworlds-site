@@ -347,3 +347,5 @@ wbw-20261222T032946Z-e5ef2bac WORDSLOAD2. Coalesce duplicate Words launches, ret
 wbw-20261222T034429Z-b9d30cae PRIVATE-ARCADE3. Update preview and matching content security pins. Rollback to b9d30cae.
 
 wbw-20261222T034624Z-17e16f43 PRIVATE-ARCADE4. Update preview and matching content security pins. Rollback to 17e16f43.
+
+wbw-20261222T035201Z-a7fef4f8 FINDCOUNT1. Show available games on Home and War, refresh private Arcade preview and matching security pins. Rollback to a7fef4f8.
