@@ -400,3 +400,5 @@ wbw-20261222T182623Z-85c21bbf PRIVATE-ARCADE7. Add private cabinet music playbac
 NOTIMERS3 tutc wbw-20261222T182649Z-f2279de1 (Tom "Go" Dec 22 15:23Z): the tutorial coach check (tutcTick, was every 0.2 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and f2279de1.
 
 wbw-20261222T184715Z-d169cc19 PRIVATE-ARCADE8. Refresh private combat and playback. Previous build d169cc19.
+
+wbw-20261222T190359Z-771f7761 PRIVATE-ARCADE9. Refresh private 3D roster. Previous build 771f7761.
