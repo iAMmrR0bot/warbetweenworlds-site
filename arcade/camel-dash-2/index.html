@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l22VrLek2KSWLf1cp+neFtF1COrzNAXgiiCfk7Noohc='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W+MBBV6HVGNcMIAaFQVItXNjjHmi5JzW/daBfY1mk9Y='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#0a111c;color:#f9e2b6;overflow:hidden;color-scheme:dark}body{font:600 14px system-ui;display:grid;place-items:center}.shell{position:relative;width:min(100%,480px);height:100%;max-height:980px;isolation:isolate;background:#152638}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 17px auto;pointer-events:none;display:flex;justify-content:space-between;align-items:start;text-shadow:0 2px 6px #111}.eyebrow{font-size:9px;letter-spacing:.24em;color:#e8a872}.score{font:700 28px Georgia;line-height:1.1}.chip{margin-top:2px;padding:7px 12px;border:1px solid #a779517f;background:#16202ad9;border-radius:20px;font-size:12px}.chip b{color:#ffc46c}.overlay{position:absolute;inset:0;display:grid;align-items:end;padding:23px 20px max(28px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(0deg,#0b111c 2%,#0b111cee 19%,#0b111c00 55%)}.overlay[hidden]{display:none}.intro{pointer-events:auto;text-align:left;max-width:375px}.stamp{margin-bottom:3px;color:#f1ad76;font-size:10px;letter-spacing:.22em}.intro h1{font:700 clamp(41px,13vw,64px)/.88 Georgia;margin:10px 0 13px;letter-spacing:-.065em;text-shadow:0 3px 22px #000}.intro p{color:#f2d7ad;line-height:1.4;margin:0 0 14px;font-weight:500}.intro button{min-height:51px;width:100%;border:1px solid #ffd58e;border-radius:7px;background:linear-gradient(105deg,#f0ad5e,#fbd397);color:#29181a;font:750 14px system-ui;letter-spacing:.11em;cursor:pointer}.intro small{display:block;text-align:center;margin-top:10px;color:#c9bca6;font-size:11px}.pause{position:absolute;top:max(70px,calc(env(safe-area-inset-top) + 52px));right:17px;min-width:44px;min-height:44px;background:#111d2cc9;color:#ffe2b2;border:1px solid #cfb18566;border-radius:50%;font-size:15px}.pause[hidden]{display:none}.tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #c997624c;border-radius:18px;background:#0e172ad9;color:#ffe6bf;padding:8px 13px;font-weight:700;letter-spacing:.095em;font-size:10px;pointer-events:none}*:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .paint-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#backdrop{z-index:-2}.gpucanyon{z-index:-1}#world{position:relative}.shot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;width:74px;min-height:50px;background:#221822d9;color:#ffe2a5;border:1px solid #aa784e;border-radius:9px;font:700 15px Georgia;letter-spacing:.08em}.shot small{display:block;font:500 9px system-ui;color:#dcb986}.shot[data-ready=true]{background:linear-gradient(130deg,#a46232,#482d2a);border-color:#f1bd78}.shot:disabled{opacity:.58}.firekiss{letter-spacing:.13em}
@@ -157,7 +157,7 @@ canvas.before(deck);
 const ground=deck.getContext('2d');
 const worldBrush=ctx;
 const by=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const TAU=2*Math.PI, STEP=1/120, TRACK=2.68, FAR=105, RIDER=3, APRON=16, QUARTER=Math.PI/2, RADIUS=APRON/QUARTER;
+const TAU=2*Math.PI, STEP=1/120, TRACK=2.68, FAR=105, RIDER=3, QUARTER=Math.PI/2;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 // Scale vertical velocity and gravity together to preserve v²/(2g).
 const jumpRate=1.2, launchSpeed=10.6*jumpRate, gravity=22*jumpRate*jumpRate;
@@ -169,17 +169,18 @@ function sealTarget(s){
  return next?.seal&&!next.broken&&next.at-s.d<=33?next:null;
 }
 const slideSpan=.84;
-// Signed quarter circles. Cache each entry and exit in world coordinates
+// Square corners land on exact paving seams. Cache their positions
 // once, then simulation, arrows, sound and camera all follow the same route.
 function layRoad(stations,finish,rank){
  const turns=[];
  let x=0,z=0,yaw=0,end=0;
  function bend(at,dir){
+   at=3*Math.round(at/3);
    const sx=Math.sin(yaw),sz=Math.cos(yaw);
    const ax=x+(at-end)*sx,az=z+(at-end)*sz;
-   x=ax+RADIUS*(sx+dir*sz);z=az+RADIUS*(sz-dir*sx);
-   turns.push({at,dir,ax,az,sx,sz,yaw,x,z});
-   yaw+=dir*QUARTER;end=at+APRON;
+   x=ax;z=az;
+   turns.push({at,dir,ax,az,sx,sz,yaw,leap:turns.length===2||turns.length%3===1});
+   yaw+=dir*QUARTER;end=at;
  }
  bend(179,1);
  bend(302,-1);
@@ -204,7 +205,8 @@ function turnOpen(s){
  // Leave room to collect the three optional sun seals at the first bend.
  if(eta<-.16||eta>1.08)return false;
  if(s.turnIndex===0)return eta<=.55;
- return !s.rows.some(row=>!row.used&&row.at<s.turns[s.turnIndex].at);
+ return !s.rows.some(row=>!row.used&&row.at<s.turns[s.turnIndex].at&&
+   !(row.turnLeap&&(s.y>0||s.buffer>0)));
 }
 function create(seed=2201,level=1,wardRoll=Math.random()){
  const rank=Math.min(level,6), target=180+(rank-1)*24;
@@ -227,10 +229,10 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    // Mix jumps, slides and lane changes in short runs. Place the last
    // obstacle before the turn window and the next beyond the camera swing.
    const phrases=['JRJDLJ','DLJRJL','JLDJRJ','RJDJLJ','JDRJLD','LJRDRJ','DJLJRD','RJDLRJ'];
-   const stops=[...turns.map(b=>({at:b.at,bend:true})),...stations.map(at=>({at})),{at:finish}].sort((a,b)=>a.at-b.at);
-   let start=179+APRON+24,lane=0,prior=-1,lastVault=0,lastSeal=0,phrase='';
+   const stops=[...turns.map(b=>({at:b.at,bend:true,leap:b.leap})),...stations.map(at=>({at})),{at:finish}].sort((a,b)=>a.at-b.at);
+   let start=turns[0].at+32,lane=0,prior=-1,lastVault=0,lastSeal=0,phrase='';
    for(const stop of stops.slice(1)){
-     const end=stop.at-Math.ceil(top*(stop.bend?1.02:.93));
+     const end=stop.at-Math.ceil(top*(stop.leap?1.27:stop.bend?1.02:.93));
      const pace=Math.min(1,.16+(rank-1)*.08+.83*end/finish);
      const minGap=Math.round(top*(.79-.086*pace));
      const count=1+Math.floor((end-start)/minGap);
@@ -259,7 +261,9 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
        if(vault)lastVault=at;
        course.push({at,a,lane,vault,seal});
      }
-     start=stop.at+(stop.bend?APRON+Math.ceil(top*.82):Math.ceil(top*.93));
+     // Clear a rift, then pivot in flight without losing altitude or a lane.
+     if(stop.leap)course.push({at:stop.at-3,a:'J',lane,turnLeap:true});
+     start=stop.at+Math.ceil(top*(stop.bend?1.27:.93));
    }
  }
  let rng=seed>>>0;const r=()=>((rng=Math.imul(rng^rng>>>16,0x45d9f3b)+0x9e3779b9>>>0)/4294967296);
@@ -408,7 +412,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    s.turnWarn=Math.max(0,s.turnWarn-dt);
    const bend=turns[s.turnIndex];
    if(bend&&s.d>=bend.at){
-     if(s.turnQueued){s.turnIndex++;s.turnQueued=false;s.turnWarn=0;}
+     if(s.turnQueued){s.pivotAt=s.t;s.turnIndex++;s.turnQueued=false;s.turnWarn=0;}
      else if(s.d>bend.at+s.speed*.16){s.dead='turn';return;}
    }
    const dx=(s.steerX===null?s.lane*TRACK:s.steerX)-s.x;s.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*20);
@@ -438,7 +442,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    if(s.y>0)s.buffer=Math.max(0,s.buffer-dt);
    s.slide=Math.max(0,s.slide-dt);s.kick=Math.max(0,s.kick-dt);
    while(cursor<course.length&&course[cursor].at<s.d+FAR+16){
-     const {at,a,lane,vault,seal}=course[cursor++];
+     const {at,a,lane,vault,seal,turnLeap}=course[cursor++];
      if(seal){
        const cells=['stack','stack','stack'];
        cells[lane===0?(level%2?0:2):1]=null;
@@ -449,6 +453,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
      else if(a==='S')row(at,['stack',null,'stack'],'FOLLOW THE SPOILS',0);
      else if(a==='R'||a==='L')gate(at,lane);
      else crossing(at,lane,a==='J');
+     if(turnLeap)s.rows[s.rows.length-1].turnLeap=true;
    }
    const fork=forks[s.forkIndex];
    if(fork&&s.d>=fork.at){
@@ -460,7 +465,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
        let j=0;
        for(let i=cursor;i<course.length&&course[i].at<s.cutUntil;i++){
          const q=course[i];
-         if(q.seal||q.vault)continue;
+         if(q.seal||q.vault||q.turnLeap)continue;
          const prev=course[i-1];
          q.a=j%2||prev&&(prev.a==='J'||prev.vault)&&q.at-prev.at<top*.9?'D':'J';
          q.lane=[0,-fork.lane,0,fork.lane][j++%4];
@@ -739,15 +744,10 @@ function pathPose(d){
  while(i<road.length&&road[i].at<=d)i++;
  if(!i)return [0,d,0];
  const b=road[i-1],u=d-b.at;
- if(u>=APRON){
-   const straight=(u-APRON)*b.dir;
-   return [b.x+b.sz*straight,b.z-b.sx*straight,b.yaw+b.dir*QUARTER];
- }
- const a=u/RADIUS,forward=RADIUS*Math.sin(a),side=b.dir*RADIUS*(1-Math.cos(a));
- return [b.ax+forward*b.sx+side*b.sz,b.az+forward*b.sz-side*b.sx,b.yaw+b.dir*a];
+ return [b.ax+b.sz*u*b.dir,b.az-b.sx*u*b.dir,b.yaw+b.dir*QUARTER];
 }
 function proj(x,y,z){
- const a=C.origin,b=pathPose(C.world+z),dir=b[2];
+ const a=C.origin,b=pathPose(C.world+z),dir=z===RIDER?a[2]:b[2];
  const px=b[0]+x*Math.cos(dir)-a[0], pz=b[1]-x*Math.sin(dir)-a[1];
  const side=px*C.cosYaw-pz*C.sinYaw-C.camera;
  const front=Math.max(2,px*C.sinYaw+pz*C.cosYaw+8),k=C.f/front;
@@ -802,6 +802,7 @@ const deckEdge = 4.26, coping = .93;
 
 function edgeWidth(at, side) {
   let width = 4.48;
+  if(C.turns.some(b=>Math.abs(b.at-at)<15))return width;
   for (const [station,bank,size] of pullouts) {
     if (bank !== side) continue;
     const taper = clamp((8-Math.abs((at>670?265+(at-265)%405:at)-station))/4,0,1);
@@ -885,8 +886,13 @@ function gatePiers(z) {
  function crossSection(z){
    const a=C.origin,b=pathPose(C.world+z);
    const cos=Math.cos(b[2]),sin=Math.sin(b[2]);
+   // Meet both inside and outside corners at the intersection of the
+   // parallel edges. Spread the miter across four strips to avoid folds.
+   const d=C.world+z,corner=C.turns.find(c=>Math.abs(d-c.at)<12);
+   const u=corner?d-corner.at:0;
+   const m=corner?corner.dir*(1-Math.abs(u)/12)*(u<0?-1:1):0;
    return (x,y)=>{
-     const px=b[0]+x*cos-a[0],pz=b[1]-x*sin-a[1];
+     const px=b[0]+x*(cos+m*sin)-a[0],pz=b[1]+x*(m*cos-sin)-a[1];
      const k=C.f/Math.max(2,px*C.sinYaw+pz*C.cosYaw+8);
      return [C.cx+(px*C.cosYaw-pz*C.sinYaw-C.camera)*k,C.hz+(C.eye-y)*k,k];
    };
@@ -989,16 +995,16 @@ function road(t,things,portals){
     if(z>0&&z<90)gatePiers(z);
   }
   // Only the inside face of the turn is visible from the bridge.
-  const bends=C.turns.filter(b=>t<b.at+APRON&&t>b.at-120);
+  const bends=C.turns.filter(b=>t<b.at+6&&t>b.at-120);
   for(const bend of bends){
     const edge=r=>bend.dir*(bend.dir>0?r.right+.81:r.left+.81);
     for(let j=nodes.length-2;j>=0;j--){
       const row=nodes[j], next=nodes[j+1];
-      if(t+next.z<bend.at-1||row.z>=120)continue;
-      const a=proj(edge(row),coping,row.z), b=proj(edge(next),coping,next.z);
+      if(t+row.z-RIDER<bend.at-.001||row.z>=120)continue;
+      const a=row.at(edge(row),coping), b=next.at(edge(next),coping);
       if(Math.min(a[0],b[0])>C.w||Math.max(a[0],b[0])<0)continue;
       ground.save();
-      ground.globalAlpha=easeUnit((120-row.z)/52)*easeUnit((bend.at+APRON-t)/7);
+      ground.globalAlpha=easeUnit((120-row.z)/52)*easeUnit((bend.at+6-t)/7);
       const drop=([x,y,k],i)=>[x,y+i*k];
       const fascia=ground.createLinearGradient(a[0],a[1],a[0],a[1]+a[2]*11);
       fascia.addColorStop(0,'#231615');
@@ -1034,13 +1040,13 @@ function road(t,things,portals){
       const near=side<0?left:right, far=side<0?next.left:next.right;
       const anchor=(k%6===2||k%6===3)&&near<5;
       parapet(side,z,f,near,far,anchor,at,next.at);
-      if(k%6===2&&z>-.8&&z<76&&near<5){
+      if(k%6===2&&z>-.8&&z<76&&near<5&&!bends.some(b=>Math.abs(k*3-RIDER-b.at)<12)){
         const x=side*(near+.41);
         things.push({z,draw:()=>brazier(x,z,t)});
       }
     }
-    // Inlaid gold chevrons on the outer lane track the curve in world space.
-    const bend=z<56&&bends.find(b=>k*3-RIDER>=b.at-4&&k*3-RIDER<b.at+APRON);
+    // Inlaid gold chevrons on the outer lane signal the corner in world space.
+    const bend=z<56&&bends.find(b=>k*3-RIDER>=b.at-18&&k*3-RIDER<=b.at-6);
     if(bend){
       ground.globalAlpha*=easeUnit((56-z)/24);
       for(const x of [-3.55,-2.56]){
@@ -1984,7 +1990,7 @@ function kingScene(s,things){
 
 function draw(scene){
  const w=device.w,h=device.h;if(!w||!h)return;
- C.w=w;C.h=h;C.cx=w*.5;C.hz=h*.255;C.f=w*1.18;C.eye=(h*.765-C.hz)*11/C.f;C.camera=scene.x*.60;C.world=scene.d;C.dist=scene.d;
+ C.w=w;C.h=h;C.cx=w*.5;C.hz=h*.255;C.f=w*1.18;C.eye=(h*.765-C.hz)*11/C.f;C.camera=scene.x*.60;C.world=scene.d-RIDER;C.dist=scene.d;
  if(!motion.matches){
    for(const row of scene.rows){
      if(row.action!=='jump'||row.vault)continue;
@@ -1996,7 +2002,17 @@ function draw(scene){
    }
  }
  C.turns=scene.turns;C.turnIndex=scene.turnIndex;
- C.origin=pathPose(scene.d);C.cosYaw=Math.cos(C.origin[2]);C.sinYaw=Math.sin(C.origin[2]);
+ // The track changes heading in one step. Only the view catches up,
+ // anchored on the runner so the jump stays continuous through the pivot.
+ const next=scene.turns[scene.turnIndex],last=scene.turns[scene.turnIndex-1];
+ const pose=pathPose(scene.d);
+ let yaw=pose[2];
+ if(next&&scene.d>=next.at)yaw=next.yaw;
+ else if(last&&!motion.matches&&scene.t-scene.pivotAt<.105)
+   yaw=last.yaw+last.dir*QUARTER*easeUnit(clamp((scene.t-scene.pivotAt)/.105,0,1));
+ C.cosYaw=Math.cos(yaw);C.sinYaw=Math.sin(yaw);
+ C.origin=[pose[0]-RIDER*C.sinYaw,pose[1]-RIDER*C.cosYaw,yaw];
+
  ctx.setTransform(device.dpr,0,0,device.dpr,0,0);
  if(!skyCache){
    const back=by('backdrop');
@@ -2686,11 +2702,11 @@ function renderHud(){
      if(move)msg=(move>0?'→  DODGE RIGHT':'←  DODGE LEFT')+(Math.abs(move)>1?' TWICE':'');
    }
  }
- if(running()&&corner&&seconds<1.52&&seconds>=-.16&&(!row||row.at>corner.at||gap<1)){
+ if(running()&&corner&&seconds<1.52&&seconds>=-.16&&(!row||row.at>corner.at||row.turnLeap||gap<1)){
    sound.nextTurn('bend'+chapter+'-'+s.turnIndex,corner.dir);
    if(s.turnIndex||s.sunFailed||s.suns>=2||s.lane===s.sunSide||turnOpen(s)){
      const side=corner.dir>0?'→  RIGHT':'←  LEFT';
-     msg=s.turnQueued?'TURN LOCKED':s.turnWarn?side+'  ·  SWIPE NOW':side+(turnOpen(s)?'  ·  TURN NOW':' TURN AHEAD');
+     msg=row?.turnLeap&&!turnOpen(s)?'↑ JUMP  THEN  '+side:s.turnQueued?'TURN LOCKED':s.turnWarn?side+'  ·  SWIPE NOW':side+(turnOpen(s)?'  ·  TURN NOW':' TURN AHEAD');
    }
  }
  if(ui.tip.hidden===!!msg)ui.tip.hidden=!msg;
