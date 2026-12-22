@@ -389,3 +389,5 @@ wbw-20261222T172854Z-2ff79655 PRIVATE-ARCADE4. Update private cabinet visuals. P
 NOTIMERS3 genpick wbw-20261222T173124Z-29ae9962 (Tom "Go" Dec 22 15:23Z): the General picker check (GENPICK1, was every 0.7 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and 29ae9962.
 
 wbw-20261222T173943Z-09fc2488 PRIVATE-ARCADE5. Update private cabinet visuals. Previous build 09fc2488.
+
+wbw-20261222T174745Z-ed06c0ab PRIVATE-ARCADE6. Update private cabinet visuals. Previous build ed06c0ab.
