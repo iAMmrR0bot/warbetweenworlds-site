@@ -1,5 +1,7 @@
 /* TEST ONLY: mocked data, no real account, no writes leave the page */
-(function(){var q=new URLSearchParams(location.search),s=q.get('s');if(!s||s==='signin')return;
+(function(){var q=new URLSearchParams(location.search),s=q.get('s');if(!s)return;
+if(s==='signin'){window.addEventListener('load',function(){setTimeout(function(){var b=document.querySelector('#fd1-intro button');if(b)b.click();
+ if(q.get('tab')==='create')setTimeout(function(){var t=document.querySelectorAll('.wbwa-tab')[1];if(t)t.click()},900)},1500)});return}
 var ME='aaaaaaaa-0000-4000-8000-000000000001',MAIL='commander@example.test',ERR=[];
 window.addEventListener('error',function(e){ERR.push(String(e.message).slice(0,140))});
 function P(n){return{id:'bbbbbbbb-0000-4000-8000-00000000000'+n,username:'Player'+n,display_name:'Player'+n}}
@@ -18,6 +20,9 @@ window.addEventListener('load',function(){setTimeout(function(){mock();
  try{ACCOUNT_ID=MAIL}catch(e){ERR.push('acct '+e)}
  if(s==='join'){if(q.get('saved'))try{localStorage.setItem('x','y')}catch(e){}window.WBW_ONLINE.previewWar(DATA.wbw_war_preview.game_id);
   setTimeout(function(){var j=document.querySelector('.war-preview .wp-action');if(q.get('tap')&&j)j.click();setTimeout(report,400)},1500)}
- else{showScreen('screen-home');setTimeout(report,6000)}
+ else{showScreen('screen-home');
+  var clr=function(){document.querySelectorAll('dialog[open],.ah-ov').forEach(function(d){try{d.close&&d.close()}catch(e){}d.remove()})};
+  var hit=function(re){clr();var b=[].slice.call(document.querySelectorAll('#wh-pane button,nav button,#screen-home button')).filter(function(b){return b.getClientRects().length&&re.test(b.textContent.trim())})[0];if(b)b.click();else ERR.push('no '+re)};
+  setTimeout(function(){hit(/^Play$/)},3500);setTimeout(function(){hit(/^War ?Colossal/)},4500);setTimeout(function(){hit(/^The Belt/)},5500);setTimeout(function(){clr();report()},7500)}
 },2500)});
 })();

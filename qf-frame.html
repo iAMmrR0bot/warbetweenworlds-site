@@ -1,4 +1,4 @@
 <!DOCTYPE html><html><head><meta name="robots" content="noindex"><title>quickfix shots (test only)</title>
-<style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:10px;padding:0}iframe{border:0;background:#000}</style></head><body><script>
+<style>body{margin:0;background:#222;display:flex;gap:10px;padding:0;overflow:hidden}iframe{border:0;flex:none;background:#000}</style></head><body><script>
 var q=new URLSearchParams(location.search);(q.get('k')||'main').split(',').forEach(function(k){var f=document.createElement('iframe');q.delete('k');f.src='qf-'+k+'.html?'+q;f.title=k;f.style.width=(q.get('w')||390)+'px';f.style.height=(q.get('h')||844)+'px';document.body.appendChild(f)});
 </script></body></html>
