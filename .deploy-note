@@ -391,3 +391,4 @@ NOTIMERS3 genpick wbw-20261222T173124Z-29ae9962 (Tom "Go" Dec 22 15:23Z): the Ge
 wbw-20261222T173943Z-09fc2488 PRIVATE-ARCADE5. Update private cabinet visuals. Previous build 09fc2488.
 
 wbw-20261222T174745Z-ed06c0ab PRIVATE-ARCADE6. Update private cabinet visuals. Previous build ed06c0ab.
+CAPS1 wbw-20261222T175311Z-855d5467 (Tom "Ship both" Dec 22 17:27Z): transfers and fortifies never offer more than a capped territory can take (Invention capitals, Roses caps); A button greyed when nothing fits; push-all skips the move-in when the destination is full; General grid size set when the roster is written (ROSTERSTAMP1). Rollback: revert this commit (main back to 0b946a2).
