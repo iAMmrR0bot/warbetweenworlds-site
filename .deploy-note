@@ -409,3 +409,5 @@ wbw-20261222T192134Z-c8377c2c PRIVATE-ARCADE10. Refresh private visual design. P
 NOTIMERS2 wbw-20261222T193541Z-a127ab68 (Tom "Go" Dec 22 19:00Z): Find a Game count refreshes on Home show, app return, sign-in, War pane and taps on Home (45 s minimum gap) instead of every 45 s; Arcade dev folder/invite box sync on events instead of every 1.5 s, failed read retries at most 3 times 10 s apart. No visual change. Rollback: revert this commit and a127ab68.
 
 wbw-20261222T210829Z-f361a2b6 PRIVATE-ARCADE12. Expand private character roster. Previous build f361a2b6.
+
+wbw-20261222T211226Z-1cd9b12e PRIVATE-ARCADE13. Preserve expanded ladder and replay saves. Previous build 1cd9b12e.
