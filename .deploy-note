@@ -384,3 +384,5 @@ wbw-20261222T170342Z-64b03a05 PRIVATE-ARCADE3. Private cabinet update, invite ro
 
 wbw-20261222T170729Z-afb898e1 WORDSNOTES1. Device-local notes per game and player. Previous build afb898e1.
 NOTIMERS3 profview wbw-20261222T170803Z-261f4b92 (Tom "Go" Dec 22 15:23Z): the profile view check (PROFVIEW1, was every 0.8 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and 261f4b92.
+
+wbw-20261222T172854Z-2ff79655 PRIVATE-ARCADE4. Update private cabinet visuals. Previous build 2ff79655.
