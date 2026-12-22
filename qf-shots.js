@@ -19,7 +19,7 @@ window.addEventListener('load',function(){setTimeout(function(){mock();
  document.documentElement.classList.remove('fd1-on');var i=document.getElementById('fd1-intro');if(i)i.remove();var g=document.getElementById('auth-gate');g.classList.add('hidden');g.innerHTML='';
  try{ACCOUNT_ID=MAIL}catch(e){ERR.push('acct '+e)}
  if(s==='join'){if(q.get('saved'))try{localStorage.setItem('x','y')}catch(e){}window.WBW_ONLINE.previewWar(DATA.wbw_war_preview.game_id);
-  setTimeout(function(){var j=document.querySelector('.war-preview .wp-action');if(q.get('tap')&&j)j.click();setTimeout(report,400)},1500)}
+  setTimeout(function(){var j=document.querySelector('.war-preview .wp-action');if(q.get('tap')&&j)j.click();if(q.get('pick'))setTimeout(function(){var g=document.querySelector('.war-preview select');ERR.push('INFO msg before pick: '+/Pick your General first\./.test(document.querySelector('.war-preview').textContent));g.selectedIndex=2;g.dispatchEvent(new Event('change',{bubbles:true}));ERR.push('INFO picked '+g.value+' msg after pick: '+/Pick your General first\./.test(document.querySelector('.war-preview').textContent));j.click();j.click()},300);setTimeout(report,900)},1500)}
  else{showScreen('screen-home');
   var clr=function(){document.querySelectorAll('dialog[open],.ah-ov').forEach(function(d){try{d.close&&d.close()}catch(e){}d.remove()})};
   var hit=function(re){clr();var b=[].slice.call(document.querySelectorAll('#wh-pane button,nav button,#screen-home button')).filter(function(b){return b.getClientRects().length&&re.test(b.textContent.trim())})[0];if(b)b.click();else ERR.push('no '+re)};
