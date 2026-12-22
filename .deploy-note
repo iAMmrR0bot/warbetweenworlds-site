@@ -397,3 +397,4 @@ WEEKLY1 wbw-20261222T181041Z-3db1c52b (Tom "Yes, ship weekly too" Dec 22 17:08Z)
 NOTIMERS3 ob wbw-20261222T181742Z-6a6318f1 (Tom "Go" Dec 22 15:23Z): the first-game guide ring check (OB100, was every 0.15 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and 6a6318f1.
 
 wbw-20261222T182623Z-85c21bbf PRIVATE-ARCADE7. Add private cabinet music playback. Previous build 85c21bbf.
+FIX105+FIX106 online views wbw-20261222T182756Z-cbd5e64a (Tom "Ship both" Dec 22 17:27Z): a timed-out online move no longer leaves a stale view waiter; a board update held behind bot pacing, map load or names is dropped if the game, session or account changed, so an old board can't replace a newer one. No visual change. Rollback: revert this commit (main back to 82b604c).
