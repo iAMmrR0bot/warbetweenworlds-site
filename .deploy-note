@@ -395,3 +395,5 @@ NOTIMERS3 peek wbw-20261222T175555Z-e508d2ef (Tom "Go" Dec 22 15:23Z): the attac
 
 WEEKLY1 wbw-20261222T181041Z-3db1c52b (Tom "Yes, ship weekly too" Dec 22 17:08Z): Weekly Challenge card on Home above War Orders; one fixed-start offline Warfare puzzle a week; first signed-in run pays Daily War gold/XP under the same 625 daily cap, claimed only once the war loads; Fellow Soldiers + fewest-turns boards (signed in only); every challenge ending shows the challenge end card. No timers. DB: weekly1_challenges (challenge_runs + 5 functions). Rollback: revert this commit, then weekly1_rollback.sql. Previous build e508d2ef.
 NOTIMERS3 ob wbw-20261222T181742Z-6a6318f1 (Tom "Go" Dec 22 15:23Z): the first-game guide ring check (OB100, was every 0.15 s) no longer runs on a repeating timer; it runs after page changes, taps, tab return or network replies, at most as often as before. No visual change. Rollback: revert this commit and 6a6318f1.
+
+wbw-20261222T182623Z-85c21bbf PRIVATE-ARCADE7. Add private cabinet music playback. Previous build 85c21bbf.
