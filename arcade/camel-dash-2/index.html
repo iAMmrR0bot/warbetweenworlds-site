@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uLwRG398G5jJQpDaQbjtnqEP+SgjqYBB21vGcJEqv34='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l22VrLek2KSWLf1cp+neFtF1COrzNAXgiiCfk7Noohc='; style-src 'unsafe-inline'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAMEL DASH 2: THE HEAT</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#0a111c;color:#f9e2b6;overflow:hidden;color-scheme:dark}body{font:600 14px system-ui;display:grid;place-items:center}.shell{position:relative;width:min(100%,480px);height:100%;max-height:980px;isolation:isolate;background:#152638}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 17px auto;pointer-events:none;display:flex;justify-content:space-between;align-items:start;text-shadow:0 2px 6px #111}.eyebrow{font-size:9px;letter-spacing:.24em;color:#e8a872}.score{font:700 28px Georgia;line-height:1.1}.chip{margin-top:2px;padding:7px 12px;border:1px solid #a779517f;background:#16202ad9;border-radius:20px;font-size:12px}.chip b{color:#ffc46c}.overlay{position:absolute;inset:0;display:grid;align-items:end;padding:23px 20px max(28px,env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(0deg,#0b111c 2%,#0b111cee 19%,#0b111c00 55%)}.overlay[hidden]{display:none}.intro{pointer-events:auto;text-align:left;max-width:375px}.stamp{margin-bottom:3px;color:#f1ad76;font-size:10px;letter-spacing:.22em}.intro h1{font:700 clamp(41px,13vw,64px)/.88 Georgia;margin:10px 0 13px;letter-spacing:-.065em;text-shadow:0 3px 22px #000}.intro p{color:#f2d7ad;line-height:1.4;margin:0 0 14px;font-weight:500}.intro button{min-height:51px;width:100%;border:1px solid #ffd58e;border-radius:7px;background:linear-gradient(105deg,#f0ad5e,#fbd397);color:#29181a;font:750 14px system-ui;letter-spacing:.11em;cursor:pointer}.intro small{display:block;text-align:center;margin-top:10px;color:#c9bca6;font-size:11px}.pause{position:absolute;top:max(70px,calc(env(safe-area-inset-top) + 52px));right:17px;min-width:44px;min-height:44px;background:#111d2cc9;color:#ffe2b2;border:1px solid #cfb18566;border-radius:50%;font-size:15px}.pause[hidden]{display:none}.tip{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #c997624c;border-radius:18px;background:#0e172ad9;color:#ffe6bf;padding:8px 13px;font-weight:700;letter-spacing:.095em;font-size:10px;pointer-events:none}*:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .paint-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#backdrop{z-index:-2}.gpucanyon{z-index:-1}#world{position:relative}.shot{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:16px;width:74px;min-height:50px;background:#221822d9;color:#ffe2a5;border:1px solid #aa784e;border-radius:9px;font:700 15px Georgia;letter-spacing:.08em}.shot small{display:block;font:500 9px system-ui;color:#dcb986}.shot[data-ready=true]{background:linear-gradient(130deg,#a46232,#482d2a);border-color:#f1bd78}.shot:disabled{opacity:.58}.firekiss{letter-spacing:.13em}
@@ -157,7 +157,7 @@ canvas.before(deck);
 const ground=deck.getContext('2d');
 const worldBrush=ctx;
 const by=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const TAU=2*Math.PI, STEP=1/120, TRACK=2.68, FAR=105, RIDER=3, BEND=179, APRON=16, BEND_END=BEND+APRON;
+const TAU=2*Math.PI, STEP=1/120, TRACK=2.68, FAR=105, RIDER=3, APRON=16, QUARTER=Math.PI/2, RADIUS=APRON/QUARTER;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 // Scale vertical velocity and gravity together to preserve v²/(2g).
 const jumpRate=1.2, launchSpeed=10.6*jumpRate, gravity=22*jumpRate*jumpRate;
@@ -169,6 +169,43 @@ function sealTarget(s){
  return next?.seal&&!next.broken&&next.at-s.d<=33?next:null;
 }
 const slideSpan=.84;
+// Signed quarter circles. Cache each entry and exit in world coordinates
+// once, then simulation, arrows, sound and camera all follow the same route.
+function layRoad(stations,finish,rank){
+ const turns=[];
+ let x=0,z=0,yaw=0,end=0;
+ function bend(at,dir){
+   const sx=Math.sin(yaw),sz=Math.cos(yaw);
+   const ax=x+(at-end)*sx,az=z+(at-end)*sz;
+   x=ax+RADIUS*(sx+dir*sz);z=az+RADIUS*(sz-dir*sx);
+   turns.push({at,dir,ax,az,sx,sz,yaw,x,z});
+   yaw+=dir*QUARTER;end=at+APRON;
+ }
+ bend(179,1);
+ bend(302,-1);
+ bend(430,1);
+ bend(stations[0]-63,1);
+ const stops=[...stations,finish];
+ const routes=[[-1,1,-1,-1],[1,1,-1,1,-1],[-1,1,1,-1],[1,-1,-1,1,1],[-1,-1,1,-1,1]];
+ for(let i=0;i<stations.length;i++){
+   const start=stations[i],span=stops[i+1]-start;
+   const directions=routes[i%routes.length];
+   const beats=directions.length===4?[.12,.39,.56,.86]:[.105,.29,.53,.68,.895];
+   beats.forEach((beat,j)=>bend(Math.round(start+span*beat),rank%2?directions[j]:-directions[j]));
+ }
+ return turns;
+}
+function turnEta(s){
+ const bend=s.turns[s.turnIndex];
+ return bend?(bend.at-s.d)/s.speed:Infinity;
+}
+function turnOpen(s){
+ const eta=turnEta(s);
+ // Leave room to collect the three optional sun seals at the first bend.
+ if(eta<-.16||eta>1.08)return false;
+ if(s.turnIndex===0)return eta<=.55;
+ return !s.rows.some(row=>!row.used&&row.at<s.turns[s.turnIndex].at);
+}
 function create(seed=2201,level=1,wardRoll=Math.random()){
  const rank=Math.min(level,6), target=180+(rank-1)*24;
  const initial=14+Math.min(rank-1,4)*.38,top=20.5+rank*.72;
@@ -183,44 +220,50 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  // Optional crossings never replace a trophy or ward.
  const forks=stations.filter(at=>at!==relic.at&&at!==ward?.at).filter((_,i)=>i%2===0)
    .map((at,i)=>({at,lane:(i+level)%2?1:-1}));
+ const turns=layRoad(stations,finish,rank);
  const course=[];
+ let cursor=0;
  function plan(){
-   // Recombine short movement phrases, with sight lines at each arch.
-   const phrases=['RDSJLS','LSJRDS','RJLDSJ','LDJRSD','DSRJLD','JRDSJL','LJDRSJ','SDLRJD','DLJDRJ','RJDLJD','JDLJRD','LRJDJS'];
-   let at=272,lane=0,prior=-1,lastVault=0,lastSeal=0;
-   for(const end of [...stations,finish]){
-     while(at<end-32){
-       const pace=Math.min(1,.23+(rank-1)*.095+.74*at/finish);
-       const count=Math.min(phrases.length,4+Math.floor(9*pace));
-       let n=Math.floor(r()*count);
-       if(n===prior)n=(n+1)%count;
-       prior=n;
-       const dir=r()>.5?1:-1;
-       for(const a of phrases[n]){
-         if(at>=end-32)break;
-         if(a==='L'||a==='R'){
-           let to=dir*(a==='R'?1:-1);
-           if(to===lane)to=-lane;
-           lane=to;
-         }else if(a==='S')lane=0;
-         else if(pace>.36&&r()<pace*.78)lane=lane===0?dir:0;
-         // Every few lines the gold bends over a stack. The neighboring lane stays open.
-         const seal=lastSeal===0||(at-lastSeal>top*(9-4.5*pace)&&a!=='D'&&a!=='J');
-         if(seal)lastSeal=at;
-         const vault=!seal&&at-lastVault>top*(7.3-3.6*pace)&&a!=='D'&&a!=='J';
-         if(vault)lastVault=at;
-         course.push({at,a,lane,vault,seal});
-         const gap=1.65-.72*pace+(r()-.5)*.21;
-         at+=Math.round(top*Math.max(.97,gap));
+   // Mix jumps, slides and lane changes in short runs. Place the last
+   // obstacle before the turn window and the next beyond the camera swing.
+   const phrases=['JRJDLJ','DLJRJL','JLDJRJ','RJDJLJ','JDRJLD','LJRDRJ','DJLJRD','RJDLRJ'];
+   const stops=[...turns.map(b=>({at:b.at,bend:true})),...stations.map(at=>({at})),{at:finish}].sort((a,b)=>a.at-b.at);
+   let start=179+APRON+24,lane=0,prior=-1,lastVault=0,lastSeal=0,phrase='';
+   for(const stop of stops.slice(1)){
+     const end=stop.at-Math.ceil(top*(stop.bend?1.02:.93));
+     const pace=Math.min(1,.16+(rank-1)*.08+.83*end/finish);
+     const minGap=Math.round(top*(.79-.086*pace));
+     const count=1+Math.floor((end-start)/minGap);
+     for(let i=0;i<count;i++){
+       const at=Math.round(count===1?(start+end)/2:start+(end-start)*i/(count-1));
+       if(!phrase){
+         let next=Math.floor(r()*phrases.length);
+         if(next===prior)next=(next+1)%phrases.length;
+         prior=next;phrase=phrases[next];
        }
+       let a=phrase[0];phrase=phrase.slice(1);
+       // Require a full landing between forced leaps. A quick side
+       // step or banner after a jump can still use the air controls.
+       const prev=course[course.length-1];
+       if(a==='J'&&prev&&(prev.a==='J'||prev.vault)&&at-prev.at<top*.9)a=r()<.5?'R':'L';
+       if(a==='L'||a==='R'){
+         const side=a==='R'?1:-1;
+         lane=lane===0?side:0;
+       }else if(a==='S')lane=0;
+       else if(r()<pace*.6)lane=lane?0:r()<.5?-1:1;
+       const gate=a!=='J'&&a!=='D';
+       const seal=gate&&at-lastSeal>top*(10-2.7*pace);
+       const vault=gate&&!seal&&at-lastVault>top*(8-3.4*pace)&&
+         (!prev||prev.a!=='J'||at-prev.at>=top*.9);
+       if(seal)lastSeal=at;
+       if(vault)lastVault=at;
+       course.push({at,a,lane,vault,seal});
      }
-     at=end+Math.round(1.5*top);
+     start=stop.at+(stop.bend?APRON+Math.ceil(top*.82):Math.ceil(top*.93));
    }
  }
- let cursor=0;
-
  let rng=seed>>>0;const r=()=>((rng=Math.imul(rng^rng>>>16,0x45d9f3b)+0x9e3779b9>>>0)/4294967296);
- const s={finish,target,stations,forks,forkIndex:0,cutUntil:0,cutBoost:0,rescued:false,rescueAt:-10,relic,ward,shield:0,stamina:5,recover:0,sprinting:false,boost:0,points:0,vaults:0,seals:0,lastBlast:-1,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turned:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,next:118,dead:null,stage:0,lastZ:0,events:0};
+ const s={finish,target,stations,turns,turnIndex:0,forks,forkIndex:0,cutUntil:0,cutBoost:0,rescued:false,rescueAt:-10,relic,ward,shield:0,stamina:5,recover:0,sprinting:false,boost:0,points:0,vaults:0,seals:0,lastBlast:-1,chain:0,longest:0,mastered:0,portals:[47,240,...stations,finish-2],d:0,t:0,gait:0,speed:14,lane:0,x:0,steerX:null,y:0,vy:0,landedAt:-1,slide:0,trip:0,tripLock:0,trips:0,airDuck:false,buffer:0,kick:0,rows:[],suns:0,sunFailed:false,sunPaid:false,sunSide:level%2?1:-1,turnQueued:false,turnWarn:0,coins:0,spent:0,fireFx:0,fireTarget:null,cleared:0,rider:0,riderAmmo:0,riderGap:0,dead:null,stage:0,lastZ:0,events:0};
  function row(at,cells,hint,coinLane,air=false){
    if(at<=s.lastZ)throw Error('row order'); s.lastZ=at;
    s.rows.push({at,cells,hint,action:cells[1]==='rift'?'jump':cells.every(x=>x==='banner')?'duck':null,used:false,items:Array.from({length:5},(_,i)=>({at:at-7+i*1.8,lane:coinLane,h:air?1.2+1.65*Math.sin(i/4*Math.PI*.5):.5,taken:false}))});
@@ -239,7 +282,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  }
  function gate(at,lane){
    const cells=['stack','stack','stack'];cells[lane+1]=null;
-   row(at,cells,lane===1?'SWIPE RIGHT':'SWIPE LEFT',lane);
+   row(at,cells,lane===1?'SWIPE RIGHT':lane===-1?'SWIPE LEFT':'FOLLOW THE SPOILS',lane);
  }
  function crossing(at,lane,leap){
    row(at,Array(3).fill(leap?'rift':'banner'),leap?'RIFT AHEAD':'SWIPE DOWN TO SLIDE',lane,leap);
@@ -258,16 +301,8 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    if(level>=5)crossing(117,0,leapFirst);
    else row(117,['stack',null,'stack'],'FOLLOW THE SPOILS',0);
  }
- const patterns=[
-  {cells:['stack',null,'banner'],open:0},
-  {cells:[null,'stack','stack'],open:-1},
-  {cells:['banner','stack',null],open:1},
-  {cells:['banner','banner','banner'],open:0,act:'duck'},
-  {cells:['rift','rift','rift'],open:0,act:'jump'},
-  {cells:[null,'banner','stack'],open:-1},
-  {cells:['stack','banner',null],open:1}
- ];
- s.next=137;
+ crossing(137,0,true);
+ plan();
  // The gate is a checkpoint. Only a victory can bank the chapter.
  function beginBoss(){
    s.finishTime=s.finishTime??s.t;s.sprinting=false;s.boost=0;
@@ -310,9 +345,10 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
  function action(a){
   if(s.dead)return;
   if(a==='left'||a==='right'){
-    const eta=(BEND-s.d)/s.speed;
-    if(!s.turned && eta<=.55 && eta>=-.16){
-      if(a==='right'){s.turnQueued=true;if(s.d>=BEND)s.turned=true;}else s.turnWarn=.30;
+    if(turnOpen(s)){
+      const dir=a==='right'?1:-1;
+      if(dir===s.turns[s.turnIndex].dir){s.turnQueued=true;s.turnWarn=0;}
+      else if(!s.turnQueued)s.turnWarn=.30;
       s.events++;return;
     }
     s.steerX=null;s.lane=clamp(s.lane+(a==='left'?-1:1),-1,1);s.events++;return;
@@ -370,8 +406,11 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    const paceFactor=1+.28*s.boost+.23*s.cutBoost*(1-.76*s.boost);
    s.speed=Math.min(s.boss?22:top,initial+s.d*.033)*(s.trip>0?.70:1)*paceFactor;s.d+=s.speed*dt;s.gait+=dt*(2.02+Math.max(0,s.speed-14)*.033);
    s.turnWarn=Math.max(0,s.turnWarn-dt);
-   if(!s.turned&&s.d>=BEND&&s.turnQueued)s.turned=true;
-   if(!s.turned&&s.d>BEND+s.speed*.16){s.dead='turn';return;}
+   const bend=turns[s.turnIndex];
+   if(bend&&s.d>=bend.at){
+     if(s.turnQueued){s.turnIndex++;s.turnQueued=false;s.turnWarn=0;}
+     else if(s.d>bend.at+s.speed*.16){s.dead='turn';return;}
+   }
    const dx=(s.steerX===null?s.lane*TRACK:s.steerX)-s.x;s.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*20);
    // A missed seal forfeits only the optional bonus. The turn stays legal in every lane.
    if(!s.sunFailed&&s.suns<sunMarks.length&&s.d>=sunMarks[s.suns]){
@@ -380,7 +419,7 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
      if(Math.abs(x0+(s.x-x0)*f-target)<1.06)s.suns++;
      else s.sunFailed=true;
    }
-   if(s.turned&&s.suns===sunMarks.length&&!s.sunPaid){
+   if(s.turnIndex>0&&s.suns===sunMarks.length&&!s.sunPaid){
      s.sunPaid=true;s.coins+=sunReward;s.points+=sunReward*10;
    }
    if(s.buffer>0&&s.y===0&&s.vy===0){
@@ -398,10 +437,6 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
    }
    if(s.y>0)s.buffer=Math.max(0,s.buffer-dt);
    s.slide=Math.max(0,s.slide-dt);s.kick=Math.max(0,s.kick-dt);
-   while(s.next<s.d+FAR+16&&s.next<222){
-    if(s.next>BEND-16&&s.next<BEND_END+25)s.next=BEND_END+25;
-    const pat=patterns[Math.floor(r()*patterns.length)];row(s.next,pat.cells,pat.act==='duck'?'LOW BANNERS':pat.act==='jump'?'RIFT AHEAD':'',pat.open,pat.act==='jump');s.next+=s.speed*1.27+8+r()*5;}
-   if(s.next>=222&&!course.length)plan();
    while(cursor<course.length&&course[cursor].at<s.d+FAR+16){
      const {at,a,lane,vault,seal}=course[cursor++];
      if(seal){
@@ -426,7 +461,8 @@ function create(seed=2201,level=1,wardRoll=Math.random()){
        for(let i=cursor;i<course.length&&course[i].at<s.cutUntil;i++){
          const q=course[i];
          if(q.seal||q.vault)continue;
-         q.a=j%2?'D':'J';
+         const prev=course[i-1];
+         q.a=j%2||prev&&(prev.a==='J'||prev.vault)&&q.at-prev.at<top*.9?'D':'J';
          q.lane=[0,-fork.lane,0,fork.lane][j++%4];
        }
      }
@@ -695,18 +731,20 @@ function desertScore(ac,bus){
 }
 const sound=camelFoley(); let soundOn=false;
 let fitQueued=false;new ResizeObserver(()=>{if(fitQueued)return;fitQueued=true;requestAnimationFrame(()=>{fitQueued=false;fit();wake();});}).observe(canvas);fit();
-function curve(z){return Math.sin(z*.018)*3.5+Math.sin(z*.047)*.58;}
 function pathPose(d){
- const R=APRON/(Math.PI*.5);
- if(d<BEND)return [curve(d)*.49,d,0];
- if(d>BEND_END){
-   const u=Math.max(0,d-224),sweep=1-Math.cos(u*.033);
-   return [R+d-BEND_END,BEND+R+3.2*sweep,Math.PI*.5-Math.atan(.1056*Math.sin(u*.033))];
+ // Look back at most one turn and ahead only as far as the draw horizon.
+ const road=C.turns;
+ let i=C.turnIndex;
+ while(i>0&&road[i-1].at>d)i--;
+ while(i<road.length&&road[i].at<=d)i++;
+ if(!i)return [0,d,0];
+ const b=road[i-1],u=d-b.at;
+ if(u>=APRON){
+   const straight=(u-APRON)*b.dir;
+   return [b.x+b.sz*straight,b.z-b.sx*straight,b.yaw+b.dir*QUARTER];
  }
- const a=(d-BEND)/APRON*Math.PI*.5;
- const u=(d-BEND)/APRON, vv=curve(BEND)*.49, tangent=.49*(.018*3.5*Math.cos(BEND*.018)+.047*.58*Math.cos(BEND*.047));
- const carry=(2*u*u*u-3*u*u+1)*vv+(u*u*u-2*u*u+u)*APRON*tangent;
- return [R*(1-Math.cos(a))+carry,BEND+R*Math.sin(a),a];
+ const a=u/RADIUS,forward=RADIUS*Math.sin(a),side=b.dir*RADIUS*(1-Math.cos(a));
+ return [b.ax+forward*b.sx+side*b.sz,b.az+forward*b.sz-side*b.sx,b.yaw+b.dir*a];
 }
 function proj(x,y,z){
  const a=C.origin,b=pathPose(C.world+z),dir=b[2];
@@ -951,14 +989,16 @@ function road(t,things,portals){
     if(z>0&&z<90)gatePiers(z);
   }
   // Only the inside face of the turn is visible from the bridge.
-  if(t<BEND_END&&t>BEND-120){
+  const bends=C.turns.filter(b=>t<b.at+APRON&&t>b.at-120);
+  for(const bend of bends){
+    const edge=r=>bend.dir*(bend.dir>0?r.right+.81:r.left+.81);
     for(let j=nodes.length-2;j>=0;j--){
       const row=nodes[j], next=nodes[j+1];
-      if(t+next.z<BEND-1||row.z>=120)continue;
-      const a=proj(row.right+.81,coping,row.z), b=proj(next.right+.81,coping,next.z);
+      if(t+next.z<bend.at-1||row.z>=120)continue;
+      const a=proj(edge(row),coping,row.z), b=proj(edge(next),coping,next.z);
       if(Math.min(a[0],b[0])>C.w||Math.max(a[0],b[0])<0)continue;
       ground.save();
-      ground.globalAlpha=easeUnit((120-row.z)/52)*easeUnit((BEND_END-t)/7);
+      ground.globalAlpha=easeUnit((120-row.z)/52)*easeUnit((bend.at+APRON-t)/7);
       const drop=([x,y,k],i)=>[x,y+i*k];
       const fascia=ground.createLinearGradient(a[0],a[1],a[0],a[1]+a[2]*11);
       fascia.addColorStop(0,'#231615');
@@ -1000,10 +1040,11 @@ function road(t,things,portals){
       }
     }
     // Inlaid gold chevrons on the outer lane track the curve in world space.
-    if(k*3-RIDER>=BEND-4&&k*3-RIDER<BEND_END&&z<56){
+    const bend=z<56&&bends.find(b=>k*3-RIDER>=b.at-4&&k*3-RIDER<b.at+APRON);
+    if(bend){
       ground.globalAlpha*=easeUnit((56-z)/24);
       for(const x of [-3.55,-2.56]){
-        const p=(dx,dz)=>proj(x+dx,.04,z+dz);
+        const p=(dx,dz)=>proj(bend.dir*(x+dx),.04,z+dz);
         deck_poly([p(0,.35),p(.37,.35),p(1.1,1.51),p(.37,2.67),p(0,2.67),p(.72,1.51)],'#ffcf76d9');
       }
     }
@@ -1954,6 +1995,7 @@ function draw(scene){
      C.hz+=amount*1.18*Math.sin(scene.t*52);
    }
  }
+ C.turns=scene.turns;C.turnIndex=scene.turnIndex;
  C.origin=pathPose(scene.d);C.cosYaw=Math.cos(C.origin[2]);C.sinYaw=Math.sin(C.origin[2]);
  ctx.setTransform(device.dpr,0,0,device.dpr,0,0);
  if(!skyCache){
@@ -2051,7 +2093,7 @@ let banterQ=[],banterSeen=new Set(),banterCurrent=null,banterBox=by('banter'),bl
  const bestKey='wbw.camel-dash-2.best.v1'+profileSuffix;
  let storedBest=0;try{storedBest=Number(localStorage.getItem(bestKey))||0}catch(_){}
  function gapSafe(s){const q=s.rows.find(q=>!q.used),eta=q?(q.at-s.d)/s.speed:90;
-   const turnEta=(BEND-s.d)/s.speed;return (!s.turned&&turnEta<1.18&&turnEta>-.4)?false:eta>.78;
+   return turnEta(s)>1.5&&eta>.78;
  }
  // Each stop tells a complete beat even when the previous stop was skipped.
 // Keep the speaker and line together. Running replies expire with the rider.
@@ -2435,7 +2477,7 @@ void syncBook();
 let trace=[],ghost=null,traceKey='',lastSample=-1;
 function beginTrace(){
  trace=[];lastSample=-1;ghost=null;
- traceKey=progressKey+'.pace1.'+chapter;
+ traceKey=progressKey+'.pace2.'+chapter;
  if(chapter>6)return;
  try{
    const g=JSON.parse(localStorage.getItem(traceKey));
@@ -2624,11 +2666,7 @@ function renderHud(){
  if(running()&&chapter===1&&s.d>=137&&!s.sunFailed&&s.suns<2){
    msg=s.suns===0?(s.sunSide>0?'☀  CENTER THEN RIGHT · +5':'☀  CENTER THEN LEFT · +5'):s.sunSide>0?'☀  RIGHT LANE · 1/3':'☀  LEFT LANE · 1/3';
  }
- if(running()&&s.sunPaid&&s.d<201)msg='☀  SUN RUN · +5 SPOILS';
- const cornerEta=(BEND-s.d)/s.speed;
- if(running()&&!s.turned&&cornerEta>-.16&&cornerEta<1.30){ sound.nextTurn(1,1);
-   if(s.sunFailed||s.suns>=2||s.lane===s.sunSide||cornerEta<=.55)msg=s.turnQueued?'TURN LOCKED':s.turnWarn?'RIGHT, NOT LEFT':cornerEta<=.55?'→  TURN RIGHT NOW':'RIGHT TURN AHEAD';
- }
+ if(running()&&s.sunPaid&&s.d<192)msg='☀  SUN RUN · +5 SPOILS';
  const fork=s.forks[s.forkIndex];
  if(running()&&fork&&fork.at-s.d<33&&fork.at>s.d+1)msg=fork.lane>0?'SHORTCUT  ·  RIGHT + JUMP':'SHORTCUT  ·  LEFT + JUMP';
  if(running()&&s.cutUntil-s.d>259&&!msg)msg='HIGH ROAD  ·  FASTER';
@@ -2637,6 +2675,24 @@ function renderHud(){
  if(running()&&s.ward&&s.d>s.ward.at-31&&s.d<s.ward.at-1)msg='◆  INVINCIBILITY';
  if(running()&&s.d>s.relic.at-31&&s.d<s.relic.at-1&&!(learned&8))msg='◆  JUMP FOR THE RELIC';
  if(running()&&sim.s.trip>.16)msg='STUMBLE · KEEP MOVING';
+ const corner=s.turns[s.turnIndex],seconds=turnEta(s);
+ // Give the player the next move while the far side of the bend is still hidden.
+ const last=s.turns[s.turnIndex-1];
+ if(running()&&last&&row&&row.at-last.at<=44&&gap<29&&gap>2&&!msg){
+   if(row.action==='jump'&&!row.vault)msg='↑  JUMP'+(gap<10?' NOW':' AHEAD');
+   else if(row.action==='duck')msg='↓  SLIDE'+(gap<12?' NOW':' AHEAD');
+   else if(!row.vault&&row.cells[s.lane+1]){
+     const move=row.cells.indexOf(null)-1-s.lane;
+     if(move)msg=(move>0?'→  DODGE RIGHT':'←  DODGE LEFT')+(Math.abs(move)>1?' TWICE':'');
+   }
+ }
+ if(running()&&corner&&seconds<1.52&&seconds>=-.16&&(!row||row.at>corner.at||gap<1)){
+   sound.nextTurn('bend'+chapter+'-'+s.turnIndex,corner.dir);
+   if(s.turnIndex||s.sunFailed||s.suns>=2||s.lane===s.sunSide||turnOpen(s)){
+     const side=corner.dir>0?'→  RIGHT':'←  LEFT';
+     msg=s.turnQueued?'TURN LOCKED':s.turnWarn?side+'  ·  SWIPE NOW':side+(turnOpen(s)?'  ·  TURN NOW':' TURN AHEAD');
+   }
+ }
  if(ui.tip.hidden===!!msg)ui.tip.hidden=!msg;
  if(msg&&ui.tip.textContent!==msg)ui.tip.textContent=msg;
 }
@@ -2670,7 +2726,7 @@ function visualPose(s){
  sound.frame(sim.s,running()); if(mode==='gallery')updateGallery(dt);else if(mode==='rest')animateRest(dt);else if(mode!=='ready'&&(running()||dirty)){draw(visualPose(sim.s));renderHud();updateBanter();dirty=false;}wake();
 }
 function show(state){by('pace').hidden=true;by('findStatus').hidden=true;mode=state;if(state==='paused')sound.setRunning(false);by('cover').dataset.scene=state;by('line').removeAttribute('data-title-status');dirty=true;debt=0;prev=null;priorVisual=null;if(gesture?.drive)sim.steer(null);gesture=null;by('cover').hidden=running();by('pause').hidden=!running();by('audio').hidden=!running();by('fire').hidden=!running();wake();if(running()){setChapter();return;}
- const text=state==='paused'?['RUN PAUSED','Sprint for double coin points. Jump for glowing coins. Tap Break Seal to smash a pink barrier.','RESUME RUN']:state==='dead'?sim.s.dead==='king'?['THE CINDER KING','Your spoils are safe. Dodge, then tap Gloop when the crown opens.','RETRY BOSS']:['RUN ENDED',({seal:'Tap Break Seal or dodge into the open lane. You can’t jump a sealed wall.',stack:'You clipped a troop stack. Change lanes or leap.',banner:'Swipe down to slide under the banner.',rift:'The rift got you. Leap as the edge nears.',turn:'You missed the turn. Swipe right when the arrow lights up.'})[sim.s.dead]+'  '+Math.floor(Math.min(sim.s.finish,sim.s.d))+' m · '+(totalPoints+sim.s.points).toLocaleString('en-US')+' pts.','RUN AGAIN']:['THE BROKEN FRONT','','Start'];
+ const text=state==='paused'?['RUN PAUSED','Sprint for double coin points. Jump for glowing coins. Tap Break Seal to smash a pink barrier.','RESUME RUN']:state==='dead'?sim.s.dead==='king'?['THE CINDER KING','Your spoils are safe. Dodge, then tap Gloop when the crown opens.','RETRY BOSS']:['RUN ENDED',({seal:'Tap Break Seal or dodge into the open lane. You can’t jump a sealed wall.',stack:'You clipped a troop stack. Change lanes or leap.',banner:'Swipe down to slide under the banner.',rift:'The rift got you. Leap as the edge nears.',turn:'You missed the turn. Swipe '+(sim.s.turns[sim.s.turnIndex].dir>0?'right':'left')+' when the arrow lights up.'})[sim.s.dead]+'  '+Math.floor(Math.min(sim.s.finish,sim.s.d))+' m · '+(totalPoints+sim.s.points).toLocaleString('en-US')+' pts.','RUN AGAIN']:['THE BROKEN FRONT','','Start'];
  by('stamp').textContent=text[0];by('title').textContent=state==='paused'?'Paused':state==='dead'?'Dust yourself off.':'Camel Dash 2';by('line').textContent=text[1];by('start').textContent=text[2];
 }
 function finish(){saveRun(sim.s);impactAge=0;sound.hit();best=Math.max(best,storedBest,Math.floor(Math.min(sim.s.finish,sim.s.d)));storedBest=best;try{localStorage.setItem(bestKey,String(best));}catch(_){}banterBox.hidden=true;show('dead');}
@@ -2712,13 +2768,26 @@ canvas.addEventListener('pointerdown',e=>{
 function swipe(e){
  const g=gesture;
  if(!running()||!g||e.pointerId!==g.id)return;
- if(g.drive){sim.steer(g.originX+(e.clientX-g.x)*TRACK/43);return;}
+ if(g.drive){
+   // Count only *new* horizontal travel into a turn. Holding the steering
+   // pad on one side is not a swipe, and a swipe never spends a lane.
+   if(turnOpen(sim.s)){
+     if(g.cornerX==null)g.cornerX=g.driveX;
+     if(Math.abs(e.clientX-g.cornerX)>=20){
+       sim.steer(null);g.drive=false;g.low=false;
+       g.last=e.clientX>g.cornerX?'right':'left';g.x=e.clientX;g.y=e.clientY;
+       cmd(g.last);
+     }
+     return;
+   }
+   g.cornerX=null;g.driveX=e.clientX;
+   sim.steer(g.originX+(e.clientX-g.x)*TRACK/43);return;
+ }
  const x=e.clientX-g.x,y=e.clientY-g.y,ax=Math.abs(x),ay=Math.abs(y);
  const reach=Math.max(ax,ay);
  if(reach<(g.last?26:14)||(Math.min(ax,ay)>.82*reach&&reach<30))return;
- const eta=(BEND-sim.s.d)/sim.s.speed;
- if(g.low&&ax>=ay&&!(eta<=.55&&eta>=-.16&&!sim.s.turned)){
-   g.drive=true;sim.steer(g.originX+x*TRACK/43);return;
+ if(g.low&&ax>=ay&&!turnOpen(sim.s)){
+   g.drive=true;g.driveX=e.clientX;sim.steer(g.originX+x*TRACK/43);return;
  }
  const a=ax>=ay?(x<0?'left':'right'):(y<0?'jump':'duck');
  // Follow the fingertip after committing. A turn in the stroke can chain
