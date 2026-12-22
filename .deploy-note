@@ -381,3 +381,5 @@ wbw-20261222T164405Z-4496d899 JOINPICK5. War preview Join asks you to pick a Gen
 wbw-20261222T165822Z-b61a35b9 SIGNINLINE1. Sign-in card shows one line above the tabs: Turn-based strategy. Move armies, take territory, win the map. Rollback to d7309c5.
 
 wbw-20261222T170342Z-64b03a05 PRIVATE-ARCADE3. Private cabinet update, invite room chat and game message dates. Previous build 64b03a05.
+
+wbw-20261222T170729Z-afb898e1 WORDSNOTES1. Device-local notes per game and player. Previous build afb898e1.
