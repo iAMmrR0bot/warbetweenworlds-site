@@ -373,3 +373,5 @@ LAGFIX6 wbw-20261222T153516Z-5ca8270c (Tom "Ship the tap speedup" Dec 22 15:18Z)
 wbw-20261222T153734Z-0ab1a437 PRIVATE-ARCADE2. Private cabinet, authenticated invites and results. Previous build 0ab1a437.
 
 wbw-20261222T154356Z-bba58489 STATSFIX1. Stats count each human turn end once, each war ending once, and a reopened finished war as resumed, not a new ending; title screen counted at boot. Analytics only, nothing players see. Rollback to e3780ea.
+
+wbw-20261222T161133Z-920aea54 BELTOPEN1. Home's Belt Open tables list skips a table with missing seat info instead of showing Tables unavailable. Rollback to 39c0a8b.
