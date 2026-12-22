@@ -371,3 +371,5 @@ wbw-20261222T151249Z-ad19e9a1 HEAT-TURNS2. Square corners, airborne turns and tw
 LAGFIX6 wbw-20261222T153516Z-5ca8270c (Tom "Ship the tap speedup" Dec 22 15:18Z): PROFTAP1 each() runs comma selector lists part by part (id fast path); profile-tap scan 4x CPU 12.5 -> 3.4 ms. No visual change. Rollback: revert this commit and 5ca8270 (back to f701330).
 
 wbw-20261222T153734Z-0ab1a437 PRIVATE-ARCADE2. Private cabinet, authenticated invites and results. Previous build 0ab1a437.
+
+wbw-20261222T154356Z-bba58489 STATSFIX1. Stats count each human turn end once, each war ending once, and a reopened finished war as resumed, not a new ending; title screen counted at boot. Analytics only, nothing players see. Rollback to e3780ea.
