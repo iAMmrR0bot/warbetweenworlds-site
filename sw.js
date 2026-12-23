@@ -11,6 +11,7 @@
 'use strict';
 var SW_VERSION = 'wbw-sw-20261217-2';
 var GID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var CALL = /^[A-Za-z0-9_-]{22}$/;
 var SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /* Releases this worker can render and route. Copy is Tom's verbatim text. */
 var RELEASES = {
@@ -124,6 +125,17 @@ self.addEventListener('push', function (e) {
     }));
     return;
   }
+  if (d.kind === 'duel') {   // COMMUNITY1: a challenge, someone in your room, or a tournament fight
+    if (!CALL.test(d.call)) return;
+    e.waitUntil(self.registration.showNotification(str(d.title, 60, 'DUEL OF GENERALS'), {
+      body: str(d.body, 120, 'You have been called to a duel. Tap to fight.'),
+      tag: 'wbw-duel-' + d.call,                                  // one alert per room: a newer one replaces it
+      renotify: true,
+      icon: 'icons/wbw-192.png',
+      data: { kind: 'duel', call: d.call }
+    }));
+    return;
+  }
   var gid = typeof d.game_id === 'string' && GID.test(d.game_id) ? d.game_id.toLowerCase() : null;
   e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
     body: str(d.body, 120, 'General, you are being called to battle.'), // server: "General, it is your turn in <war>."; fallback: Tom 12-05
@@ -194,11 +206,12 @@ self.addEventListener('notificationclick', function (e) {
   var arcade = data.kind === 'arcade';
   var belt = data.kind === 'belt';
   var forum = data.kind === 'forum';
+  var duel = data.kind === 'duel' && CALL.test(data.call) ? data.call : null;
   var gid = arcade ? data.arcade_id : belt ? data.belt_id : forum ? data.thread_id : data.game_id;
   var fpid = forum && typeof data.post_id === 'string' && GID.test(data.post_id) ? data.post_id : null;
   gid = typeof gid === 'string' && GID.test(gid) ? gid : null;
   var scope = self.registration.scope;
-  var route = chat ? '?fellow=messages&chat='+gid : data.kind==='pair' ? '?pairchat='+gid : invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
+  var route = duel ? '#duel=' + duel : chat ? '?fellow=messages&chat='+gid : data.kind==='pair' ? '?pairchat='+gid : invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
     : arcade ? (gid ? '#arcade=' + gid : '')
     : belt ? (gid ? (data.invite ? '#beltinvite=' : '#belt=') + gid : '')
     : forum ? (gid ? '#forum=' + gid + (fpid ? '.' + fpid : '') : '')
@@ -214,6 +227,7 @@ self.addEventListener('notificationclick', function (e) {
       if (target.origin === base.origin && (target.pathname === base.pathname || target.pathname === entryPath)
           && typeof c.focus === 'function') {
         if(data.kind==='pair'){c.postMessage({type:'wbw-open-pair',id:gid});return c.focus()}
+        if(duel){c.postMessage({type:'wbw-open-duel',call:duel});return c.focus()}
         if (invite||chat) return acceptInviteClick(c, gid, chat).then(function (accepted) {
           return accepted ? c.focus() : self.clients.openWindow(scope + route);
         });
