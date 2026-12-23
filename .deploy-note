@@ -419,3 +419,5 @@ wbw-20261222T213839Z-239c32f6 PRIVATE-ARCADE15. Depth, fight camera and HUD. Pre
 wbw-20261222T222924Z-0a60eeac PRIVATE-ARCADE16. Duel d16: smoother fights, same camera and arenas (SPEED1). Same fight engine and rooms as d15. Rollback: revert this commit. Previous build 0a60eeac.
 
 wbw-20261222T233000Z-e4ff48cc Ten new fighters in private Arcade, full bodies loaded when picked. Previous build e4ff48cc.
+
+wbw-20261223T003217Z-18c81f4e Duel test copy t01 in the owner's In development folder. Previous build 18c81f4e.
