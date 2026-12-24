@@ -60,10 +60,12 @@ window.__mod=name=>{
   m.ok=ok;
   try{
    const f=await get(name);if(!f.data)throw Error('missing '+name);
+   // the script is here: one that then never answers must not hold the game up
+   const late=setTimeout(()=>no(Error('late '+name)),12000);m.job.then(()=>clearTimeout(late),()=>clearTimeout(late));
    const s=document.createElement('script');s.type='module';s.textContent=new TextDecoder().decode(f.data);
    const stop=e=>{if(!e.filename||e.filename.split('#')[0]===here0)no(e.error||Error(e.message))};addEventListener('error',stop);
    m.job.then(()=>removeEventListener('error',stop),()=>{removeEventListener('error',stop);mods.delete(name)});
-   document.head.append(s);s.remove();
+   s.onerror=()=>no(Error('script '+name));document.head.append(s);s.remove();
   }catch(e){no(e)}
  });
  return m.job;
@@ -81,8 +83,8 @@ async function start(d){
  document.body.replaceChildren(...document.adoptNode(page.body).childNodes);
  for(const [i,v] of pics)i.src=v;
  // the launch's title screen was just there: straight to the menus once the game stands
- const load=document.getElementById('load');
- if(/[#&]menu\b/.test(location.hash)&&load){const see=new MutationObserver(()=>{if(!load.classList.contains('off'))return;see.disconnect();setTimeout(()=>document.querySelector('.gs-tap')?.click(),0)});see.observe(load,{attributes:true,attributeFilter:['class']})}
+ const load=document.getElementById('load'),menu=/[#&]menu\b/.test(location.hash);
+ if(load){const see=new MutationObserver(()=>{if(!load.classList.contains('off'))return;see.disconnect();say({t:'ready'});if(menu)setTimeout(()=>document.querySelector('.gs-tap')?.click(),0)});see.observe(load,{attributes:true,attributeFilter:['class']})}
  say({t:'up'});
  await window.__mod(main);
 }
@@ -91,6 +93,8 @@ addEventListener('message',e=>{
  if(d.t==='start')start(d).catch(e=>{console.error('start',String(e&&e.stack||e).slice(0,400));say({t:'failed'})});
  else if(d.t==='file'){const f=asks.get(d.n);asks.delete(d.n);if(f)f(d)}
 });
+let told=0;const tell=e=>{if(told++<3)say({t:'error',what:String(e&&(e.message||e.reason&&e.reason.message||e.reason)||e).slice(0,200)})};
+addEventListener('error',e=>{if(e.message)tell(e)});addEventListener('unhandledrejection',tell);
 say({t:'hello'});
 })();</script>
 </body></html>

@@ -2,22 +2,32 @@
 (()=>{
 'use strict';
 const sb=window.WBW_SB;if(!sb)return;
-const KEEP='wbw-sea',FRAME='/sea-frame.8542b6dcaf77.html',FAMILY='t08',KIND='sea',NAME='Generals at Sea';
+const KEEP='wbw-sea',FRAME='/sea-frame.cc88bb3197ea.html',FAMILY='t08',KIND='sea',NAME='Generals at Sea';
 const TYPES={js:'text/javascript',css:'text/css',html:'text/html',webp:'image/webp',jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',woff2:'font/woff2',mp3:'audio/mpeg',json:'application/json'};
 const id=()=>sb.session()?.user?.id||'',wait=ms=>new Promise(f=>setTimeout(f,ms));
-let who='',asked=null,meta=null,release='',panel,frame,quit,ctrl,music,last='';
+let who='',asked=null,meta=null,release='',panel,frame,quit,ctrl,music,last='',step='',since=0,slow=0,told=false;
 async function ask(query,signal,uid){
  const url=sb.url+'/rest/v1/wbw_private_cabinets?'+query;
  for(let n=0;;n++){
   const s=sb.session();
   if(signal?.aborted||!uid||id()!==uid||!s?.access_token)throw Error('stopped');
-  let res;
-  try{res=await fetch(url,{credentials:'omit',cache:'no-store',signal,headers:{apikey:sb.anonKey,Authorization:'Bearer '+s.access_token}})}
+  // A line that goes quiet for ten seconds is given up and asked again.
+  const cut=new AbortController(),stop=()=>cut.abort();let res,quiet=0;const alive=()=>{clearTimeout(quiet);quiet=setTimeout(stop,10000)};
+  signal?.addEventListener('abort',stop);
+  try{
+   alive();res=await fetch(url,{credentials:'omit',cache:'no-store',signal:cut.signal,headers:{apikey:sb.anonKey,Authorization:'Bearer '+s.access_token}});
+   if(res.ok){
+    if(!res.body?.getReader)return await res.json();
+    const from=res.body.getReader(),read=new TextDecoder();let text='';
+    for(;;){alive();const {done,value}=await from.read();if(done)break;text+=read.decode(value,{stream:true})}
+    return JSON.parse(text+read.decode());
+   }
+  }
   catch(e){if(signal?.aborted||n>1)throw e;await wait(900);continue}
+  finally{clearTimeout(quiet);signal?.removeEventListener('abort',stop)}
   if(res.status===401&&n<2){await sb.refresh();continue}
   if(res.status>=500&&n<2){await wait(900);continue}
-  if(!res.ok)throw Error('part '+res.status);
-  return res.json();
+  throw Error('part '+res.status);
  }
 }
 // One question per sign-in: the newest version this account may read.
@@ -29,7 +39,7 @@ function ready(){
   try{
    const [row]=await ask('select=release,payload&release=like.'+FAMILY+'*&part=eq.-1&order=release.desc&limit=1',null,uid);
    if(who!==uid)return false;
-   if(row){meta=JSON.parse(row.payload);release=row.release;setTimeout(tapped,0)}
+   if(row){meta=JSON.parse(row.payload);release=row.release;before();setTimeout(tapped,0)}
    return!!meta;
   }catch{if(who===uid)asked=null;return false}
  })();
@@ -69,18 +79,36 @@ async function first(signal){
  for(const [name,at,len] of meta.first.list)out[name]={data:all.slice(at,at+len).buffer,type:type(name)};
  return out;
 }
+// How far an opening came. The closed page can't report, so this page does it: when it takes long, when the player leaves meanwhile, and at the next visit when it never came up.
+const MARK='wbw_sea_opening',secs=()=>Math.round((Date.now()-since)/1000);
+const report=what=>{try{window.WBW_REPORT_ERROR?.({kind:'error',message:NAME+': '+what+' ('+release+')',stack:null})}catch{}};
+function at(s){if(!since)return;step=s;try{localStorage.setItem(MARK,JSON.stringify([release,s,secs()]))}catch{}}
+function stands(){clearTimeout(slow);slow=since=0;panel?.querySelectorAll('p').forEach(p=>p.remove());try{localStorage.removeItem(MARK)}catch{}}
+function before(){try{const m=JSON.parse(localStorage.getItem(MARK)||'null');localStorage.removeItem(MARK);if(m&&!since)report('the last opening never came up, it got to '+String(m[1]).slice(0,40)+' at '+(+m[2]||0)+' s')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(since&&document.hidden&&!told){told=true;report('left while loading at '+step+' after '+secs()+' s');try{localStorage.removeItem(MARK)}catch{}}},true);
+function late(){
+ if(!since||!panel)return;
+ told=true;report('still loading at '+step+' after '+secs()+' s');
+ const p=document.createElement('p');p.className='late';panel.append(p);
+ p.setAttribute('role','status');p.style.cssText='position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#101728f2;color:#ffe7bd';
+ p.textContent='This is taking long. ';const b=document.createElement('button');b.type='button';b.textContent='Try again';b.style.cssText='margin-left:12px;padding:0 16px;border:1px solid #ffdfaa;border-radius:8px';b.onclick=()=>{const o=opened;close();open(o)};p.append(b);
+}
+let opened={};
 function close(){
  const was=!!panel;
+ if(since){if(secs()>3&&!told)report('closed while loading at '+step+' after '+secs()+' s');stands()}
  ctrl?.abort();ctrl=null;quit?.();quit=null;removeEventListener('message',heard);
  frame=null;panel?.remove();panel=null;
  if(music){const{lobby,held,play}=music;music=null;lobby._inCasino=held;if(play&&id()===who&&!lobby.muted&&!document.hidden)lobby.play().catch(()=>{})}
  if(was)try{window.WBW_ARCADE_ALERTS?.refresh?.()}catch{}
 }
-function fail(){if(!panel)return;close();dispatchEvent(new CustomEvent('wbw-sea',{detail:{state:'failed'}}))}
+function fail(){if(!panel)return;if(since)report('failed at '+step+' after '+secs()+' s');stands();close();dispatchEvent(new CustomEvent('wbw-sea',{detail:{state:'failed'}}))}
 const share=async(url,text)=>{try{if(navigator.share)return await navigator.share({url,text})}catch(e){if(e?.name==='AbortError')return}try{await navigator.clipboard.writeText(url);return'copied'}catch{}};
 // from: 'launch' the title was just on the screen, 'home', 'arcade'. at: a game or an invite to open first
-function open({from='',start}={}){
+function open(how={}){
+ const {from='',start}=how;
  if(panel||!available()||document.querySelector('#wbw-preview[open]'))return false;
+ opened=how;told=false;since=Date.now();at('opened');clearTimeout(slow);slow=setTimeout(late,15000);
  const lobby=window.WBW_MUSIC;
  if(lobby){music={lobby,held:lobby._inCasino,play:!lobby.paused};lobby._inCasino=true;if(music.play)lobby.pause()}
  ctrl=new AbortController();
@@ -91,24 +119,29 @@ function open({from='',start}={}){
  document.body.append(panel);panel.showModal();
  frame=document.createElement('iframe');frame.title=NAME;frame.setAttribute('sandbox','allow-scripts');frame.style.visibility='hidden';
  addEventListener('message',heard);
- frame.early=first(ctrl.signal);frame.early.catch(fail);
+ const mine=frame;frame.early=first(ctrl.signal);frame.early.catch(()=>{if(frame===mine)fail()});
  frame.src=FRAME+'#site'+(from==='launch'&&!start?'&menu':'');panel.append(frame);
  quit=serveFrame(frame,sb,{rpc:meta.calls,topics:meta.topics||[],fn:meta.fn,start,film:window.WBW_SEA_LAUNCH?.film&&(()=>new Promise(done=>{if(!window.WBW_SEA_LAUNCH.film(()=>{frame?.focus();done()}))done()})),only:meta.only||undefined,share,close,after(name,got){if(name==='sea_gold'&&got?.booked>0)for(const draw of ['econPaintStrip','econPaintHome'])try{window[draw]?.()}catch{}}});
  return true;
 }
 async function heard(e){
  const f=frame,d=e.data;
- if(!f||e.source!==f.contentWindow||d?.kind!=='p2')return;
+ if(!f||e.source!==f.contentWindow)return;
+ if(since&&d?.kind==='gx')at('call '+String(d.t).slice(0,12));
+ if(d?.kind!=='p2')return;
  if(id()!==who)return close();
  const say=(m,move)=>{if(frame===f)f.contentWindow.postMessage({kind:'p2',...m},'*',move||[])},saveKey='wbw_sea_v1:'+who;
+ if(since&&d.t!=='save')at(d.t==='file'?'asks '+String(d.name).slice(0,30):String(d.t).slice(0,30));
  if(d.t==='hello'){
-  try{const files=await f.early;let save='';try{save=localStorage.getItem(saveKey)||''}catch{}say({t:'start',files,save},Object.values(files).map(v=>v.data))}catch{if(frame===f)fail()}
+  try{const files=await f.early;let save='';try{save=localStorage.getItem(saveKey)||''}catch{}say({t:'start',files,save},Object.values(files).map(v=>v.data));at('files handed over')}catch{if(frame===f)fail()}
  }else if(d.t==='file'){
-  try{const r=await file(String(d.name),ctrl.signal);say({t:'file',n:d.n,...r||{}},r?[r.data]:[])}catch{say({t:'file',n:d.n,lost:true})}
+  try{const r=await file(String(d.name),ctrl.signal);say({t:'file',n:d.n,...r||{}},r?[r.data]:[]);at('got '+String(d.name).slice(0,30))}catch{say({t:'file',n:d.n,lost:true})}
  }else if(d.t==='save'){
   if(typeof d.value==='string'&&d.value.length<262144&&d.value!==last)try{JSON.parse(d.value);localStorage.setItem(saveKey,last=d.value)}catch{}
  }
- else if(d.t==='up'){panel.querySelector('p')?.remove();f.style.visibility='';f.focus()}
+ else if(d.t==='up'){panel.querySelector('p:not(.late)')?.remove();f.style.visibility='';f.focus()}
+ else if(d.t==='ready')stands();
+ else if(d.t==='error')report(String(d.what).slice(0,200));
  else if(d.t==='failed')fail();
 }
 // Alerts, the Home list and links name a game by its short kind and its id, or by an invite code.
