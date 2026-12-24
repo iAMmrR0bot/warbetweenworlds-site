@@ -42,12 +42,13 @@ self.addEventListener('message', function (e) {
   }
 });
 
+function more(kind, id) { return typeof kind === 'string' && /^[a-z]{2,12}$/.test(kind) && typeof id === 'string' && GID.test(id) ? id.toLowerCase() : null; }
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
   if (!d || typeof d !== 'object') d = {};
   if (d.kind === 'chat') {
-    if (!/^(messages|war|belt|arcade|pair)$/.test(d.route) || !GID.test(d.destination) || !GID.test(d.room)) return;
+    if (!/^[a-z]{2,12}$/.test(d.route) || !GID.test(d.destination) || !GID.test(d.room)) return;
     e.waitUntil(Promise.all([self.registration.showNotification(d.route==='pair'&&d.invite===true?'TEAM WORDS INVITE':d.route==='war'&&d.whisper===true?'PRIVATE MESSAGE':'NEW MESSAGE', {
       body: str(d.body,120,'A player sent you a message.'),
       tag:'wbw-chat-'+d.room, renotify:true, icon:'icons/wbw-192.png',
@@ -136,6 +137,14 @@ self.addEventListener('push', function (e) {
     }));
     return;
   }
+  var mid = more(d.kind, d[d.kind + '_id']);   // MOREGAMES1: any other game, by its short kind and id
+  if (mid) {
+    e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
+      body: str(d.body, 120, 'General, it is your turn.'), tag: 'wbw-' + d.kind + '-' + mid, renotify: true, icon: 'icons/wbw-192.png',
+      data: { kind: 'more', game: d.kind, id: mid }
+    }));
+    return;
+  }
   var gid = typeof d.game_id === 'string' && GID.test(d.game_id) ? d.game_id.toLowerCase() : null;
   e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
     body: str(d.body, 120, 'General, you are being called to battle.'), // server: "General, it is your turn in <war>."; fallback: Tom 12-05
@@ -200,6 +209,7 @@ self.addEventListener('notificationclick', function (e) {
     if(data.route==='arcade')data={kind:'arcade',arcade_id:data.destination};
     else if(data.route==='belt')data={kind:'belt',belt_id:data.destination};
     else if(data.route==='pair')data={kind:'pair',game_id:data.destination};
+    else if(!/^(messages|war)$/.test(data.route))data={kind:'more',game:data.route,id:data.destination,chat:true};
     else data={game_id:data.destination,room:data.route==='war'&&GID.test(data.room)?data.room:null};
   }
   var invite = data.kind === 'fellow_invite';
@@ -207,11 +217,12 @@ self.addEventListener('notificationclick', function (e) {
   var belt = data.kind === 'belt';
   var forum = data.kind === 'forum';
   var duel = data.kind === 'duel' && CALL.test(data.call) ? data.call : null;
-  var gid = arcade ? data.arcade_id : belt ? data.belt_id : forum ? data.thread_id : data.game_id;
+  var other = data.kind === 'more' && more(data.game, data.id);
+  var gid = other ? other : arcade ? data.arcade_id : belt ? data.belt_id : forum ? data.thread_id : data.game_id;
   var fpid = forum && typeof data.post_id === 'string' && GID.test(data.post_id) ? data.post_id : null;
   gid = typeof gid === 'string' && GID.test(gid) ? gid : null;
   var scope = self.registration.scope;
-  var route = duel ? '#duel=' + duel : chat ? '?fellow=messages&chat='+gid : data.kind==='pair' ? '?pairchat='+gid : invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
+  var route = other ? '#' + data.game + '=' + other : duel ? '#duel=' + duel : chat ? '?fellow=messages&chat='+gid : data.kind==='pair' ? '?pairchat='+gid : invite ? '?fellow=invites' + (gid ? '&game=' + gid : '')
     : arcade ? (gid ? '#arcade=' + gid : '')
     : belt ? (gid ? (data.invite ? '#beltinvite=' : '#belt=') + gid : '')
     : forum ? (gid ? '#forum=' + gid + (fpid ? '.' + fpid : '') : '')
@@ -227,6 +238,7 @@ self.addEventListener('notificationclick', function (e) {
       if (target.origin === base.origin && (target.pathname === base.pathname || target.pathname === entryPath)
           && typeof c.focus === 'function') {
         if(data.kind==='pair'){c.postMessage({type:'wbw-open-pair',id:gid});return c.focus()}
+        if(other){c.postMessage({type:'wbw-open-more',game:data.game,id:other,chat:data.chat===true});return c.focus()}
         if(duel){c.postMessage({type:'wbw-open-duel',call:duel});return c.focus()}
         if (invite||chat) return acceptInviteClick(c, gid, chat).then(function (accepted) {
           return accepted ? c.focus() : self.clients.openWindow(scope + route);

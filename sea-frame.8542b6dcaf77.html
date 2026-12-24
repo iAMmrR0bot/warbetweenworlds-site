@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Generals at Sea</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>html,body{margin:0;background:#14100c}</style>
+</head><body>
+<script>(()=>{
+'use strict';
+// This page holds nothing. The page around it hands over the files, and answers for every file asked for later.
+const up=window.parent;if(up===window)return;
+const say=(m,move)=>up.postMessage({kind:'p2',...m},'*',move||[]),here0=location.href.split('#')[0],here=here0.replace(/[^/]*$/,''),asks=new Map(),kept=new Map(),loose=new Map();
+let n=0,first={};
+const nameOf=u=>{u=String(u);if(/^(blob|data|held):/.test(u))return null;let a;try{a=new URL(u,here).href.split(/[?#]/)[0]}catch{return null}return a.startsWith(here)?decodeURIComponent(a.slice(here.length)):null};
+const ask=name=>new Promise(ok=>{const i=++n;asks.set(i,ok);say({t:'file',n:i,name})});
+const get=async name=>{const f=first[name];return f?{data:f.data.slice(0),type:f.type}:ask(name)};
+// No blob addresses in here: a phone may refuse them in a closed page. Pictures and letters travel as data, code as scripts of this page.
+const asData=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});
+const url=async name=>{if(kept.has(name))return kept.get(name);const f=await get(name);if(!f.data)return null;const u=await asData(new Blob([f.data],{type:f.type}));if(first[name])kept.set(name,u);return u};
+URL.createObjectURL=blob=>{const u='held:'+(++n);loose.set(u,blob);return u};
+URL.revokeObjectURL=u=>{loose.delete(u)};
+// files
+const net=window.fetch.bind(window);
+window.fetch=async(what,o)=>{
+ const name=nameOf(what&&what.url||what);
+ if(name===null)return net(what,o);
+ const f=await get(name);
+ if(o&&o.signal&&o.signal.aborted)throw new DOMException('Aborted','AbortError');
+ if(f.lost)throw new TypeError('Failed to fetch');
+ return f.data?new Response(f.data,{headers:{'Content-Type':f.type}}):new Response('',{status:404});
+};
+// pictures
+const P=HTMLImageElement.prototype,src=Object.getOwnPropertyDescriptor(P,'src'),decode=P.decode,attr=P.getAttribute,drop=P.removeAttribute,want=new WeakMap(),wait=new WeakMap();
+Object.defineProperty(P,'src',{configurable:true,enumerable:true,get(){return src.get.call(this)},set(v){
+ const name=nameOf(v),blob=loose.get(v);want.set(this,v);
+ if(name===null&&!blob){wait.delete(this);src.set.call(this,v);return}
+ const ready=kept.get(name);if(ready){wait.delete(this);src.set.call(this,ready);return}
+ const job=(blob?asData(blob):url(name)).catch(()=>null).then(u=>{if(wait.get(this)!==job)return;wait.delete(this);if(u)src.set.call(this,u);else this.dispatchEvent(new Event('error'))});
+ wait.set(this,job);
+}});
+P.decode=async function(){const job=wait.get(this);if(job)await job;return decode.call(this)};
+P.getAttribute=function(k){return k==='src'&&want.has(this)?want.get(this):attr.call(this,k)};
+P.removeAttribute=function(k){if(k==='src'){want.delete(this);wait.delete(this)}return drop.call(this,k)};
+// the save
+let held={},due=0;
+const flush=()=>{due=0;say({t:'save',value:JSON.stringify(held)})},later=()=>{if(!due)due=setTimeout(flush,300)};
+const shelf={getItem:k=>Object.hasOwn(held,k)?held[k]:null,setItem(k,v){held[k]=String(v);later()},removeItem(k){delete held[k];later()},clear(){held={};later()},key:i=>Object.keys(held)[i]??null,get length(){return Object.keys(held).length}};
+Object.defineProperty(window,'localStorage',{configurable:true,value:shelf});
+addEventListener('pagehide',()=>{if(due){clearTimeout(due);flush()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&due){clearTimeout(due);flush()}});
+// code
+const text=name=>new TextDecoder().decode(first[name].data);
+const mods=new Map();
+window.__got=(name,what)=>mods.get(name)?.ok(what);
+window.__mod=name=>{
+ if(mods.has(name))return mods.get(name).job;
+ const m={};mods.set(name,m);
+ m.job=new Promise(async(ok,no)=>{
+  m.ok=ok;
+  try{
+   const f=await get(name);if(!f.data)throw Error('missing '+name);
+   const s=document.createElement('script');s.type='module';s.textContent=new TextDecoder().decode(f.data);
+   const stop=e=>{if(!e.filename||e.filename.split('#')[0]===here0)no(e.error||Error(e.message))};addEventListener('error',stop);
+   m.job.then(()=>removeEventListener('error',stop),()=>{removeEventListener('error',stop);mods.delete(name)});
+   document.head.append(s);s.remove();
+  }catch(e){no(e)}
+ });
+ return m.job;
+};
+const inline=async(s,dir='')=>{const names=[...new Set([...s.matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map(m=>m[2]))].filter(u=>!/^data:/.test(u)),to=new Map(await Promise.all(names.map(async u=>[u,await url(dir+u)])));return s.replace(/url\((['"]?)([^'")]+)\1\)/g,(m,q,u)=>to.get(u)?'url("'+to.get(u)+'")':m)};
+async function start(d){
+ first=d.files;
+ try{held=JSON.parse(d.save)||{}}catch{held={}}
+ const page=new DOMParser().parseFromString(text('index.html'),'text/html'),main=page.querySelector('script[type=module][src]').getAttribute('src');
+ for(const s of page.querySelectorAll('script'))s.remove();
+ document.title=page.title;
+ for(const e of page.head.querySelectorAll('link[rel=stylesheet],style')){const s=document.createElement('style');s.textContent=await inline(e.matches('link')?text(e.getAttribute('href')):e.textContent);document.head.append(s)}
+ // its pictures get their address here, once they stand in this page
+ const pics=[...page.querySelectorAll('img[src]')].map(i=>{const v=i.getAttribute('src');drop.call(i,'src');return[i,v]});
+ document.body.replaceChildren(...document.adoptNode(page.body).childNodes);
+ for(const [i,v] of pics)i.src=v;
+ // the launch's title screen was just there: straight to the menus once the game stands
+ const load=document.getElementById('load');
+ if(/[#&]menu\b/.test(location.hash)&&load){const see=new MutationObserver(()=>{if(!load.classList.contains('off'))return;see.disconnect();setTimeout(()=>document.querySelector('.gs-tap')?.click(),0)});see.observe(load,{attributes:true,attributeFilter:['class']})}
+ say({t:'up'});
+ await window.__mod(main);
+}
+addEventListener('message',e=>{
+ const d=e.data;if(e.source!==up||d?.kind!=='p2')return;
+ if(d.t==='start')start(d).catch(e=>{console.error('start',String(e&&e.stack||e).slice(0,400));say({t:'failed'})});
+ else if(d.t==='file'){const f=asks.get(d.n);asks.delete(d.n);if(f)f(d)}
+});
+say({t:'hello'});
+})();</script>
+</body></html>
