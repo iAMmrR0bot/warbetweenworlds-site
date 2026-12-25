@@ -549,3 +549,5 @@ wbw-20261224T225216Z-d1a20a2e Generals at Sea: a file that stalls is asked again
 wbw-20261225T060847Z-6a5a3564 Duel: Sergeant Sprout and Alien Claus for the players who own them, result buttons that never touch; Playing line knows Generals at Sea. Previous build 6a5a3564.
 
 wbw-20261225T071036Z-b15a64c8 Duel and Generals at Sea come back by themselves when the first check fails Previous build 6a5a3564.
+
+wbw-20261225T071038Z-f971c36a Names of games stay English in French Previous build b15a64c8.
