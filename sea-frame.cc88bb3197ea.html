@@ -9,7 +9,7 @@
 <script>(()=>{
 'use strict';
 // This page holds nothing. The page around it hands over the files, and answers for every file asked for later.
-const up=window.parent;if(up===window)return;
+const up=window.parent;if(up===window||self.origin!=='null')return;
 const say=(m,move)=>up.postMessage({kind:'p2',...m},'*',move||[]),here0=location.href.split('#')[0],here=here0.replace(/[^/]*$/,''),asks=new Map(),kept=new Map(),loose=new Map();
 let n=0,first={};
 const nameOf=u=>{u=String(u);if(/^(blob|data|held):/.test(u))return null;let a;try{a=new URL(u,here).href.split(/[?#]/)[0]}catch{return null}return a.startsWith(here)?decodeURIComponent(a.slice(here.length)):null};

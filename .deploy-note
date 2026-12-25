@@ -553,3 +553,5 @@ wbw-20261225T071036Z-b15a64c8 Duel and Generals at Sea come back by themselves w
 wbw-20261225T071038Z-f971c36a Names of games stay English in French Previous build b15a64c8.
 
 wbw-20261225T171753Z-eb1eefa6 Unread chats and truce news come first when your turn opens (TURNFIRST1); Home: the new games share one small row (NEWGAMES1). Previous build f971c36a.
+
+wbw-20261225T184550Z-03e718d8 Small fix in the sea frame. Previous build 03e718d8.
