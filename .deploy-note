@@ -551,3 +551,5 @@ wbw-20261225T060847Z-6a5a3564 Duel: Sergeant Sprout and Alien Claus for the play
 wbw-20261225T071036Z-b15a64c8 Duel and Generals at Sea come back by themselves when the first check fails Previous build 6a5a3564.
 
 wbw-20261225T071038Z-f971c36a Names of games stay English in French Previous build b15a64c8.
+
+wbw-20261225T171753Z-eb1eefa6 Unread chats and truce news come first when your turn opens (TURNFIRST1); Home: the new games share one small row (NEWGAMES1). Previous build f971c36a.
