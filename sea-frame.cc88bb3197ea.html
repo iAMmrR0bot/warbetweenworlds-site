@@ -44,10 +44,10 @@ P.getAttribute=function(k){return k==='src'&&want.has(this)?want.get(this):attr.
 P.removeAttribute=function(k){if(k==='src'){want.delete(this);wait.delete(this)}return drop.call(this,k)};
 // the save
 let held={},due=0;
-const flush=()=>{due=0;say({t:'save',value:JSON.stringify(held)})},later=()=>{if(!due)due=setTimeout(flush,300)};
+const flush=()=>{due=0;say({t:'save',value:JSON.stringify(held)})},later=()=>{if(!due)due=setTimeout(flush,0)};
 const shelf={getItem:k=>Object.hasOwn(held,k)?held[k]:null,setItem(k,v){held[k]=String(v);later()},removeItem(k){delete held[k];later()},clear(){held={};later()},key:i=>Object.keys(held)[i]??null,get length(){return Object.keys(held).length}};
 Object.defineProperty(window,'localStorage',{configurable:true,value:shelf});
-addEventListener('pagehide',()=>{if(due){clearTimeout(due);flush()}});
+addEventListener('pagehide',e=>{if(due){clearTimeout(due);flush()}if(!e.persisted){first={};kept.clear();loose.clear();asks.clear();mods.clear()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&due){clearTimeout(due);flush()}});
 // code
 const text=name=>new TextDecoder().decode(first[name].data);
