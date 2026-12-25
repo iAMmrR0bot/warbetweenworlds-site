@@ -116,6 +116,8 @@ aside nav{border-color:#594a35;margin-bottom:15px}aside nav button{padding-top:0
 <div id=markets class=list></div><footer>Game gold only · Trading closes at midnight New York time</footer></main>
 <dialog id=popup><div class=row><h3 id=heading></h3><button class=bare aria-label="Close" onclick="popup.close()">✕</button></div><div id=content></div></dialog>
 <script>
+// Runs only inside the game's closed frame, which has no address of its own.
+if(self.origin!=='null')throw Error('Open Prediction Markets from the game.')
 // Pure forecast code. No wallet, trade, settlement, network or server seed access.
 function forecast(request) {
   const insufficient = { message: 'Insufficient data' }
@@ -789,7 +791,7 @@ function chart(m){
   if(!m.history.length)return ''
   const pts=m.history.map((r,i)=>[m.history.length===1?250:500*i/(m.history.length-1),125-1.2*r[1]])
   const end=pts.at(-1)
-  return '<div class="trend pct">'+last(m)+'% <small>Last matched YES</small></div>'+
+  return '<div class="trend pct">'+Number(last(m))+'% <small>Last matched YES</small></div>'+
     '<svg viewBox="0 0 530 135" aria-label="Matched YES prices">'+[0,50,100].map(y=>'<path stroke="#536688" stroke-dasharray="3 6" d="M0 '+(125-1.2*y)+'h500"/><text font-size="13" fill="#bbc5d3" x="502" y="'+(130-1.2*y)+'">'+y+'%</text>').join('')+
     '<polyline stroke="#62e1b1" stroke-width="3" fill="none" points="'+pts.join(' ')+'"/><circle cx="'+end[0]+'" cy="'+end[1]+'" r="5" fill="#62e1b1"/></svg><small>One point per match · '+fmt(m.volume)+'g traded</small>'
 }
