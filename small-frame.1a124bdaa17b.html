@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>WBW</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>html,body{margin:0;background:#0a0806}</style>
+</head><body>
+<script>(()=>{
+'use strict';
+// This page holds nothing. The page around it hands over a game's files, keeps its saves and makes its calls. It works for any folder with an index.html (arcade-three/DOOR.md).
+const up=window.parent;if(up===window||self.origin!=='null')return; // only in the closed frame: with an address of its own it would run anybody's code as this site
+const say=(m,move)=>up.postMessage({kind:'sg',...m},'*',move||[]),here0=location.href.split('#')[0],here=here0.replace(/[^/]*$/,''),kept=new Map(),loose=new Map(),asks=new Map();
+let files={},late=[],held={},me=null,n=0,bad=0;
+const nameOf=u=>{u=String(u);if(/^(blob|data|held):/.test(u))return null;let a;try{a=new URL(u,here).href.split(/[?#]/)[0]}catch{return null}return a.startsWith(here)?decodeURIComponent(a.slice(here.length)):null};
+const have=name=>Object.hasOwn(files,name)?files[name]:null;
+const asData=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});
+const url=async name=>{if(kept.has(name))return kept.get(name);const f=have(name);if(!f)return null;const u=await asData(new Blob([f.data],{type:f.type}));kept.set(name,u);return u};
+const urlNow=name=>{name=nameOf(name);if(kept.has(name))return kept.get(name);const f=have(name);if(!f)return'';const b=new Uint8Array(f.data);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));const u='data:'+f.type+';base64,'+btoa(s);kept.set(name,u);return u};
+URL.createObjectURL=blob=>{const u='held:'+(++n);loose.set(u,blob);return u};
+URL.revokeObjectURL=u=>{loose.delete(u)};
+const net=window.fetch.bind(window);
+window.fetch=async(what,o)=>{
+ const name=nameOf(what&&what.url||what);if(name===null)return net(what,o);
+ let f=have(name),mine=!f;if(mine&&!over&&late.includes(name))f=await ask('file',{name},120000).catch(()=>null); // a file of page/late comes when it is asked for and isn't kept here
+ return f?new Response(mine?f.data:f.data.slice(0),{headers:{'Content-Type':f.type}}):new Response('',{status:404});
+};
+const P=HTMLImageElement.prototype,src=Object.getOwnPropertyDescriptor(P,'src'),decode=P.decode,attr=P.getAttribute,set=P.setAttribute,drop=P.removeAttribute,want=new WeakMap(),wait=new WeakMap();
+Object.defineProperty(P,'src',{configurable:true,enumerable:true,get(){return src.get.call(this)},set(v){
+ const name=nameOf(v),blob=loose.get(v);want.set(this,v);
+ if(name===null&&!blob){wait.delete(this);src.set.call(this,v);return}
+ const ready=kept.get(name);if(ready){wait.delete(this);src.set.call(this,ready);return}
+ const job=(blob?asData(blob):url(name)).catch(()=>null).then(u=>{if(wait.get(this)!==job)return;wait.delete(this);if(u)src.set.call(this,u);else this.dispatchEvent(new Event('error'))});
+ wait.set(this,job);
+}});
+P.decode=async function(){const job=wait.get(this);if(job)await job;return decode.call(this)};
+P.getAttribute=function(k){return k==='src'&&want.has(this)?want.get(this):attr.call(this,k)};
+P.setAttribute=function(k,v){if(String(k).toLowerCase()==='src')this.src=v;else set.call(this,k,v)};
+P.removeAttribute=function(k){if(k==='src'){want.delete(this);wait.delete(this)}return drop.call(this,k)};
+// saves: written out at once, because nothing is told to this page when it is closed
+const shelf={getItem:k=>Object.hasOwn(held,k)?held[k]:null,setItem(k,v){if(over)return;k=String(k);v=String(v);if(held[k]===v)return;held[k]=v;say({t:'save',k,v})},removeItem(k){k=String(k);if(over||!Object.hasOwn(held,k))return;delete held[k];say({t:'save',k,v:null})},clear(){for(const k of Object.keys(held))shelf.removeItem(k)},key:i=>Object.keys(held)[i]??null,get length(){return Object.keys(held).length}};
+Object.defineProperty(window,'localStorage',{configurable:true,value:shelf});
+// calls
+const ask=(t,o,most=25000)=>new Promise((ok,no)=>{const i=++n,c=setTimeout(()=>{asks.delete(i);no(Object.assign(Error('Failed to fetch'),{status:0}))},most);asks.set(i,r=>{clearTimeout(c);r.error?no(Object.assign(Error(r.error),{status:r.status||0})):ok(r.data)});say({t,n:i,...o})});
+window.WBW_GAME=Object.freeze({get me(){return me},up(){say({t:'up'})},close(){say({t:'close'})},failed(){say({t:'failed'})},gold(){say({t:'gold'})},edge:body=>ask('edge',{body}),rpc:(name,args)=>ask('rpc',{name:String(name),args:args||{}}),url:urlNow});
+const report=w=>{if(bad++<4)say({t:'error',what:String(w).slice(0,300)})};
+addEventListener('error',e=>{if(e.message)report(e.message+' '+(e.lineno||''))});
+addEventListener('unhandledrejection',e=>report('promise '+(e.reason&&e.reason.message||e.reason)));
+// Letting go, before this page is taken out: an iPhone keeps a closed page's 3D memory and sound for a long while unless they are given back. A browser can also hold on to the page itself, so everything the game hangs on is cut: what it listens to, what waits for its turn, its names, its page
+const on=EventTarget.prototype.addEventListener,off=EventTarget.prototype.removeEventListener,cap=o=>!!(o&&typeof o==='object'?o.capture:o),was=[];let ears=[],own=null,over=false;
+for(const t of [window,document]){t.addEventListener=(k,f,o)=>{if(over)return;ears.push([t,k,f,o]);on.call(t,k,f,o)};t.removeEventListener=(k,f,o)=>{ears=ears.filter(e=>e[0]!==t||e[1]!==k||e[2]!==f||cap(e[3])!==cap(o));off.call(t,k,f,o)}}
+const views=new Set(),sounds=new Set(),frames=window.requestAnimationFrame.bind(window),look=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(k,...o){const c=look.call(this,k,...o);if(c&&!this._sg){this._sg=1;views.add(k==='2d'&&window.WeakRef?new WeakRef(c):{deref:()=>c});if(views.size%64===0)for(const r of views)if(!r.deref())views.delete(r)}return c};
+window.requestAnimationFrame=f=>over?0:frames(f);
+for(const k of ['AudioContext','webkitAudioContext']){const A=window[k];if(A)was.push([k,A]),window[k]=class extends A{constructor(...o){super(...o);sounds.add(this)}}}
+function letGo(){
+ if(over)return;over=true;
+ for(const [t,k,f,o] of ears)off.call(t,k,f,o);off.call(window,'message',heard);off.call(window,'pagehide',hid);
+ for(let i=setTimeout(()=>{},0);i>0;i--)clearTimeout(i);
+ for(let n=frames(()=>{}),i=n;i>n-300&&i>0;i--)cancelAnimationFrame(i);
+ try{for(const a of document.getAnimations?.()||[])a.cancel()}catch{}
+ for(const a of sounds)try{a.close()?.catch?.(()=>{})}catch{}
+ for(const r of views)try{const c=r.deref();if(!c)continue;c.getExtension?.('WEBGL_lose_context')?.loseContext();c.canvas.width=c.canvas.height=0}catch{}
+ for(const i of document.images)try{drop.call(i,'src')}catch{}
+ say({t:'gone'});
+ views.clear();sounds.clear();kept.clear();loose.clear();asks.clear();ears=[];files={};late=[];held={};
+ if(own)for(const k of Object.getOwnPropertyNames(window))if(!own.has(k))try{window[k]=null}catch{}
+ HTMLCanvasElement.prototype.getContext=look;for(const [k,A] of was)window[k]=A;
+ document.documentElement.remove();
+}
+const hid=e=>{if(!e.persisted)letGo()};on.call(window,'pagehide',hid); // taken away without a goodbye
+// the game's page moves in here
+const text=name=>{const f=have(name);if(!f)throw Error('missing '+name);return new TextDecoder().decode(f.data)};
+const inline=async(s,dir='')=>{const to=new Map(await Promise.all([...new Set([...s.matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map(m=>m[2]))].filter(u=>!/^(data:|#)/.test(u)).map(async u=>[u,await url(nameOf(dir+u))])));return s.replace(/url\((['"]?)([^'")]+)\1\)/g,(m,q,u)=>to.get(u)?'url("'+to.get(u)+'")':m)};
+async function start(d){
+ files=d.files;late=d.late||[];held=d.save||{};me=d.me;
+ const page=new DOMParser().parseFromString(text('index.html'),'text/html'),code=[...page.querySelectorAll('script')].map(s=>{s.remove();return s});
+ document.title=page.title;for(const [a,b] of [[page.documentElement,document.documentElement],[page.body,document.body]])for(const t of a.attributes)b.setAttribute(t.name,t.value);
+ for(const e of page.querySelectorAll('link[rel=stylesheet],style')){const s=document.createElement('style'),l=e.matches('link')?e.getAttribute('href'):'';s.textContent=await inline(l?text(l):e.textContent,l.replace(/[^/]*$/,''));document.head.append(s);e.remove()}
+ for(const e of page.querySelectorAll('[style*="url("]'))e.setAttribute('style',await inline(e.getAttribute('style')));
+ const pics=[...page.querySelectorAll('img[src]')].map(i=>{const v=attr.call(i,'src');drop.call(i,'src');return[i,v]});
+ document.body.replaceChildren(...document.adoptNode(page.body).childNodes);
+ for(const [i,v] of pics)i.src=v;
+ own=new Set(Object.getOwnPropertyNames(window));
+ for(const o of code){const s=document.createElement('script'),from=o.getAttribute('src'),type=o.getAttribute('type');if(type)s.type=type;s.textContent=from?text(nameOf(from)):o.textContent;document.body.append(s)}
+}
+const heard=e=>{
+ const d=e.data;if(e.source!==up||d?.kind!=='sg')return;
+ if(d.t==='start')start(d).catch(e=>{report('start '+String(e&&e.stack||e));say({t:'failed'})});
+ else if(d.t==='answer'){const f=asks.get(d.n);asks.delete(d.n);if(f)f(d)}
+ else if(d.t==='bye')letGo();
+};on.call(window,'message',heard);
+say({t:'hello'});
+})();
+</script></body></html>
