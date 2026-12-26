@@ -577,3 +577,5 @@ wbw-20261225T224235Z-6e99a07a Duel gives its memory back when you close it. Prev
 wbw-20261225T234842Z-e2e28c39 Home asks only for the wars it shows, and moves in the other online games run beside the database. Previous build cb5d0b8f.
 
 wbw-20261226T031541Z-07600990 Faster war board: less repeated work on every tap and turn, and old boards leave the memory. Previous build 07600990.
+
+wbw-20261226T044411Z-5b0e6b9f The board stays still while you place your first troops. Previous build 5b0e6b9f.
