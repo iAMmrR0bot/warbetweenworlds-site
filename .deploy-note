@@ -617,3 +617,5 @@ wbw-20261228T132657Z-b257fd7c The Words tile opens Words every time, and a Words
 wbw-20261228T142158Z-52d91095 A link to a game opens it for everyone who taps it. Previous build 52d91095.
 
 wbw-20261228T150354Z-d188059e Home lists the results of finished games you haven't seen yet. Previous build d188059e.
+
+wbw-20261228T152852Z-41288b21 Arcade button opens the game list; results are marked seen only on the open board. Previous build 41288b21.
