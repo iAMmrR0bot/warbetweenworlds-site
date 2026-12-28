@@ -613,3 +613,5 @@ wbw-20261227T220836Z-685158a5 The new games' row on Home starts with the newest 
 wbw-20261227T231923Z-a05d64d1 A small game opens at the first tap while Home loads, and an update downloads only what changed. Previous build a05d64d1.
 
 wbw-20261228T132657Z-b257fd7c The Words tile opens Words every time, and a Words alert opens its match. Previous build b257fd7c.
+
+wbw-20261228T142158Z-52d91095 A link to a game opens it for everyone who taps it. Previous build 52d91095.
