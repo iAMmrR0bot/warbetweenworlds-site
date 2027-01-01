@@ -26,7 +26,9 @@ function modal(body,close='Close'){
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
 }
+if(navigator.standalone===true)document.body.classList.add('ios-app')
 function screen(next){
+ stopNudge()
  if(page==='match'&&next!=='match')clearTable()
  stroke=null;locked=false;botAnimation=null;resumeAt=freezeAt=0
  $('venueTitle').textContent=next==='lobby'?'The Rusty Lung':'Generals Billiards'
@@ -60,7 +62,7 @@ function rules(){
  '<p>House rule for fouls and illegal breaks — your opponent gets ball in hand. Tap Move cue, then tap a clear spot. Aim in any direction, including backwards.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
  '':houseRules)+
- '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Side spin changes rail rebounds and slightly nudges the first object ball the other way. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
+ '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Side spin changes rail rebounds and slightly nudges the first object ball the other way. Set Jump high, then pull to adjust distance. The mint dot estimates touchdown. Check which ball clears before you release. A nearby ball can still block takeoff.</p></details>'+
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
@@ -93,7 +95,7 @@ async function rewardLine(){
  const online=mode==='online',id=online?room.rack.id:receipt
  if(!id){el.textContent='Practice · No reward ticket';return}
  try{
-  const r=await award(online?'online':'finish',online?{id}:{id,shots:recorded})
+  const r=await award(online?'online':'finish',online?{id}:{id,shots:recorded,cloth:s.cloth})
   if(!el.isConnected)return
   el.textContent=r?.status==='paid'?'+'+r.gold+' Gold · +'+r.xp+' XP':r?.status==='capped'?'Daily Arcade reward limit reached':'No Arcade reward for this rack'
  }catch{
@@ -114,6 +116,7 @@ const seat=()=>mode==='online'?room.rack.seat:mode==='bot'?0:s.side
 const mine=()=>s.winner<0&&seat()===s.side
 const can=()=>page==='match'&&!paused&&!missing&&mine()
 function setShot(next){
+ stopNudge()
  stroke=null;locked=false;s=next;Art.setup(s.map,cue,radius());paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
  balls=s.balls.slice()
  if(s.hand)balls[0]=Pool.placement(s)
@@ -204,17 +207,26 @@ function hud(){
  $('spin').setAttribute('aria-label','Spin and jump · '+(spin[0]||0)+' horizontal, '+(spin[1]||0)+' vertical, '+(spin[2]||0)+' jump')
 
 }
-const guide=(wind=0)=>({angle,modern:s.house===1,call:Pool.mustCall(s)?called:null,kitchen:Pool.kitchen(s),opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],tip:spin,wind,drawback:stroke?.travel||0})
+const guide=(wind=0)=>({state:s,angle,modern:s.house===1,call:Pool.mustCall(s)?called:null,kitchen:Pool.kitchen(s),opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],tip:spin,wind,drawback:stroke?.travel||0})
 function draw(){
  if(page!=='match'||paused)return
  meter()
  const contact=Art.draw(balls,can()?guide():null)
  const info=$('info')
  const wrong=contact&&!contact.ok
+ info.classList.remove('clearJump')
  info.classList.toggle('warning',!!wrong)
  if(stroke?.travel&&!s.n&&stroke.travel<55&&!wrong)info.textContent='Break · Sink one or rail four'
  if(contact?.short&&stroke?.travel&&s.n&&!wrong)info.textContent='Too soft to reach · Pull farther'
  if(Pool.mustCall(s)&&called<0&&!place&&can()){info.textContent='Call the 8 · Tap a pocket';return}
+ if(contact?.jumpInfo&&!contact.zone){
+  const j=contact.jumpInfo
+  const tip=j.cleared.length?'Clears '+j.cleared.join(', '):j.short?'Low hop':j.clipped?'Clips '+j.clipped:'Jump'
+  const next=contact.hit?' · '+contact.hit+' first':''
+  info.classList.toggle('clearJump',!wrong&&j.cleared.length>0)
+  info.textContent=contact.hit&&wrong?'Foul risk · '+tip+next:tip+next+(stroke?.travel?'':' · Pull to adjust')
+  return
+ }
  if(wrong){
   const g=Pool.target(s)
   const need=g<0?'a solid or stripe':g===2?'the 8':g?'stripes':'solids'
@@ -255,6 +267,7 @@ function meter(){
  info.textContent=!ready?info.dataset.hint:travel?(stroke.kind==='keys'?'Esc to cancel':stroke.table?'Sweep to re-aim · Zero cancels':'Return to zero to cancel'):stroke?.kind==='turn'?(stroke.cue?'Aiming · Pull back to shoot':'Aiming · Lift to keep this line'):locked?'Pull anywhere · Sweep to re-aim':info.dataset.hint
 }
 function release(){
+ stopNudge()
  stroke=null
  if(page==='match')draw()
 }
@@ -326,12 +339,52 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 $('aimLock').onclick=()=>{if(can()&&!place&&!stroke){locked=!locked;draw()}}
 $('hand').setAttribute('aria-label','Move cue ball')
 $('hand').onclick=()=>{if(can()&&!stroke){$('flash').hidden=true;locked=false;place=!place;hud();draw()}}
-function nudge(d){if(can()&&!stroke&&!place){angle+=d*.0028;draw()}}
+// Single active hold across both buttons. Never depend on lost capture alone.
+let held=null
+function stopNudge(e){
+ if(!held||e?.pointerId!=null&&held.id!==e.pointerId)return
+ const h=held;held=null
+ clearTimeout(h.timer);h.el.classList.remove('held')
+ if(h.el.hasPointerCapture(h.id))h.el.releasePointerCapture(h.id)
+}
+function nudge(d){
+ if(!can()||stroke||place||sheet.open||document.hidden){stopNudge();return}
+ angle+=d*.0028;draw()
+}
+const surface=$('match')
+for(const type of ['selectstart','contextmenu','dragstart'])surface.addEventListener(type,e=>e.preventDefault())
+for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,stopNudge,true)
+window.addEventListener('pagehide',()=>stopNudge())
+window.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return
+ stopNudge()
+ if(page!=='match'||!surface.contains(e.target))return
+ const sel=window.getSelection()
+ if(sel&&!sel.isCollapsed&&surface.contains(sel.anchorNode))sel.removeAllRanges()
+ if(stroke&&stroke.kind!=='keys')release()
+},true)
 for(const [id,d] of [['minus',-1],['plus',1]]){
- let hold
- $(id).onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hold=setTimeout(()=>hold=setInterval(()=>nudge(d),42),340)}
- $(id).onlostpointercapture=()=>clearTimeout(hold)
- $(id).onclick=()=>nudge(d)
+ const el=$(id)
+ el.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!can()||stroke||place||sheet.open)return
+  e.preventDefault()
+  const h=held={el,id:e.pointerId,tag:epoch}
+  try{el.setPointerCapture(h.id)}catch{held=null;nudge(d);return}
+  el.classList.add('held');nudge(d)
+  function repeat(){
+   if(held!==h)return
+   if(h.tag!==epoch||!el.hasPointerCapture(h.id))return stopNudge()
+   nudge(d)
+   if(held===h)h.timer=setTimeout(repeat,42)
+  }
+  h.timer=setTimeout(repeat,340)
+ }
+ el.onpointermove=e=>{
+  if(held?.el!==el||e.pointerId!==held.id)return
+  const r=el.getBoundingClientRect()
+  if(!e.buttons||e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10)stopNudge(e)
+ }
+ el.onclick=e=>{if(e.detail===0&&!e.pointerType)nudge(d)}
 }
 function grabTable(e){
  if(!can()||!e.isPrimary||e.button!==0||sheet.open)return
@@ -467,7 +520,19 @@ $('table').onpointerdown=grabTable
 $('felt').onpointerdown=e=>{
  if(e.target===e.currentTarget&&!place)grabTable(e)
 }
-$('spin').onclick=()=>{
+// Mobile browsers may suppress the compatibility click after a long press.
+let spinPress=null
+$('spin').onpointerdown=e=>{
+ if(e.isPrimary&&e.button===0)spinPress={id:e.pointerId,x:e.clientX,y:e.clientY}
+}
+$('spin').onpointercancel=()=>{spinPress=null}
+$('spin').onpointerup=e=>{
+ const a=spinPress;spinPress=null
+ if(e.pointerType==='touch'&&a&&a.id===e.pointerId&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<10)openSpin()
+}
+$('spin').onclick=openSpin
+function openSpin(){
+ if(sheet.open)return
  if(!can())return
  let [x,y,h]=spin
  modal('<small>Strike point</small><h3 id="readout"></h3><p>Drag the dot. High follows, low draws back. Left or right changes the rail bounce.</p><div id="contact" aria-label="Cue ball strike point"><span id="tip"></span></div><label>Jump <output id="height"></output><input type="range" id="lift" min="0" max="100" value="'+h+'"></label><p id="jumpTip"></p>'+button('apply','Set shot','gold')+button('zero','Center & reset'),'Cancel')
@@ -476,7 +541,7 @@ $('spin').onclick=()=>{
   $('readout').textContent=[y>5?'Follow':y< -5?'Draw':'',x>5?'Right':x< -5?'Left':''].filter(Boolean).join(' · ')||'Center'
   if(x||y)$('readout').textContent+=' · '+Math.round(Math.hypot(x,y))+'%'
   $('height').textContent=h?h+'%':'Off'
-  $('jumpTip').textContent=!h?(y< -5?'A firm, low hit keeps backspin longer.':y>5?'The cue ball rolls forward after contact.':Math.abs(x)>5?'Watch the angle off the cushion.':'Center is a good place to start.'):Pool.jumpTicks(power*10,h)<(radius()===16?45:39)?'Too low to clear a full ball. Increase power or jump.':'Mint dot marks landing. Leave room to take off and land.'
+  $('jumpTip').textContent=!h?(y< -5?'A firm, low hit keeps backspin longer.':y>5?'The cue ball rolls forward after contact.':Math.abs(x)>5?'Watch the angle off the cushion.':'Center is a good place to start.'):Pool.height(Math.floor(Pool.jumpTicks(1000,h,s.cloth===2)/2),Pool.jumpTicks(1000,h,s.cloth===2))<radius()*2?'Low hop. Raise Jump to clear a full ball.':'Jump sets height. Pull for distance. Watch the mint landing dot and clearance hint before releasing.'
  }
  const el=$('contact')
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.onpointermove(e)}
@@ -509,12 +574,14 @@ function animate(before,q,review=false,travel){
  const timing={delay:0,hold:0}
  if(computer)botAnimation=timing
  let ticks=0,hit=false
+ const flight=Pool.jumpTicks(q[1],q[6]||0,before.cloth===2)
+ const slow=flight&&!matchMedia('(prefers-reduced-motion: reduce)').matches ? .8 : 0
  const film=[],highlights=[]
  const record=()=>({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z})
  if(!review)film.push(record())
  paused=true;hud()
  if(q.length===8)flash('8 ball · '+pocketName(q[7]),move+windup+550)
- const aim={modern:before.house===1,call:q[7],kitchen:Pool.kitchen(before),opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
+ const aim={state:before,modern:before.house===1,call:q[7],kitchen:Pool.kitchen(before),opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
@@ -535,10 +602,11 @@ function animate(before,q,review=false,travel){
    }
    if(!hit){hit=true;volume(.064);Sfx.hit(4,q[1]/145,sim.a[0][0])}
    let done=false,step=0
-   while(ticks<elapsed*.30&&step<20&&!done){
+   const targetTicks=elapsed*.30
+   while(ticks+Math.min(ticks,flight)*slow<targetTicks&&step<20&&!done){
     done=sim.step();ticks++;step++
     for(const [i,k,v,x,y] of sim.events){
-     Sfx.hit(k,v,x,step/300)
+     Sfx.hit(k,v,x,step*(ticks<flight?1+slow:1)/300)
      if(k===1){
       if(i){
        sunk.push(name(i))
@@ -709,7 +777,7 @@ function showRoom(r){
 function renderRoom(){
  const r=room,k=r.rack,open=r.state==='open',active=r.state==='live',playing=active&&k&&k.result==null
  let h='<small>'+mapName(r)+' · '+(r.listed?'Open listing':'Invite only')+'</small><h1>'+(r.cap===2?'Head to head':r.cap+'-player tournament')+'</h1><p>'+Pool.maps[r.map].note+'</p>'
- h+='<div class="card"><div>Entry per player<br><strong>'+amount(r.stake)+'</strong></div><div>'+(r.stake?'Winner gets<br><strong>'+amount(r.stake*r.cap):'Bragging rights<br><strong>One rack')+'</strong></div></div>'
+ h+='<div class="card"><div>Entry per player<br><strong>'+amount(r.stake)+'</strong></div><div>'+(r.stake?'Winner gets<br><strong>'+amount(r.stake*r.cap):'No Wager<br><strong>One rack')+'</strong></div></div>'
  if(open){
   h+=r.mine?button('share','Invite a General','gold'):button('join','Join · '+amount(r.stake),'gold')
   h+='<p>Starts when full. Expires '+date(r.expires)+'.</p><h2>Seats · '+r.count+'/'+r.cap+'</h2>'
@@ -819,7 +887,7 @@ function create(cap){
  '<label>Seats<select id="access"><option value="open">Open to everyone</option><option value="link">Invite only</option></select></label>'+
  '<label>Entry per player<select id="stake"><option value="0">Free</option>'+(list.eligible?[25,50,100,250,500,1000].map(n=>'<option value="'+n+'" '+(list.gold<n?'disabled':'')+'>'+amount(n)+'</option>').join(''):'')+'</select></label><p id="preview"></p>'+button('review','Review table','gold'),'Cancel')
  const values=()=>({cap:+($('cap')?.value||cap),map:+$('venue').value,listed:$('access').value==='open',stake:+$('stake').value})
- function preview(){const r=values();$('preview').textContent=Pool.maps[r.map].note+' · '+(r.stake?'Winner takes '+amount(r.stake*r.cap):'No Gold at stake')}
+ function preview(){const r=values();$('preview').textContent=Pool.maps[r.map].note+' · '+(r.stake?'Winner takes '+amount(r.stake*r.cap):'No Wager')}
  sheet.querySelectorAll('select').forEach(el=>el.onchange=preview);preview()
  $('review').onclick=()=>confirmSeat('create',{...values(),id:crypto.randomUUID()})
 }
@@ -973,7 +1041,7 @@ showRanks()
 function practice(m){
  const ai=m==='bot'
  const pick=ai?'<p>'+bots[skill]+' · '+['Easy','Medium','Hard'][skill]+'</p>':'<p>Two players take turns on this device.</p>'
- modal('<small>Free game · No wagers</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
+ modal('<small>No Wager</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
  Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
 }
 $('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')

@@ -11,7 +11,7 @@ const Pool=(()=>{
    const a=[[180,531]],ids=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15]
    let j=0
    for(let i=0;i<5;i++)for(let k=0;k<=i;k++)a[ids[j++]]=[180+(2*k-i)*16.08,205-i*27.85]
-   return {house:1,map,radius:R,balls:a,side:0,solid:-1,n:0,winner:-1,hand:false,msg:'Break the rack'}
+   return {cloth:2,house:1,map,radius:R,balls:a,side:0,solid:-1,n:0,winner:-1,hand:false,msg:'Break the rack'}
  }
  const legal=(a,x,y,map=maps[0],R=16)=>!map.posts.some(([u,v,r])=>(x-u)**2+(y-v)**2<(r+R+.1)**2)&&x>=R&&x<=W-R&&y>=R&&y<=H-R&&!holes.some(([u,v])=>(u-x)**2+(v-y)**2<(R+9)**2)&&!a.some((p,i)=>i&&p&&(p[0]-x)**2+(p[1]-y)**2<(R===12?580:(2*R+.08)**2))
  function spot(a,y,map=maps[0],R=16){
@@ -59,8 +59,9 @@ const Pool=(()=>{
    const sx=q[4]??0,sy=q[5]??0,jump=q[6]??0
    if(mustCall(s)?q.length!==8||q[7]<0||q[7]>5:![4,7].includes(q.length))throw Error('Call a pocket for the 8')
    if(sx*sx+sy*sy>10000||jump<0||jump>100)throw Error('Invalid shot')
-   let english=sx*.00165,z=0,flight=jumpTicks(q[1],jump)
-   const angle=q[0]/100000,force=q[1]*.0084*(R===16&&!s.n?1.34:1)
+   const fresh=s.cloth===2
+   let english=sx*.00165,z=0,flight=jumpTicks(q[1],jump,fresh)
+   const angle=q[0]/100000,force=launch(q[1],jump,fresh,R===16&&!s.n)
    v[0]=[Math.cos(angle)*force,Math.sin(angle)*force]
    // Roll velocity = radius times horizontal spin, in cloth coordinates.
    // A solid sphere loses 2/7 of the relative slip before rolling.
@@ -143,8 +144,9 @@ const Pool=(()=>{
        a[i][0]=Math.max(R,Math.min(W-R,a[i][0]));a[i][1]=Math.max(R,Math.min(H-R,a[i][1]))
        if(sliding||(!i&&z))continue
        const speed=Math.sqrt(b[0]*b[0]+b[1]*b[1])
-       if(speed<=.0105){b[0]=0;b[1]=0;if(!i&&rollX*rollX+rollY*rollY<.0002)rollX=rollY=0}
-       else {const drag=1-(speed<.2?.0105:.0068)/speed;b[0]*=drag;b[1]*=drag;if(!i){rollX*=drag;rollY*=drag}}
+       const loss=friction(speed,fresh)
+       if(speed<=(fresh?loss:.0105)){b[0]=0;b[1]=0;if(!i&&rollX*rollX+rollY*rollY<.0002)rollX=rollY=0}
+       else {const drag=1-loss/speed;b[0]*=drag;b[1]*=drag;if(!i){rollX*=drag;rollY*=drag}}
      }
      return quiet||tick>=2100
    }
@@ -169,7 +171,7 @@ const Pool=(()=>{
      if(!a[0])a[0]=spot(a,540,map,R)
      const msg=winner>=0?(winner===side?'8-ball pocketed':foul||'Early 8-ball'):foul||(!s.n&&out?'8-ball re-spotted':keep?'Shoot again':'Turn over')
      if(winner===-1&&!keep)side=1-side
-     return {...(s.house===1?{house:1}:{}),...(s.radius?{radius:R}:{}),map:s.map||0,balls:a.map(p=>p&&p.map(t=>Math.round(t*1000)/1000)),n:s.n+1,side,solid,winner,hand:!!foul&&winner===-1,msg}
+     return {...(fresh?{cloth:2}:{}),...(s.house===1?{house:1}:{}),...(s.radius?{radius:R}:{}),map:s.map||0,balls:a.map(p=>p&&p.map(t=>Math.round(t*1000)/1000)),n:s.n+1,side,solid,winner,hand:!!foul&&winner===-1,msg}
    }
    return {a,v,events,step,finish,get first(){return first},get blocked(){return blocked},get z(){return z}}
  }
@@ -272,10 +274,19 @@ const Pool=(()=>{
    const c=position.map(Math.round)
    return [Math.round((angle+(Math.random()-.5)*[.14,.035,.008][difficulty])*1e5),Math.round(power),...(s.hand&&!legal(a,...c,map,R)?spot(a,540,map,R):c)]
  }
- function jumpTicks(p,j){return Math.round(p*j*.0005)}
+ // Keep the old shot model available for saved games and replays.
+ function friction(speed,fresh){
+   return fresh?.0046+.0022*Math.min(1,speed/1.6):speed<.2?.0105:.0068
+ }
+ function launch(p,j,fresh,opening){
+   return p*.0084*(opening?1.34:1)*(fresh?1-.000032*j*j:1)
+ }
+ function jumpTicks(p,j,fresh=true){
+   return fresh?Math.round(j*(44+.02*p)*Math.min(p,500)/50000):Math.round(p*j*.0005)
+ }
  function height(t,f){return Math.max(0,.064*t*(f-t))}
  // Straight-line preview, classic felt only. No collision simulation in the input path.
- function travel(speed,tip,distance=Infinity){
+ function travel(speed,tip,distance=Infinity,fresh=true){
    let roll=speed*tip*.0125,range=0
    for(let k=0;k<2100&&speed>0;k++){
      range+=speed
@@ -284,14 +295,15 @@ const Pool=(()=>{
      const change=Math.max(-.038,Math.min(.038,(roll-speed)*2/7))
      speed+=change;roll-=2.5*change
      if(sliding)continue
-     if(speed<=.0105)break
-     const drag=1-(speed<.2?.0105:.0068)/speed
+     const loss=friction(speed,fresh)
+     if(speed<=(fresh?loss:.0105))break
+     const drag=1-loss/speed
      speed*=drag;roll*=drag
    }
    return distance===Infinity?range:0
  }
- const reach=(speed,tip)=>travel(speed,tip)
- const impactRoll=(speed,tip,distance)=>travel(speed,tip,distance)
- return {throwSpeed,mustCall,kitchen,line,canPlace,placement,opening,maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
+ const reach=(speed,tip,fresh)=>travel(speed,tip,Infinity,fresh)
+ const impactRoll=(speed,tip,distance,fresh)=>travel(speed,tip,distance,fresh)
+ return {launch,throwSpeed,mustCall,kitchen,line,canPlace,placement,opening,maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
 })()
 if(typeof module!=='undefined')module.exports=Pool

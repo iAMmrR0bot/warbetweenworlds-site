@@ -225,9 +225,25 @@ body.playing{background:radial-gradient(ellipse at center,#152d2b,#090e19 76%);o
 #controls #hand{color:#9ffada;box-shadow:inset 0 0 0 1px #90efd866;border-radius:6px;background:#15382f}
 #tip{pointer-events:none}
 
-/* Leave space below the iOS status overlay. Keep scores on opaque, unscaled text. */
-body.playing{--score-gap:clamp(0px,env(safe-area-inset-top,0px),13px);padding-top:calc(env(safe-area-inset-top,0px) + var(--score-gap));-webkit-text-size-adjust:100%;text-size-adjust:100%}
-#match{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--score-gap,0px))}
+/* iOS draws a blur past the top inset in installed apps. Reserve it once and
+   shrink only the flexible table row. The browser can report a zero inset. */
+body.playing{--score-top:env(safe-area-inset-top,0px);padding-top:var(--score-top);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(orientation:portrait){
+ body.playing{--score-top:calc(env(safe-area-inset-top,0px) + clamp(0px,2 * env(safe-area-inset-top,0px),32px))}
+}
+@media(orientation:portrait) and (display-mode:standalone) and (pointer:coarse){
+ body.playing{--score-top:calc(env(safe-area-inset-top,0px) + 32px)}
+}
+@media(orientation:portrait) and (min-height:780px) and (max-width:480px) and (pointer:coarse){
+ body.playing.ios-app{--score-top:max(92px,calc(env(safe-area-inset-top,0px) + 32px))}
+}
+body.playing #match{height:calc(100dvh - var(--score-top) - env(safe-area-inset-bottom,0px))}
+#match,#match *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#minus,#plus,#aimLock{touch-action:none;-webkit-tap-highlight-color:transparent}
+#minus.held,#plus.held{background:#554129;color:#ffe7ad;border-color:#ffe7ad}
+#info.clearJump{color:#8fffe2}
+#lift{touch-action:pan-y}
+
 #players{background:#090e19;position:relative;z-index:1}
 #players div{background:#101c2c;color:#fff7e3;font:700 15px/18px system-ui,sans-serif;text-shadow:none}
 #players div.active{background:#10332f;border-color:#f1c674;color:#fff1bb;box-shadow:none}

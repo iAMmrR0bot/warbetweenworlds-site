@@ -113,7 +113,7 @@ const Art=(()=>{
   for(let i=0;i<16;i++){const a=canvas(128,128);ball(a.getContext('2d'),i,64,60,58,true);sprites[i]=a}
  }
  poster();const ready=Promise.allSettled(imgs.map(a=>a.decode())).then(poster)
- function guide(c,a,{modern,kitchen,angle,power,target,place,wind,jump,opening,tip=[],drawback=0}){
+ function guide(c,a,{state,modern,kitchen,angle,power,target,place,wind,jump,opening,tip=[],drawback=0}){
   const D=2*R,[x,y]=a[0],dx=Math.cos(angle),dy=Math.sin(angle)
   if(kitchen){
    c.save();c.fillStyle=place?'#6efccb4d':'#04193244';c.fillRect(0,Pool.line,360,720-Pool.line)
@@ -125,24 +125,50 @@ const Art=(()=>{
    c.restore()
   }
   if(place){dot(c,x,y,22,'#fff3');c.strokeStyle='#fff';c.lineWidth=2;c.stroke();return}
-  const f=Pool.jumpTicks(power*10,jump),speed=power*.084*(opening&&R===16?1.34:1),land=f*speed-.0034*f*(f-1)
-  let t=Math.min(((dx>0?360-R:R)-x)/dx||Infinity,((dy>0?720-R:R)-y)/dy||Infinity),hit=0
-  a.forEach((p,i)=>{if(!p||!i)return
-   const u=p[0]-x,v=p[1]-y,l=u*dx+v*dy,h=D*D-(u*dy-v*dx)**2
-   if(f&&l<=land+D){
-     let clear=true
-     for(let j=1;j<=f;j++)if((l-j*speed+.0034*j*(j-1))**2+Pool.height(j,f)**2<h){clear=false;break}
-     if(clear&&l<=land) return
+  const fresh=state?.cloth===2
+  const f=Pool.jumpTicks(power*10,jump,fresh),speed=Pool.launch(power*10,jump,fresh,opening&&R===16)
+  let land=null,jumpInfo=null,hit=0,stop=false,ox=x,oy=y,ux=dx,uy=dy
+  // Simulate just the airborne part, using the exact shot inputs including
+  // rounded direction, spin, wind, posts, placement and both substeps.
+  if(f&&state){
+   const q=[Math.round(Math.atan2(dy,dx)*1e5),power*10,Math.round(x),Math.round(y),tip[0]||0,tip[1]||0,jump]
+   if(Pool.mustCall(state))q.push(0)
+   const sim=Pool.fire(state,q)
+   const over=new Set(),cleared=[]
+   jumpInfo={cleared,short:Pool.height(Math.floor(f/2),f)<D}
+   for(let j=1;j<=f;j++){
+    sim.step()
+    if(!sim.a[0]){stop=true;break}
+    const [bx,by]=sim.a[0]
+    ox=bx;oy=by
+    if(sim.first){hit=sim.first;jumpInfo.clipped=hit;stop=true;break}
+    if(sim.events.some(ev=>ev[1]===2)){stop=true;break}
+    for(let i=1;i<a.length;i++)if(a[i]){
+     const d=(bx-a[i][0])**2+(by-a[i][1])**2
+     if(d<D*D)over.add(i)
+     else if(over.delete(i))cleared.push(i)
+    }
    }
-   if(l>0&&h>0&&l-Math.sqrt(h)<t){t=Math.max(0,l-Math.sqrt(h));hit=i}
-  })
-  for(const [px,py,r] of Pool.maps[map].posts){
-   const u=px-x,v=py-y,l=u*dx+v*dy,h=(R+r)**2-(u*dy-v*dx)**2
-   if(l>0&&h>0&&l-Math.sqrt(h)<t){t=Math.max(0,l-Math.sqrt(h));hit=0}
+   if(!stop){
+    land=[ox,oy]
+    const [vx,vy]=sim.v[0],norm=Math.hypot(vx,vy)
+    if(norm){ux=vx/norm;uy=vy/norm}else stop=true
+   }
+  }
+  let t=stop?0:Math.min(((ux>0?360-R:R)-ox)/ux||Infinity,((uy>0?720-R:R)-oy)/uy||Infinity)
+  if(!stop){
+   a.forEach((p,i)=>{if(!p||!i)return
+    const u=p[0]-ox,v=p[1]-oy,l=u*ux+v*uy,h=D*D-(u*uy-v*ux)**2
+    if(l>0&&h>0&&l-Math.sqrt(h)<t){t=Math.max(0,l-Math.sqrt(h));hit=i}
+   })
+   for(const [px,py,r] of Pool.maps[map].posts){
+    const u=px-ox,v=py-oy,l=u*ux+v*uy,h=(R+r)**2-(u*uy-v*ux)**2
+    if(l>0&&h>0&&l-Math.sqrt(h)<t){t=Math.max(0,l-Math.sqrt(h));hit=0}
+   }
   }
   // The pull preview uses the same slide-to-roll transition as the shot.
-  const short=!!(drawback&&!wind&&!map&&!f&&hit&&Pool.reach(speed,tip[1]||0)+1<t)
-  const u=x+t*dx,v=y+t*dy,zone=kitchen&&(dy>=0||!!hit&&a[hit][1]>Pool.line),ok=!zone&&(!hit||(target<0?hit!==8:target===Pool.group(hit))),color=ok&&!short?'#ffe194':'#ffa191'
+  const short=!!(drawback&&!wind&&!map&&!f&&hit&&Pool.reach(speed,tip[1]||0,fresh)+1<t)
+  const u=ox+t*ux,v=oy+t*uy,zone=kitchen&&(dy>=0||!!hit&&a[hit][1]>Pool.line),ok=!zone&&(!hit||(target<0?hit!==8:target===Pool.group(hit))),color=ok&&!short?'#ffe194':'#ffa191'
   line(c,x,y,u,v,2,'#051f1e55');c.setLineDash([5,4]);line(c,x,y,u,v,1.5,'#fffbdccc');c.setLineDash([])
   dot(c,u,v,R,'#ffffff20');c.lineWidth=1.6;c.strokeStyle=color;c.stroke()
   if(hit){
@@ -151,14 +177,17 @@ const Art=(()=>{
    const slide=modern?Pool.throwSpeed((tip[0]||0)*.00165*Math.pow(.997,Math.max(0,t/speed-f)),normal,1):0
    const throwRatio=normal?slide/normal:0
    line(c,j,k,j+(nx+ny*throwRatio)*70,k+(ny-nx*throwRatio)*70,2.6,color)
-   const roll=Pool.impactRoll(speed,tip[1]||0,t)
+   const roll=Pool.impactRoll(speed,tip[1]||0,t,fresh)
    const offset=roll*proj*.32
    c.beginPath();c.moveTo(u,v)
    c.quadraticCurveTo(u+(dx-nx*proj-ny*slide)*27,v+(dy-ny*proj+nx*slide)*27,u+(dx-nx*proj+nx*offset-ny*slide)*55,v+(dy-ny*proj+ny*offset+nx*slide)*55)
    c.lineWidth=1.8;c.strokeStyle='#f7fbf7ca';c.stroke()
   }
-  if(f&&land<t){
-   dot(c,x+land*dx,y+land*dy,8,'#8fffe2');dot(c,x+land*dx,y+land*dy,4,'#183c42')
+  if(jumpInfo){
+   for(const i of jumpInfo.cleared){
+    dot(c,...a[i],R+4);c.lineWidth=2;c.strokeStyle='#8fffe2';c.stroke()
+   }
+   if(land){dot(c,...land,8,'#8fffe2');dot(c,...land,4,'#183c42')}
   }
   c.save();c.translate(x,y);c.rotate(angle);c.translate(-R-3-(1-wind)*drawback*.83,(tip[0]||0)*R*.005)
   c.beginPath();c.moveTo(0,-3.2);c.lineTo(0,3.2);c.lineTo(-305,9);c.lineTo(-305,-9);c.closePath()
@@ -171,7 +200,7 @@ const Art=(()=>{
   c.fillStyle='#fcf5d5';c.fillRect(-12,-7,10,14);c.fillStyle='#75cfe6';c.fillRect(-3,-7,3,14)
   c.fillStyle=grad(c.createLinearGradient(0,-4,0,4),'#140800b3','#ffffff70','#0000','#16060466','#130501af')
   c.fillRect(-340,-8,340,16);c.restore()
-  return {hit,ok,short,zone}
+  return {hit,ok,short,zone,jumpInfo,land}
  }
  function draw(a,aim,z=0,falls=[],rolling=null){
   const w=m.matches?2304:1224
@@ -233,9 +262,15 @@ const Art=(()=>{
    const r=R*(1-t)
    c.drawImage(sprites[i],x-r,y-r,r*2,r*2)
   }
-  a.forEach((p,i)=>{if(p){
+  // Paint the airborne cue last, above the balls it clears.
+  for(let n=0;n<a.length;n++){
+   const i=z?(n+1)%a.length:n,p=a[i]
+   if(!p)continue
    c.save();c.translate(...p);c.scale(R/12,R/12)
-   if(!i&&z){dot(c,0,0,13,'#06161680');c.translate(0,-z*.46);c.scale(1+z*.012,1+z*.012)}
+   if(!i&&z){
+    dot(c,0,0,13,'#03141680')
+    c.translate(0,-z*.35);c.scale(1+z*.006,1+z*.006)
+   }
    if(m.matches)c.rotate(Math.PI/2)
    dot(c,1,2.5,14,grad(c.createRadialGradient(1,2.5,7,1,2.5,14),'#011719ab','#01050685','#0000'))
    if(rolling&&rolling[i]){
@@ -252,7 +287,7 @@ const Art=(()=>{
     dot(c,-5,-7,1.6,'#fff9')
    }else c.drawImage(sprites[i],-13.24,-12.4,26.48,26.48)
    c.restore()
-  }})
+  }
   c.restore()
   return contact
  }
