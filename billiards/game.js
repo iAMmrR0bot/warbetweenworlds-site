@@ -1,0 +1,531 @@
+'use strict'
+;(()=>{
+const $=id=>document.getElementById(id),sheet=$('sheet'),sb=window.WBW_SB
+const general=['Bob the Fish','Camel Hand','ConX','General Biosis','GinTommy','Gloop','Glutenunray','Lord Lipstick','Musty','Mr Ick']
+const name=i=>i===8?'The Eight':i?general[Art.ids[i]]:'Cue ball'
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const button=(id,label,kind='')=>'<button id="'+id+'" class="'+kind+'">'+label+'</button>'
+const amount=n=>n?n.toLocaleString()+' Gold':'Free'
+const link=id=>location.origin+'/billiards/#'+id
+const uid=()=>sb?.getUser()?.id,owner=uid()
+let page,mode,room,s,people,angle,power,place,spin,balls,replay,paused=false,epoch=0,busy=false,muted=false,seen=0,noticeTimer,flashTimer,botTimer,read=0,list,chatBusy=false,missing=false
+function toast(text){
+ clearTimeout(noticeTimer)
+ if(sheet.open){let p=$('issue');if(!p){p=document.createElement('p');p.id='issue';p.className='issue';sheet.append(p)}p.textContent=text;return}
+ $('notice').textContent=text;$('notice').hidden=false
+ noticeTimer=setTimeout(()=>$('notice').hidden=true,2900)
+}
+function flash(text,ms=1150){
+ $('flash').textContent=text;$('flash').hidden=false;clearTimeout(flashTimer)
+ flashTimer=setTimeout(()=>$('flash').hidden=true,ms)
+}
+function modal(body,close='Close'){
+ sheet.innerHTML=body+button('dismiss',close)
+ $('dismiss').onclick=()=>sheet.close()
+ if(!sheet.open)sheet.showModal()
+ sheet.scrollTop=0
+}
+function screen(next){
+ epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
+ $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
+ for(const id of ['match','room','lobby'])$(id).hidden=id!==next
+ document.body.classList.toggle('playing',next==='match')
+ scrollTo(0,0)
+}
+function rules(){
+ const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
+ modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
+ '<p><b>1. Break.</b> Drag across the table to aim. Set power, then tap Shoot. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
+ '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
+ '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
+ '<details><summary>Shot guide, spin & jumps</summary><p>The circle shows first contact. Gold points along the target’s path. Red warns of a wrong first hit. The guide estimates direction, not distance. Tap + or − for tiny changes.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
+ '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
+}
+$('help').onclick=rules
+function terms(){
+ return '<p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
+}
+function local(k){mode=k;room=null;start(Pool.rack(practiceMap))}
+$('bot').onclick=()=>local('bot');$('local').onclick=()=>local('local')
+function start(state){
+ screen('match');winRecorded=false;replay=null
+ people=mode==='online'?[room.rack.a,room.rack.b]:mode==='bot'?['You','Musty']:['Player 1','Player 2']
+ $('chat').hidden=mode!=='online'
+ setShot(state)
+}
+const seat=()=>mode==='online'?room.rack.seat:mode==='bot'?0:s.side
+const mine=()=>s.winner<0&&seat()===s.side
+const can=()=>page==='match'&&!paused&&!missing&&mine()
+function setShot(next){
+ s=next;Art.setup(s.map,cue);paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
+ balls=s.balls.slice()
+ if(s.hand){
+  let [x,y]=balls[0].map(Math.round)
+  if(!Pool.legal(balls,x,y,Pool.maps[s.map])){
+   let best=Infinity
+   for(let a=14;a<348;a+=6)for(let b=14;b<708;b+=6){
+    const d=(x-a)**2+(y-b)**2
+    if(d<best&&Pool.legal(balls,a,b,Pool.maps[s.map])){best=d;balls[0]=[a,b]}
+   }
+  }else balls[0]=[x,y]
+ }
+ const [x,y]=balls[0],g=Pool.target(s)
+ const dist=p=>Math.hypot(p[0]-x,p[1]-y)
+ const p=balls.filter((p,i)=>p&&i&&(g<0?i!==8:Pool.group(i)===g)).sort((a,b)=>dist(a)-dist(b))[0]
+ angle=p?Math.atan2(p[1]-y,p[0]-x):-Math.PI/2
+ hud();draw()
+ if(s.winner>=0){endCard();return}
+ if(!mine()&&mode==='bot')botTimer=setTimeout(bot,950)
+}
+function bot(){
+ if(page!=='match'||mode!=='bot'||paused||mine())return
+ if(sheet.open||document.hidden){botTimer=setTimeout(bot,400);return}
+ shoot(Pool.bot(s))
+}
+function hud(){
+ const g=Pool.target(s),ready=can()
+ for(let i=0;i<2;i++){
+  const node=$('p'+i),group=s.solid<0?-1:+(s.solid!==i)
+  const left=s.balls.filter((b,k)=>b&&k&&Pool.group(k)===group).length
+  node.innerHTML=esc(people[i])+(mode==='online'&&i===seat()?' · You':'')+'<span>'+(group<0?'Open table':left?(group?'Stripes':'Solids')+' · '+left+' left':'On the 8')+'</span>'
+  node.classList.toggle('active',s.side===i)
+ }
+ const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
+ let hint=!s.n?'Drag to aim · Shoot to break':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
+ if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Break')
+ if(s.map&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
+ if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
+ if(s.winner>=0)hint=people[s.winner]+' wins'
+ $('info').textContent=missing?'Reconnecting · Checking last shot…':paused?'Balls in motion…':hint
+ for(const id of ['minus','plus','power','spin','shoot'])$(id).disabled=!ready
+ $('power').value=power;$('powerVal').textContent=power+'%'
+ $('hand').hidden=!s.hand||!ready;$('hand').textContent=place?'Aim':'Move cue'
+ $('spin').textContent=spin[2]?'Jump':spin[0]||spin[1]?'◉ Spin':'◉ Spin & jump'
+ $('spin').classList.toggle('tuned',spin.some(Boolean))
+ $('shoot').textContent=place?'Set ball':'Shoot'
+}
+const guide=(wind=0)=>({angle,power,place,target:Pool.target(s),jump:spin[2],wind})
+function draw(){if(page==='match'&&!paused)Art.draw(balls,can()?guide():null)}
+addEventListener('resize',draw);Art.ready.then(draw)
+$('power').oninput=e=>{power=+e.target.value;$('powerVal').textContent=power+'%';draw()}
+$('hand').onclick=()=>{place=!place;hud();draw()}
+function nudge(d){if(can()){place=false;angle+=d*.0028;hud();draw()}}
+for(const [id,d] of [['minus',-1],['plus',1]]){
+ let hold
+ $(id).onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hold=setTimeout(()=>hold=setInterval(()=>nudge(d),42),340)}
+ $(id).onlostpointercapture=()=>clearTimeout(hold)
+ $(id).onclick=()=>nudge(d)
+}
+$('table').onpointerdown=e=>{
+ if(!can()||!e.isPrimary)return
+ const el=e.currentTarget;el.setPointerCapture(e.pointerId)
+ const [cx,cy]=balls[0],moving=place
+ let behind=false,valid=false
+ function point(ev){
+  if(!can()||!el.hasPointerCapture(ev.pointerId))return
+  const [x,y]=Art.point(ev)
+  if(moving){
+   const a=Math.round(x),b=Math.round(y)
+   valid=Pool.legal(balls,a,b,Pool.maps[s.map])
+   if(valid){balls[0]=[a,b];draw()}
+   return
+  }
+  const dx=x-cx,dy=y-cy
+  if(Math.hypot(dx,dy)<13)return
+  const dir=Math.atan2(dy,dx)
+  if(e===ev)behind=Math.cos(dir-angle)<-.93&&Math.hypot(dx,dy)<175&&!balls.some((p,i)=>i&&p&&Math.hypot(p[0]-x,p[1]-y)<18)
+  angle=dir+(behind?Math.PI:0);draw()
+ }
+ point(e);el.onpointermove=point
+ el.onpointerup=()=>{if(moving&&can()){if(valid)place=false;else flash('Choose a clear spot');hud();draw()}}
+}
+$('spin').onclick=()=>{
+ if(!can())return
+ let [x,y,h]=spin
+ modal('<small>Strike point</small><h3 id="readout"></h3><p>Tap the white ball. High follows, low draws back. Side spin changes the bounce off the rail.</p><div id="contact"><span id="tip"></span></div><label>Jump <output id="height"></output><input type="range" id="lift" min="0" max="100" value="'+h+'"></label><p id="jumpTip"></p>'+button('apply','Set shot','gold')+button('zero','Center & reset'),'Cancel')
+ function show(){
+  $('tip').style.left=50+x*.42+'%';$('tip').style.top=50-y*.42+'%'
+  $('readout').textContent=[y>5?'Follow':y< -5?'Draw':'',x>5?'Right':x< -5?'Left':''].filter(Boolean).join(' · ')||'Center'
+  $('height').textContent=h?h+'%':'Off'
+  $('jumpTip').textContent=!h?'For your first game, leave jump off.':Pool.jumpTicks(power*10,h)<39?'Too low to clear a full ball. Increase power or jump.':'Mint dot marks landing. Leave room to take off and land.'
+ }
+ const el=$('contact')
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.onpointermove(e)}
+ el.onpointermove=e=>{
+  if(!el.hasPointerCapture(e.pointerId))return
+  const r=el.getBoundingClientRect(),a=e.clientX-r.x-r.width/2,b=r.y+r.height/2-e.clientY,k=Math.max(1,Math.hypot(a,b)/70)
+  x=Math.round(a*1.41/k);y=Math.round(b*1.41/k);show()
+ }
+ $('lift').oninput=e=>{h=+e.target.value;show()}
+ $('zero').onclick=()=>{x=y=h=0;$('lift').value=0;show()}
+ $('apply').onclick=()=>{spin=[x,y,h];sheet.close();hud();draw()};show()
+}
+$('shoot').onclick=()=>{
+ if(!can())return
+ if(place){place=false;hud();draw();return}
+ shoot([Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1e5),power*10,...balls[0].map(Math.round),...spin])
+}
+function animate(before,q,review=false){
+ const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
+ let ticks=0,hit=false,film=[],endTick=0,focus=null
+ paused=true;hud()
+ const aim={angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,target:Pool.target(before)}
+ return new Promise(resolve=>{
+  function frame(now){
+   if(epoch!==token){volume(.18);return resolve(null)}
+   const elapsed=now-start-118
+   if(elapsed<0){aim.wind=(1+elapsed/118)**3;Art.draw(sim.a,aim);requestAnimationFrame(frame);return}
+   if(!hit){hit=true;volume(.064);Sfx.hit(4,q[1]/145,sim.a[0][0])}
+   let done=false,step=0
+   while(ticks<elapsed*.32&&step<20&&!done){
+    done=sim.step();ticks++;step++
+    for(const [i,k,v,x,y] of sim.events){
+     Sfx.hit(k,v,x,step/320)
+     if(k===1){
+      if(i){
+       sunk.push(name(i))
+       if(!review){focus=[x,y];endTick=ticks}
+      }
+      const [u,w]=Pool.holes.find(([u,w])=>Math.hypot(x-u,y-w)<20)||[x,y]
+      falls.push({i,x,y,u,w,at:now})
+      if(!review)flash(!i?'Scratch!':sunk.length>1?sunk.length+' down!':name(i)+' down!')
+     }
+    }
+    if(!review&&ticks%3===0&&(!focus||ticks<endTick+18)){
+     film.push({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z})
+     if(film.length>49)film.shift()
+    }
+    sim.events.length=0
+   }
+   const drop=falls.map(a=>{const t=Math.min(1,(now-a.at)/155);return [a.i,a.x+(a.u-a.x)*t,a.y+(a.w-a.y)*t,t]}).filter(a=>a[3]<1)
+   Art.draw(sim.a,null,sim.z,drop)
+   if(done&&!drop.length){
+    volume(.18)
+    const result=sim.finish()
+    const title=result.winner===before.side?'Lights out!':sunk.length>=2?'Double trouble':sunk.length&&q[6]>70?'Air superiority':sunk.length&&Math.abs(q[5])>75?'English lesson':''
+    if(focus&&!review&&!result.hand&&title&&result.winner!==1-before.side&&!sheet.open&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     const clip=$('clip')
+     $('cliptitle').textContent=title
+     $('cliptext').textContent=sunk.join('  ◆  ')
+     clip.hidden=false
+     let ended=false
+     const footage=$('footage'),ctx=footage.getContext('2d'),when=performance.now()
+     const horiz=$('table').width>1500
+     const xx=horiz?focus[1]+24:focus[0]+24,yy=horiz?384-focus[0]:focus[1]+24
+     const cx=Math.max(108,Math.min(horiz?660:300,xx)),cy=Math.max(89,Math.min(horiz?319:679,yy))
+     let dropHit=false
+     function end(){
+      if(ended)return
+      ended=true
+      if(token===epoch){clip.hidden=true;Art.draw(result.balls,null)}
+      resolve(result)
+     }
+     function take(now){
+      if(ended)return
+      if(token!==epoch||now-when>1850||sheet.open||horiz!==($('table').width>1500))return end()
+      const t=Math.max(0,(now-when)/1540),f=film[Math.min(film.length-1,Math.floor(t*film.length))]
+      if(f){
+       Art.draw(f.a,null,f.z)
+       const scale=1-.18*Math.min(t,1)
+       ctx.fillStyle='#07131d';ctx.fillRect(0,0,648,534)
+       ctx.drawImage($('table'),3*(cx-108*scale),3*(cy-89*scale),648*scale,534*scale,0,0,648,534)
+       if(f.t>=endTick&&!dropHit){Sfx.hit(1,3,focus[0]);dropHit=true}
+      }
+      requestAnimationFrame(take)
+     }
+     clip.onclick=end;requestAnimationFrame(take)
+    }else resolve(result)
+    return
+   }
+   requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+ })
+}
+async function shoot(q){
+ const tag=epoch,before=s,online=mode==='online'
+ read++;replay=[s,q]
+ const result=online?rpc('shoot',rackArgs(q)).catch(()=>null):null
+ const next=await animate(s,q)
+ if(epoch!==tag||!next)return
+ if(online){
+  $('info').textContent='Confirming shot…'
+  const r=await result
+  if(epoch!==tag)return
+  paused=false
+  if(!r){missing=true;hud();poll();return}
+  receive(r,true)
+ }else{setShot(next);if(next.winner<0&&next.hand)flash(next.msg+' · Ball in hand',1900)}
+}
+function playBack(){
+ if(!replay||paused)return
+ sheet.close();clearTimeout(botTimer);const tag=epoch;read++
+ animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else if(mode==='bot'&&!mine())bot()})
+}
+function endCard(){
+ unlock()
+ modal('<small>The Rusty Lung · Rack complete</small><h3>'+esc(people[s.winner])+' wins</h3><p>'+esc(s.msg)+' · '+s.n+' shots</p>'+
+ (mode==='online'?button('leave','See table','gold'):button('again','Rack ’em up','gold')+button('leave','Back to the Lung'))+(replay?button('replay','Watch final shot'):''),'View table')
+ if($('again'))$('again').onclick=()=>local(mode)
+ if($('replay'))$('replay').onclick=playBack
+ $('leave').onclick=back
+}
+const options=Pool.maps.map((m,i)=>'<option value="'+i+'">'+m.title+' · '+['Classic','Wind','Slope'][i]+'</option>').join('')
+const mapName=r=>Pool.maps[r.map||0].title
+const date=v=>new Date(v).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})
+function back(){
+ if(busy)return
+ if(page==='match'&&mode==='online'){showRoom(room);return}
+ if(page==='lobby'){location.assign('/');return}
+ lobby()
+}
+$('back').onclick=back
+function lobby(){
+ screen('lobby');room=null;mode=null;seen=0;muted=false;list=null;history.replaceState(null,'',location.pathname)
+ $('network').textContent=owner?'Checking tables…':''
+ $('mine').innerHTML=$('open').innerHTML=''
+ if(!owner){
+  $('network').innerHTML='<a href="/">Sign in to WBW</a> for online tables. Practice here for free.'
+  $('mine').innerHTML='<div class="empty">Face Musty or pass the phone to a friend.</div>'
+  $('open').innerHTML='<div class="empty">Sign in to find other Generals.</div>'
+ }else poll()
+}
+const rpc=async(action,params={})=>{
+ if(!owner||uid()!==owner)throw Error('Sign in again')
+ const result=await sb.rpc('wbw_pool',{action,params},AbortSignal.timeout(12000))
+ if(uid()!==owner)throw Error('Account changed')
+ return result
+}
+function listing(r){
+ return '<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(r.host)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?'Resume':r.mine?'View':'Details')+' ›</small></button>'
+}
+function showList(r){
+ list=r
+ $('network').textContent=amount(r.gold||0).replace('Free','0 Gold')+' available'+(r.eligible?'':' · Free tables only')
+ for(const id of ['mine','open']){
+  const nodes=r.rooms.filter(v=>v.mine===(id==='mine')).map(listing).join('')||'<div class="empty">'+(id==='mine'?'Your matches will appear here.':'No open seats. Set up the first rack.')+'</div>'
+  if($(id).innerHTML!==nodes)$(id).innerHTML=nodes
+ }
+}
+function showRoom(r){
+ screen('room');room=r;mode='online';history.replaceState(null,'','#'+r.id)
+ seen=0;renderRoom();showChat()
+}
+function renderRoom(){
+ const r=room,k=r.rack,open=r.state==='open',active=r.state==='live',playing=active&&k&&k.result==null
+ let h='<small>'+mapName(r)+' · '+(r.listed?'Open listing':'Invite only')+'</small><h1>'+(r.cap===2?'Head to head':r.cap+'-player tournament')+'</h1><p>'+Pool.maps[r.map].note+'</p>'
+ h+='<div class="card"><div>Entry per player<br><strong>'+amount(r.stake)+'</strong></div><div>'+(r.stake?'Winner gets<br><strong>'+amount(r.stake*r.cap):'Bragging rights<br><strong>One rack')+'</strong></div></div>'
+ if(open){
+  h+=r.mine?button('share','Invite a General','gold'):button('join','Join · '+amount(r.stake),'gold')
+  h+='<p>Starts when full. Expires '+date(r.expires)+'.</p><h2>Seats · '+r.count+'/'+r.cap+'</h2>'
+  for(let i=0;i<r.cap;i++)h+='<div class="seat"><i>'+(i+1)+'</i><span>'+esc(r.names[i]||'Open seat')+'</span></div>'
+  if(r.mine)h+=button('cancel','Cancel table'+(r.stake?' & refund everyone':''),'danger')
+ }else if(playing){
+  h+=button('play',(k.s.side===k.seat?'Your shot':'Watch table')+' · Round '+k.round,'gold')+'<p>Turn expires '+date(k.deadline)+'.</p>'
+ }else if(active)h+='<p>'+(k?.seat===k?.result?'You advanced. Waiting for the other table.':'You’re out. Follow the bracket below.')+'</p>'
+ else h+='<h3>'+(r.state==='won'?esc(r.champ)+' wins!':r.stake?'Canceled · Entries refunded':'Canceled')+'</h3>'
+ if(r.mine&&r.state!=='void')h+=button('roomchat','Table chat')
+ let round=0
+ if(r.bracket)for(const b of r.bracket){
+  if(round!==b.r){round=b.r;h+='<h2>'+(2**round===r.cap?'Final':'Round '+round)+'</h2>'}
+  h+='<div class="bracket"><div class="item"><div class="'+(b.w===0?'win':'')+'">'+esc(b.a)+'</div>vs<div class="'+(b.w===1?'win':'')+'">'+esc(b.b)+'</div></div><span class="sub">'+(b.w==null?'Playing':esc(b.w?b.b:b.a)+' won · '+esc(b.reason))+'</span></div>'
+ }
+ $('room').innerHTML=h+'<details><summary>Table rules</summary>'+terms()+'</details>'
+ if($('join'))$('join').onclick=()=>confirmSeat('join',r)
+ if($('play'))$('play').onclick=()=>{start(k.s);if(k.prev&&k.q)replay=[k.prev,k.q]}
+ if($('cancel'))$('cancel').onclick=()=>confirmAction('cancel')
+ if($('roomchat'))$('roomchat').onclick=chat
+ if($('share'))$('share').onclick=async()=>{
+  try{
+   if(navigator.share)await navigator.share({title:'Join a WBW table',text:mapName(r)+' · '+amount(r.stake)+' entry',url:link(r.id)})
+   else{await navigator.clipboard.writeText(link(r.id));toast('Invite copied')}
+  }catch(e){if(e.name!=='AbortError')modal('<h3>Invite link</h3><input type="text" readonly value="'+link(r.id)+'">')}
+ }
+}
+function rackArgs(q){return {id:room.id,rack:room.rack.id,n:room.rack.s.n,q}}
+async function receive(r,own=false){
+ if(!room||room.id!==r.id||r.rev<room.rev)return
+ const old=room.rack,k=r.rack
+ if(!missing&&!own&&room.rev===r.rev)return
+ room=r
+ showChat()
+ if(page==='room'){missing=false;renderRoom();return}
+ if(!k||old.id!==k.id){showRoom(r);return}
+ const changed=s.n!==k.s.n
+ if(missing&&!changed&&k.result==null){missing=false;hud();draw();return}
+ if(!own&&changed&&s.n+1===k.s.n&&k.q&&k.prev){
+  replay=[k.prev,k.q]
+  if(!missing&&!(await animate(...replay)))return
+ }
+ if(changed||missing||(k.result!=null&&s.winner===-1)){
+  setShot(k.result==null?k.s:{...k.s,winner:k.result,msg:k.reason})
+  if(k.result==null&&s.hand)flash(s.msg+' · Ball in hand',1900)
+ }
+}
+let fetching=false
+async function poll(){
+ if(!owner||busy||paused||fetching||document.hidden||page==='match'&&mode!=='online')return
+ const token=++read
+ fetching=true
+ try{
+  const res=room?await rpc('watch',{id:room.id}):await rpc('list')
+  if(token===read){if(room)await receive(res);else showList(res)}
+ }catch(e){
+  if(token!==read)return
+  if(page==='lobby')$('network').textContent='Online tables unavailable. Tap ↻ to retry. Practice still works.'
+  else if(!room?.mine&&/Table unavailable|expired/i.test(e.message)){lobby();toast('This seat is no longer available')}
+  else if(!missing){toast('Connection lost · Retrying');missing=true;if(page==='match')hud()}
+ }finally{fetching=false}
+}
+async function loop(){await poll();setTimeout(loop,page==='lobby'?9000:page==='room'&&!$('talk')?2700:1150)}
+setTimeout(loop,1350);addEventListener('online',poll);document.addEventListener('visibilitychange',poll)
+$('refresh').onclick=poll
+for(const id of ['mine','open'])$(id).onclick=e=>{const t=e.target.closest('[data-room]');if(t)act('watch',{id:t.dataset.room})}
+async function act(action,params){
+ if(busy)return
+ const token=epoch;busy=true;read++
+ if($('ok')){$('ok').disabled=true;$('ok').textContent='Checking…'}
+ try{
+  const r=await rpc(action,params)
+  if(epoch===token)showRoom(r)
+ }catch(e){
+  if(token!==epoch)return
+  const safe=/Not enough spendable Gold|Table changed|Table unavailable|Only verified human accounts may wager|Table expired|Table limit reached|Finish an existing match first|Rack changed/i.exec(e.message)
+  if(safe){sheet.close();toast(safe[0]);return}
+  if($('ok')){$('ok').disabled=false;$('ok').textContent='Retry same request'}
+  toast('Couldn’t confirm. Check Your tables before creating another.')
+ }finally{busy=false}
+}
+function create(cap){
+ if(!owner||!list){modal('<h3>Online tables</h3><p>'+(owner?'Waiting for a connection.':'Sign in to WBW to join an online game.')+'</p>'+button('login',owner?'Refresh':'Sign in','gold'));$('login').onclick=()=>{sheet.close();if(owner)poll();else location.assign('/')};return}
+ modal('<small>The Rusty Lung</small><h3>'+(cap===2?'Create a table':'Run a tournament')+'</h3>'+
+ '<label>Venue<select id="venue">'+options+'</select></label>'+
+ (cap===2?'':'<label>Players<select id="cap"><option>4</option><option>8</option></select></label>')+
+ '<label>Seats<select id="access"><option value="open">Open to everyone</option><option value="link">Invite only</option></select></label>'+
+ '<label>Entry per player<select id="stake"><option value="0">Free</option>'+(list.eligible?[25,50,100,250,500,1000].map(n=>'<option value="'+n+'" '+(list.gold<n?'disabled':'')+'>'+amount(n)+'</option>').join(''):'')+'</select></label><p id="preview"></p>'+button('review','Review table','gold'),'Cancel')
+ const values=()=>({cap:+($('cap')?.value||cap),map:+$('venue').value,listed:$('access').value==='open',stake:+$('stake').value})
+ function preview(){const r=values();$('preview').textContent=Pool.maps[r.map].note+' · '+(r.stake?'Winner takes '+amount(r.stake*r.cap):'No Gold at stake')}
+ sheet.querySelectorAll('select').forEach(el=>el.onchange=preview);preview()
+ $('review').onclick=()=>confirmSeat('create',{...values(),id:crypto.randomUUID()})
+}
+$('new').onclick=()=>create(2);$('cup').onclick=()=>create(4)
+function confirmSeat(action,r){
+ const {cap,map,stake,id,listed}=r
+ modal('<small>'+mapName(r)+' · '+cap+' players</small><h3>'+(stake?'Lock '+amount(stake)+'?':'Free table')+'</h3><p>'+Pool.maps[map].note+' · '+(listed?'Public':'Invite only')+'</p><p>'+(stake?'Winner takes '+amount(stake*cap)+'. You risk '+amount(stake)+'.':'No Gold will change hands.')+'</p>'+terms()+button('ok',(action==='create'?'Create':'Join')+' · '+amount(stake),'gold'),'Cancel')
+ $('ok').onclick=()=>act(action,{id,stake,cap,map,listed})
+}
+function confirmAction(action){
+ const args=action==='cancel'?{id:room.id}:rackArgs()
+ modal(action==='cancel'?'<h3>Cancel for everyone?</h3><p>All seated players get their entry back.</p>'+button('ok','Cancel table','danger'):'<h3>Resign this rack?</h3><p>Your opponent wins this pairing. Your entry won’t be refunded.</p>'+button('ok','Resign this rack','danger'),'Keep playing')
+ $('ok').onclick=()=>act(action,args)
+}
+function showChat(){
+ const msgs=room.chat||[],last=msgs.at(-1)
+ if(!last)return
+ if($('talk')){
+  const box=$('talk')
+  box.innerHTML=muted?'<p>Chat muted.</p>':msgs.map(m=>'<p><b class="'+(m.me?'own':'')+'">'+esc(m.by)+'</b> '+esc(m.text)+'</p>').join('')
+  box.scrollTop=box.scrollHeight
+ }else if(!muted&&last.i>seen&&!last.me&&seen>=0){
+  if(page==='match')flash(last.by+' · '+last.text.slice(0,54),2200)
+  $('chat').classList.add('unread')
+ }
+ seen=last.i
+}
+function chat(){
+ modal('<div class="split"><h3>Table chat</h3>'+button('mute',muted?'Unmute':'Mute')+'</div><div id="talk"><p>Only the Generals at this table can read this.</p></div><div class="pats">'+['Nice shot!','Pure luck.','Call the medic.','Buy me a round?','GG'].map(t=>button('',t)).join('')+'</div><form class="row" id="send"><input type="text" id="msg" maxlength="180" autocomplete="off" placeholder="Talk to the table" aria-label="Message"><button class="gold">Send</button></form>')
+ $('chat').classList.remove('unread');showChat()
+ $('mute').onclick=()=>{muted=!muted;chat()}
+ async function send(text){
+  if(!text.trim()||chatBusy)return
+  chatBusy=true;const id=room.id,el=$('msg')
+  try{
+   const r=await rpc('chat',{id,text})
+   if(room?.id!==id)return
+   if(el.value===text)el.value=''
+   if(r.rev>=room.rev){room.chat=r.chat;showChat()}
+  }catch{if(room?.id===id)toast('Message unconfirmed. Wait a moment and check chat.')}
+  finally{chatBusy=false}
+ }
+ $('send').onsubmit=e=>{e.preventDefault();send($('msg').value)}
+ sheet.querySelectorAll('.pats button').forEach(el=>el.onclick=()=>send(el.textContent))
+}
+$('chat').onclick=chat
+const bgm=new Audio(),themeKey='pool-v1-'+(owner||'guest')
+let music=true,level=1,cue=0,winRecorded=false,practiceMap=0
+try{music=localStorage.poolMusic!=='off';level=Math.min(6,Math.max(1,Number(localStorage[themeKey])||1));cue=Number(localStorage[themeKey+'-cue'])||0}catch{}
+if(cue<0||cue>=level||!Number.isInteger(cue))cue=0
+bgm.preload='none';bgm.loop=true;bgm.volume=.18
+let mixer
+function volume(v){
+ try{
+  if(!mixer&&Sfx.ctx){
+   const ctx=Sfx.ctx,source=ctx.createMediaElementSource(bgm)
+   mixer=ctx.createGain();source.connect(mixer).connect(ctx.destination);bgm.volume=1
+  }
+  if(mixer)mixer.gain.setTargetAtTime(v,Sfx.ctx.currentTime,.06)
+  else bgm.volume=v
+ }catch{}
+}
+function playMusic(){
+ if(!music||document.hidden||!bgm.paused)return
+ if(!bgm.src)bgm.src='billiards.mp3'
+ volume(.18)
+ bgm.play().catch(()=>{})
+}
+addEventListener('pointerdown',playMusic,{passive:true})
+document.addEventListener('visibilitychange',()=>document.hidden?bgm.pause():playMusic())
+addEventListener('pagehide',()=>bgm.pause())
+function menu(){
+ const online=mode==='online',active=page==='match'
+ modal('<small>The Rusty Lung · Cue level '+level+'</small><h3>'+(active?mapName(s):'Your locker')+'</h3>'+
+ (active?'<p>'+Pool.maps[s.map].note+(online?' · Turn ends '+date(room.rack.deadline):'')+'</p>':'')+
+ (active&&replay&&!paused?button('reviewShot','Replay last shot'):'')+button('book','How to play')+
+ '<div class="split">'+button('music','Music '+(music?'on':'off'))+button('effects','Effects '+(Sfx.on?'on':'off'))+'</div>'+
+ '<h2>Choose your cue</h2><div id="cues">'+Art.colors.map((c,i)=>'<button aria-label="'+['Maple','Jade','Burgundy','Cobalt','Amethyst','Imperial'][i]+'" data-color="'+i+'" '+(i>=level?'disabled':'')+'><span style="background:'+c+'"></span>'+(i>=level?'Lv '+(i+1):cue===i?'✓':'')+'</button>').join('')+'</div><p class="fine">Each win against Musty or an online opponent unlocks a new finish on this device. Every cue plays the same.</p>'+
+ (active?button('leave',online?'Return to table room':'Leave practice')+(online&&room.rack.result==null&&!paused?button('resign','Resign this rack','danger'):''):''))
+ $('music').onclick=()=>{music=!music;try{localStorage.poolMusic=music?'on':'off'}catch{}if(music)playMusic();else bgm.pause();menu()}
+ $('effects').onclick=()=>{Sfx.toggle();menu()}
+ $('book').onclick=rules
+ $('cues').querySelectorAll('button').forEach(b=>b.onclick=()=>{cue=+b.dataset.color;try{localStorage[themeKey+'-cue']=cue}catch{}if(active)Art.setup(s.map,cue);draw();menu()})
+ if($('reviewShot'))$('reviewShot').onclick=playBack
+ if($('leave'))$('leave').onclick=back
+ if($('resign'))$('resign').onclick=()=>confirmAction('resign')
+}
+$('details').onclick=menu;$('locker').onclick=menu
+function unlock(){
+ if(winRecorded||mode==='local'||seat()!==s.winner||level>=6)return
+ winRecorded=true
+ try{
+  const k=themeKey+'-won'
+  let ids=JSON.parse(localStorage[k]||'[]')
+  if(mode==='online'){
+   if(ids.includes(room.rack.id))return
+   localStorage[k]=JSON.stringify([...ids,room.rack.id].slice(-10))
+  }
+  localStorage[themeKey]=++level
+ }catch{}
+}
+function practice(m){
+ modal('<small>Practice · No Gold</small><h3>'+(m==='bot'?'Take on Musty':'Pass & play')+'</h3>'+Pool.maps.map((v,i)=>button('practice'+i,v.title+'<span class="sub">'+v.note+'</span>',i?'':'gold')).join('')+'<p>Clear your seven, then pocket the 8. Tap ? for the house rules.</p>','Back')
+ Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
+}
+$('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')
+const invite=location.hash.slice(1)
+lobby()
+if(/^[0-9a-f-]{36}$/.test(invite)){
+ history.replaceState(null,'','#'+invite)
+ if(owner)act('watch',{id:invite})
+ else modal('<h3>Table invitation</h3><p>Sign in to WBW, then reopen your invite link to see the table.</p>'+button('signin','Sign in','gold'))
+ if($('signin'))$('signin').onclick=()=>location.assign('/')
+}else{
+ let first=true
+ try{first=!sessionStorage.poolDispatch}catch{}
+ if(first){
+  modal('<small>The Rusty Lung · House notice</small><h3>We test in prod.</h3><p class="dispatch">GinTommy has had a lot of martinis in Costa Rica and wanted to launch this billiards variant without him testing it all.</p><p class="dispatch">“We test in prod,” he said. What a moron.</p><p class="dispatch">Enjoy maybe. If it sucks, he said tell him in the suggestion box.</p>','Rack ’em up')
+  $('dismiss').className='gold'
+  sheet.addEventListener('close',()=>{try{sessionStorage.poolDispatch='1'}catch{}},{once:true})
+ }
+}
+})()

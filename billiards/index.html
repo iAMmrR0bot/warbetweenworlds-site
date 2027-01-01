@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020"><title>Generals Billiards · WBW</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><button id="back" aria-label="Back">‹</button><b>Generals Billiards</b><button id="help" aria-label="Rules">?</button></header>
+<main id="lobby">
+ <div id="poster"><canvas id="cover" width="1040" height="470"></canvas><div><small>THE RUSTY LUNG</small><h1>Eight Ball</h1><span>Solids &nbsp; ◆ &nbsp; Stripes</span></div></div>
+ <div class="actions">
+  <button id="new" class="gold">Create a table <span>＋</span></button>
+  <button id="cup">Tournament</button><button id="bot">Play Musty</button>
+ </div>
+ <button id="locker">Cue locker & sound</button><div id="network"></div>
+ <div class="split"><h2>Your tables</h2><button id="refresh" aria-label="Refresh tables">↻</button></div><div id="mine"></div>
+ <h2>Open tables</h2><div id="open"></div>
+ <button id="local">Pass & play · One phone</button>
+ <p class="fine">Practice is free. Only human players can wager Gold.</p>
+</main>
+<section id="room" hidden></section>
+<section id="match" hidden>
+ <div id="players"><div id="p0"></div><i>8</i><div id="p1"></div></div>
+ <div id="felt"><button id="clip" hidden><small>RUSTY LUNG · SHOT OF THE NIGHT</small><canvas id="footage" width="648" height="534"></canvas><strong id="cliptitle"></strong><span id="cliptext"></span><small>Tap to skip ›</small></button><div id="flash" hidden></div><canvas id="table" width="1224" height="2304" aria-label="Pool table. Drag to aim, then press Shoot."></canvas></div>
+ <div id="controls">
+ <div id="info" role="status"></div>
+ <div class="row"><button id="minus" aria-label="Aim left">−</button><label>Power <output id="powerVal">85%</output><input type="range" min="6" max="100" value="85" id="power"></label><button id="plus" aria-label="Aim right">+</button><button id="shoot" class="gold">Shoot</button></div>
+ <div class="split"><button id="spin">◉ Spin & jump</button><button id="chat" hidden>Chat</button><button id="hand" hidden>Move cue ball</button><button id="details">Menu</button></div>
+ </div>
+</section>
+<dialog id="sheet"></dialog>
+<div id="notice" hidden></div>
+<script src="session.js"></script>
+<script src="physics.js"></script>
+<script src="faces.js"></script><script src="sound.js"></script><script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>
