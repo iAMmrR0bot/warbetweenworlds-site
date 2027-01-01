@@ -16,7 +16,7 @@ function toast(text){
  noticeTimer=setTimeout(()=>$('notice').hidden=true,2900)
 }
 function flash(text,ms=1150){
- $('flash').textContent=text;$('flash').hidden=false;clearTimeout(flashTimer)
+ $('flash').classList.remove('foul');$('flash').textContent=text;$('flash').hidden=false;clearTimeout(flashTimer)
  flashTimer=setTimeout(()=>$('flash').hidden=true,ms)
 }
 function modal(body,close='Close'){
@@ -37,11 +37,13 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Tap a ball or drag toward a target on the felt. Drag behind the white ball to move the stick instead. Lift and start again whenever you like. Pull straight back for power and lift to shoot. Slide to zero to cancel, or sweep sideways to aim again without lifting. Near a rail, use the short cue below or choose Lock aim to pull anywhere. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
- '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
- '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere. With ball in hand, tap in any direction to aim, even straight back over the stick. Pull the stick or power bar and release to shoot.</p>'+
+ '<p><b>1. Break.</b> Tap a target or turn the stick. Pull the stick or the bar below the table, then release. Pull farther to hit harder. Slide back to zero to cancel.</p>'+
+ '<p>On the break, sink an object ball or send at least four different object balls to the rails. The white ball never counts toward four. An 8 on the break is re-spotted.</p>'+
+ '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Sink one of yours to keep shooting.</p>'+
+ '<p><b>3. Avoid fouls.</b> Hit a legal ball first. Then pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. A miss, a wrong first hit or sinking the white ball (a scratch) is a foul.</p>'+
+ '<p>House rule for fouls and illegal breaks — your opponent gets ball in hand. Tap Move cue, then tap a clear spot. Aim in any direction, including backwards.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
- '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center or drag on the felt. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance. Tap + or − for tiny changes.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
+ '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
@@ -79,9 +81,16 @@ function setShot(next){
  if(s.winner>=0){endCard();return}
  if(!mine()&&mode==='bot')queueBot()
 }
+function showFoul(){
+ if(!s.hand||s.winner>=0)return
+ const reason=s.msg==='Illegal break'?'Illegal break · Sink one or rail four':s.msg==='Scratch'?'Scratch · Cue ball pocketed':'Foul · '+s.msg
+ const who=mode==='local'?people[s.side]:mine()?'You':'Opponent'
+ flash(reason+'\n'+who+' · Ball in hand',3000)
+ $('flash').classList.add('foul')
+}
 function queueBot(){
  clearTimeout(botTimer)
- botTimer=setTimeout(bot,1100)
+ botTimer=setTimeout(bot,s.hand?2450:1100)
 }
 function bot(){
  if(page!=='match'||mode!=='bot'||paused||mine())return
@@ -96,12 +105,17 @@ function hud(){
   const left=s.balls.filter((b,k)=>b&&k&&Pool.group(k)===group).length
   node.innerHTML=esc(people[i])+(mode==='online'&&i===seat()?' · You':'')+'<span>'+(group<0?'Open table':left?(group?'Stripes':'Solids')+' · '+left+' left':'On the 8')+'</span>'
   node.classList.toggle('active',s.side===i)
+  if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent='Ball in hand'
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Turn the cue · Pull back & release':place?'Tap clear felt to place the white ball':s.hand?'Ball in hand · Tap anywhere to aim':goal
- if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Pull back & release')
+ let hint=!s.n?'Aim · Pull back · Release':place?'Tap clear felt to place the white ball':goal
+ if(mode==='local'&&s.n)hint=people[s.side]+' · '+hint
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
+ if(s.hand&&!place&&s.winner<0){
+  const reason=s.msg==='Missed all balls'?'Miss':s.msg==='No rail after contact'?'No rail':s.msg==='Wrong ball first'?'Wrong ball':s.msg
+  hint=reason+' · '+(mode==='local'?'P'+(s.side+1):mine()?'Your':'Their')+' ball in hand'
+ }
  if(s.winner>=0)hint=people[s.winner]+' wins'
  $('info').dataset.hint=missing?'Reconnecting · Checking last shot…':paused?'Balls in motion…':hint
  for(const id of ['minus','plus','stroke','spin'])$(id).disabled=!ready
@@ -112,7 +126,7 @@ function hud(){
  $('spin').classList.toggle('tuned',spin.some(Boolean))
 
 }
-const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
+const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],tip:spin,wind,drawback:stroke?.travel||0})
 function draw(){
  if(page!=='match'||paused)return
  meter()
@@ -120,6 +134,8 @@ function draw(){
  const info=$('info')
  const wrong=contact&&!contact.ok
  info.classList.toggle('warning',!!wrong)
+ if(stroke?.travel&&!s.n&&stroke.travel<55&&!wrong)info.textContent='Break · Sink one or rail four'
+ if(contact?.short&&stroke?.travel&&s.n&&!wrong)info.textContent='Too soft to reach · Pull farther'
  if(wrong){
   const g=Pool.target(s)
   const need=g<0?'a solid or stripe':g===2?'the 8':g?'stripes':'solids'
@@ -204,6 +220,7 @@ function charge(a,dist,length){
 }
 $('stroke').onpointerdown=e=>{
  if(!can()||stroke||place||!e.isPrimary||e.button!==0||sheet.open)return
+ $('flash').hidden=true
  const {a,el,active}=track(e,'pull')
  const length=Math.min(span,el.clientWidth*.53)
  a.stillPulled=ev=>e.clientX-ev.clientX>=10
@@ -226,7 +243,7 @@ addEventListener('blur',release)
 addEventListener('resize',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 $('aimLock').onclick=()=>{if(can()&&!place&&!stroke){locked=!locked;draw()}}
-$('hand').onclick=()=>{if(can()&&!stroke){locked=false;place=!place;hud();draw()}}
+$('hand').onclick=()=>{if(can()&&!stroke){$('flash').hidden=true;locked=false;place=!place;hud();draw()}}
 function nudge(d){if(can()&&!stroke&&!place){angle+=d*.0028;draw()}}
 for(const [id,d] of [['minus',-1],['plus',1]]){
  let hold
@@ -236,6 +253,7 @@ for(const [id,d] of [['minus',-1],['plus',1]]){
 }
 function grabTable(e){
  if(!can()||!e.isPrimary||e.button!==0||sheet.open)return
+ if($('flash').classList.contains('foul'))$('flash').hidden=true
  // A fresh primary touch supersedes an unfinished touch after an
  // interrupted lift. Secondary touches must never take over the cue.
  if(stroke){
@@ -365,19 +383,22 @@ $('felt').onpointerdown=e=>{
 $('spin').onclick=()=>{
  if(!can())return
  let [x,y,h]=spin
- modal('<small>Strike point</small><h3 id="readout"></h3><p>Tap the white ball. High follows, low draws back. Side spin changes the bounce off the rail.</p><div id="contact"><span id="tip"></span></div><label>Jump <output id="height"></output><input type="range" id="lift" min="0" max="100" value="'+h+'"></label><p id="jumpTip"></p>'+button('apply','Set shot','gold')+button('zero','Center & reset'),'Cancel')
+ modal('<small>Strike point</small><h3 id="readout"></h3><p>Drag the dot. High follows, low draws back. Left or right changes the rail bounce.</p><div id="contact" aria-label="Cue ball strike point"><span id="tip"></span></div><label>Jump <output id="height"></output><input type="range" id="lift" min="0" max="100" value="'+h+'"></label><p id="jumpTip"></p>'+button('apply','Set shot','gold')+button('zero','Center & reset'),'Cancel')
  function show(){
   $('tip').style.left=50+x*.42+'%';$('tip').style.top=50-y*.42+'%'
   $('readout').textContent=[y>5?'Follow':y< -5?'Draw':'',x>5?'Right':x< -5?'Left':''].filter(Boolean).join(' · ')||'Center'
   $('height').textContent=h?h+'%':'Off'
-  $('jumpTip').textContent=!h?'For your first game, leave jump off.':Pool.jumpTicks(power*10,h)<(radius()===16?45:39)?'Too low to clear a full ball. Increase power or jump.':'Mint dot marks landing. Leave room to take off and land.'
+  $('jumpTip').textContent=!h?(y< -5?'A firm, low hit keeps backspin longer.':y>5?'The cue ball rolls forward after contact.':Math.abs(x)>5?'Watch the angle off the cushion.':'Center is a good place to start.'):Pool.jumpTicks(power*10,h)<(radius()===16?45:39)?'Too low to clear a full ball. Increase power or jump.':'Mint dot marks landing. Leave room to take off and land.'
  }
  const el=$('contact')
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.onpointermove(e)}
  el.onpointermove=e=>{
   if(!el.hasPointerCapture(e.pointerId))return
   const r=el.getBoundingClientRect(),a=e.clientX-r.x-r.width/2,b=r.y+r.height/2-e.clientY,k=Math.max(1,Math.hypot(a,b)/70)
-  x=Math.round(a*1.41/k);y=Math.round(b*1.41/k);show()
+  x=Math.round(a*1.41/k);y=Math.round(b*1.41/k)
+  if(Math.abs(x)<6)x=0
+  if(Math.abs(y)<6)y=0
+  show()
  }
  $('lift').oninput=e=>{h=+e.target.value;show()}
  $('zero').onclick=()=>{x=y=h=0;$('lift').value=0;show()}
@@ -393,10 +414,10 @@ function animate(before,q,review=false,travel){
  const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
  const rolls=[],previous=sim.a.map(p=>p&&p.slice())
  const computer=!review&&mode==='bot'&&before.side===1
- const windup=travel!=null?75:computer?390:240
+ const windup=travel!=null?55+travel*.28:computer?390:240
  let ticks=0,hit=false,film=[],endTick=0,focus=null
  paused=true;hud()
- const aim={opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,target:Pool.target(before)}
+ const aim={opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
@@ -495,7 +516,7 @@ async function shoot(q,travel){
   paused=false
   if(!r){missing=true;hud();poll();return}
   receive(r,true)
- }else{setShot(next);if(next.winner<0&&next.hand)flash(next.msg+' · Ball in hand',1900)}
+ }else{setShot(next);showFoul()}
 }
 function playBack(){
  if(!replay||paused)return
@@ -608,7 +629,7 @@ async function receive(r,own=false){
  }
  if(changed||missing||(k.result!=null&&s.winner===-1)){
   setShot(k.result==null?k.s:{...k.s,winner:k.result,msg:k.reason})
-  if(k.result==null&&s.hand)flash(s.msg+' · Ball in hand',1900)
+  if(k.result==null)showFoul()
  }
 }
 let fetching=false

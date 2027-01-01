@@ -36,16 +36,20 @@ const Pool=(()=>{
    }
    const sx=q[4]??0,sy=q[5]??0,jump=q[6]??0
    if(![4,7].includes(q.length)||sx*sx+sy*sy>10000||jump<0||jump>100)throw Error('Invalid shot')
-   let english=sx*.0013,top=sy*.0038,z=0,flight=jumpTicks(q[1],jump)
+   let english=sx*.00165,z=0,flight=jumpTicks(q[1],jump)
    const angle=q[0]/100000,force=q[1]*.0084*(R===16&&!s.n?1.34:1)
    v[0]=[Math.cos(angle)*force,Math.sin(angle)*force]
+   // Roll velocity = radius times horizontal spin, in cloth coordinates.
+   // A solid sphere loses 2/7 of the relative slip before rolling.
+   let rollX=v[0][0]*sy*.0125,rollY=v[0][1]*sy*.0125
+   const rails=new Set()
    let tick=0,first=0,rail=false,quiet=false
    const drop=[],events=[]
    function step(){
      tick++;quiet=true
      z=flight?height(tick,flight):0
      if(tick===flight&&a[0])events.push([0,3,1,a[0][0]])
-     english*=.995;top*=.997
+     if(!z)english*=.997
      for(let sub=0;sub<2;sub++){
      for(let i=0;i<16;i++){
        const p=a[i],b=v[i]
@@ -54,24 +58,24 @@ const Pool=(()=>{
        if(!sub){b[0]+=map.ax*(i===0&&z>0&&map===maps[1]?9:1);b[1]+=map.ay}
        p[0]+=b[0]*.5;p[1]+=b[1]*.5
        if(holes.some(([x,y])=>(p[0]-x)**2+(p[1]-y)**2<(R===16?620:433))){
-         drop.push(i);a[i]=null;events.push([i,1,Math.hypot(...b),p[0],p[1]]);if(first)rail=true;continue
+         drop.push(i);a[i]=null;events.push([i,1,Math.hypot(...b),p[0],p[1]]);continue
        }
        for(const [u,w,r] of map.posts){
          const dx=p[0]-u,dy=p[1]-w,d=Math.sqrt(dx*dx+dy*dy)
          if(d>=r+R||!d)continue
          const nx=dx/d,ny=dy/d,imp=b[0]*nx+b[1]*ny
          p[0]=u+nx*(r+R);p[1]=w+ny*(r+R)
-         if(imp<0){b[0]-=1.86*imp*nx;b[1]-=1.86*imp*ny;events.push([i,2,-imp,p[0]]);if(first)rail=true}
+         if(imp<0){b[0]-=1.86*imp*nx;b[1]-=1.86*imp*ny;events.push([i,2,-imp,p[0]])}
        }
        for(let k=0;k<2;k++){
          const max=(k?720:360)-R
          if(p[k]<R||p[k]>max){
            if(!i){
-             b[1-k]+=english*b[k]*(k?-1:1);english*=.48;top*=.55;flight=z=0
+             b[1-k]+=english*b[k]*(k?-1:1);english*=.48;if(k)rollY*=.35;else rollX*=.35;flight=z=0
            }
            if(Math.abs(b[k])>.45)events.push([i,2,Math.abs(b[k]),p[0]])
            p[k]=p[k]<R?D-p[k]:2*max-p[k];b[k]*=-.86;b[1-k]*=.975
-           if(first)rail=true
+           if(first){rail=true;if(!s.n&&i)rails.add(i)}
          }
        }
      }
@@ -85,23 +89,40 @@ const Pool=(()=>{
        if(impulse<=0)continue
        if(i===0&&!first){
          first=j;flight=z=0
-         v[i][0]+=top*impulse*dx;v[i][1]+=top*impulse*dy
+
        }
        v[i][0]-=dx*impulse;v[i][1]-=dy*impulse;v[j][0]+=dx*impulse;v[j][1]+=dy*impulse
        if(impulse>.4)events.push([j,0,impulse,a[i][0]])
      }
      }
      for(let i=0;i<16;i++)if(a[i]){
-       const b=v[i],speed=Math.sqrt(b[0]*b[0]+b[1]*b[1])
+       const b=v[i]
+       let sliding=false
+       if(!i&&!z){
+         // Sliding friction continues through impact. A cut leaves the
+         // tangent first, then curves as the remaining spin takes hold.
+         const x=rollX-b[0],y=rollY-b[1],slip=Math.sqrt(x*x+y*y)
+         if(slip>0){
+           sliding=slip>.133
+           const f=Math.min(2/7,.038/slip)
+           b[0]+=x*f;b[1]+=y*f
+           rollX-=2.5*x*f;rollY-=2.5*y*f
+         }
+       }
+       if(sliding||(!i&&z))continue
+       const speed=Math.sqrt(b[0]*b[0]+b[1]*b[1])
        a[i][0]=Math.max(R,Math.min(W-R,a[i][0]));a[i][1]=Math.max(R,Math.min(H-R,a[i][1]))
-       if(speed<=.0105){b[0]=0;b[1]=0}
-       else {const drag=1-(speed<.2?.0105:.0068)/speed;b[0]*=drag;b[1]*=drag}
+       if(speed<=.0105){b[0]=0;b[1]=0;if(!i&&rollX*rollX+rollY*rollY<.0002)rollX=rollY=0}
+       else {const drag=1-(speed<.2?.0105:.0068)/speed;b[0]*=drag;b[1]*=drag;if(!i){rollX*=drag;rollY*=drag}}
      }
      return quiet||tick>=2100
    }
    function finish(){
      const out=drop.includes(8),scratch=drop.includes(0)
-     const foul=scratch?'Scratch':!first?'Missed all balls':(before<0?first===8:group(first)!==before)?'Wrong ball first':!rail?'No rail after contact':''
+     const foul=scratch?'Scratch':!first?'Missed all balls':
+       !s.n?(!drop.length&&rails.size<4?'Illegal break':''):
+       (before<0?first===8:group(first)!==before)?'Wrong ball first':
+       !rail&&!drop.length?'No rail after contact':''
      let winner=-1,solid=s.solid,side=s.side,keep=false
      if(out&&s.n>0)winner=before===2&&!foul?side:1-side
      if(out&&!s.n)a[8]=spot(a,197,map,R)
@@ -147,6 +168,24 @@ const Pool=(()=>{
  }
  function jumpTicks(p,j){return Math.round(p*j*.0005)}
  function height(t,f){return Math.max(0,.064*t*(f-t))}
- return {maps,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
+ // Straight-line preview, classic felt only. No collision simulation in the input path.
+ function travel(speed,tip,distance=Infinity){
+   let roll=speed*tip*.0125,range=0
+   for(let k=0;k<2100&&speed>0;k++){
+     range+=speed
+     if(range>=distance)return roll/speed
+     const sliding=Math.abs(roll-speed)>.133
+     const change=Math.max(-.038,Math.min(.038,(roll-speed)*2/7))
+     speed+=change;roll-=2.5*change
+     if(sliding)continue
+     if(speed<=.0105)break
+     const drag=1-(speed<.2?.0105:.0068)/speed
+     speed*=drag;roll*=drag
+   }
+   return distance===Infinity?range:0
+ }
+ const reach=(speed,tip)=>travel(speed,tip)
+ const impactRoll=(speed,tip,distance)=>travel(speed,tip,distance)
+ return {maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
 })()
 if(typeof module!=='undefined')module.exports=Pool

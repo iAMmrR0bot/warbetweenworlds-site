@@ -113,7 +113,7 @@ const Art=(()=>{
   for(let i=0;i<16;i++){const a=canvas(128,128);ball(a.getContext('2d'),i,64,60,58,true);sprites[i]=a}
  }
  poster();const ready=Promise.allSettled(imgs.map(a=>a.decode())).then(poster)
- function guide(c,a,{angle,power,target,place,wind,jump,opening,drawback=0}){
+ function guide(c,a,{angle,power,target,place,wind,jump,opening,tip=[],drawback=0}){
   const D=2*R,[x,y]=a[0],dx=Math.cos(angle),dy=Math.sin(angle)
   if(place){dot(c,x,y,22,'#fff3');c.strokeStyle='#fff';c.lineWidth=2;c.stroke();return}
   const f=Pool.jumpTicks(power*10,jump),speed=power*.084*(opening&&R===16?1.34:1),land=f*speed-.0034*f*(f-1)
@@ -131,18 +131,24 @@ const Art=(()=>{
    const u=px-x,v=py-y,l=u*dx+v*dy,h=(R+r)**2-(u*dy-v*dx)**2
    if(l>0&&h>0&&l-Math.sqrt(h)<t){t=Math.max(0,l-Math.sqrt(h));hit=0}
   }
-  const u=x+t*dx,v=y+t*dy,ok=!hit||(target<0?hit!==8:target===Pool.group(hit)),color=ok?'#ffe194':'#ffa191'
+  // The pull preview uses the same slide-to-roll transition as the shot.
+  const short=!!(drawback&&!wind&&!map&&!f&&hit&&Pool.reach(speed,tip[1]||0)+1<t)
+  const u=x+t*dx,v=y+t*dy,ok=!hit||(target<0?hit!==8:target===Pool.group(hit)),color=ok&&!short?'#ffe194':'#ffa191'
   line(c,x,y,u,v,2,'#051f1e55');c.setLineDash([5,4]);line(c,x,y,u,v,1.5,'#fffbdccc');c.setLineDash([])
   dot(c,u,v,R,'#ffffff20');c.lineWidth=1.6;c.strokeStyle=color;c.stroke()
   if(hit){
    const [j,k]=a[hit],nx=(j-u)/D,ny=(k-v)/D,proj=dx*nx+dy*ny
    line(c,j,k,j+nx*70,k+ny*70,2.6,color)
-   line(c,u,v,u+(dx-nx*proj)*55,v+(dy-ny*proj)*55,1.7,'#f7fbf7ca')
+   const roll=Pool.impactRoll(speed,tip[1]||0,t)
+   const offset=roll*proj*.32
+   c.beginPath();c.moveTo(u,v)
+   c.quadraticCurveTo(u+(dx-nx*proj)*27,v+(dy-ny*proj)*27,u+(dx-nx*proj+nx*offset)*55,v+(dy-ny*proj+ny*offset)*55)
+   c.lineWidth=1.8;c.strokeStyle='#f7fbf7ca';c.stroke()
   }
   if(f&&land<t){
    dot(c,x+land*dx,y+land*dy,8,'#8fffe2');dot(c,x+land*dx,y+land*dy,4,'#183c42')
   }
-  c.save();c.translate(x,y);c.rotate(angle);c.translate(-R-3-(1-wind)*drawback*.83,0)
+  c.save();c.translate(x,y);c.rotate(angle);c.translate(-R-3-(1-wind)*drawback*.83,(tip[0]||0)*R*.005)
   c.beginPath();c.moveTo(0,-3.2);c.lineTo(0,3.2);c.lineTo(-305,9);c.lineTo(-305,-9);c.closePath()
   c.shadowColor='#000a';c.shadowBlur=12;c.shadowOffsetY=8;c.fillStyle='#140d08';c.fill();c.shadowBlur=c.shadowOffsetY=0;c.clip()
   c.fillStyle=colorsCue[cue];c.fillRect(-340,-8,340,16)
@@ -153,7 +159,7 @@ const Art=(()=>{
   c.fillStyle='#fcf5d5';c.fillRect(-12,-7,10,14);c.fillStyle='#75cfe6';c.fillRect(-3,-7,3,14)
   c.fillStyle=grad(c.createLinearGradient(0,-4,0,4),'#140800b3','#ffffff70','#0000','#16060466','#130501af')
   c.fillRect(-340,-8,340,16);c.restore()
-  return {hit,ok}
+  return {hit,ok,short}
  }
  function draw(a,aim,z=0,falls=[],rolling=null){
   const w=m.matches?2304:1224

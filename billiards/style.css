@@ -219,3 +219,8 @@ body.playing{background:radial-gradient(ellipse at center,#152d2b,#090e19 76%);o
  #controls #reading{font-size:10px}
  #controls #info{font-size:11px}
 }
+
+#flash.foul{white-space:pre-line;line-height:1.45;border-color:#ffc18f;background:#1e1110f5;color:#ffe6bd;font:600 14px/1.48 system-ui;padding:9px 15px;border-radius:10px}
+#flash.foul::first-line{color:#ffb993;font-weight:800}
+#controls #hand{color:#9ffada;box-shadow:inset 0 0 0 1px #90efd866;border-radius:6px;background:#15382f}
+#tip{pointer-events:none}
