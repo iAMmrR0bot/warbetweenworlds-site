@@ -29,7 +29,7 @@ const Pool=(()=>{
  }
  // Match the line painted on the felt. Ball centers on the line are playable.
  const line=531
- const kitchen=s=>s.house===1&&s.hand&&s.msg==='Scratch'
+ const kitchen=s=>!!s.hand
  const canPlace=(s,x,y)=>(!kitchen(s)||y>line)&&legal(s.balls,x,y,maps[s.map||0],s.radius||12)
  function placement(s){
    const [x,y]=s.balls[0].map(Math.round)
@@ -47,10 +47,11 @@ const Pool=(()=>{
  function throwSpeed(english,normal,speed){
    return Math.sign(english)*Math.min(.042*normal,Math.abs(english)*speed/4)
  }
- function fire(s,q){
+ function fire(s,q,playback=false){
    if(s.winner!==-1||!q.every(Number.isInteger)||q[1]<1||q[1]>1000)throw Error('Invalid shot')
    const R=s.radius||12,D=2*R,map=maps[s.map||0],a=s.balls.map(p=>p&&p.slice()),v=Array.from({length:16},()=>[0,0]),before=target(s)
-   const restricted=kitchen(s)
+   // Archived shots taken under older placement rules can still be watched.
+   const restricted=kitchen(s)&&(!playback||s.house===1&&s.msg==='Scratch')
    if(restricted&&(q[3]<=line||q[0]>=0||q[0]<=-314160))throw Error('Place behind the line and shoot forward')
    if(s.hand){
      if(!legal(a,q[2],q[3],map,R))throw Error('Move the cue ball clear of the other balls')
@@ -175,7 +176,7 @@ const Pool=(()=>{
    }
    return {a,v,events,step,finish,get first(){return first},get blocked(){return blocked},get z(){return z}}
  }
- function resolve(s,q){const sim=fire(s,q);while(!sim.step()){}return sim.finish()}
+ function resolve(s,q,playback=false){const sim=fire(s,q,playback);while(!sim.step()){}return sim.finish()}
  // Check the actual path through first contact, including spin, jump, slope and rebounds.
  function opening(s,q){
    if(q[0]>=0||q[0]<=-314160||q[3]<=line)return -1
@@ -211,8 +212,8 @@ const Pool=(()=>{
    // with ball in hand. This is still shot two under ordinary turn rules.
    if(missedBreak(s)&&s.house===1&&s.radius===16&&a[1]){
      const [x,y]=a[1]
-     for(const back of [145,205]){
-       const pos=[Math.round(x),Math.round(y)+back]
+     for(const depth of [line+45,line+115,line+12]){
+       const pos=[Math.round(x),depth]
        if(!canPlace(s,...pos)||!clear(pos,a[1],1)||Math.hypot(pos[0]-cue[0],pos[1]-cue[1])<40)continue
        const error=(Math.random()-.5)*[.08,.036,.012][difficulty]
        return [Math.round((-Math.PI/2+error)*1e5),980,...pos]

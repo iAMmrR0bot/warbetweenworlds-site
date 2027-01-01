@@ -46,11 +46,11 @@ function callPocket(i){
  if(!can()||!Pool.mustCall(s)||place||stroke)return
  called=i;locked=false;$('flash').hidden=true;hud();draw();remember()
 }
-const houseRules='<p><b>Break.</b> Missing the entire rack is a foul. Your opponent can place the cue ball anywhere. For a legal break, pocket an object ball or send four different object balls to the rails. The cue ball does not count toward four. An 8 on the break is spotted again.</p>'+
+const houseRules='<p><b>Break.</b> Missing the entire rack is a foul. For a legal break, pocket an object ball or send four different object balls to the rails. The cue ball does not count toward four. An 8 on the break is spotted again.</p>'+
  '<p><b>Solids or stripes?</b> Sink only solids on a legal break and you take solids. Same for stripes. Sink both and you shoot again with the table open. While open, hit either group first. Sink just one group to claim it.</p>'+
  '<p><b>Every shot.</b> Hit your group first. The 8 cannot be hit first until your group is clear, even on an open table. After contact, pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. Sink one of yours legally to keep shooting.</p>'+
- '<p><b>Ball in hand.</b> If you miss, hit the wrong ball first, fail to reach a rail or break illegally, your opponent can place the white ball anywhere. Tap or drag to place it. Tap Move cue to change your spot.</p>'+
- '<p><b>Scratch.</b> If the white ball drops, the next player places it in the shaded area behind the gold line and shoots forward. Solids and stripes stay down even if you scratch. You lose the turn and cannot claim a group on that shot. A ball centered on the line is playable. To hit a ball inside first, cross the line and bank back.</p>'+
+ '<p><b>Ball in hand.</b> After any foul, including a miss, wrong first hit, no rail, illegal break or scratch, tap or drag to place the cue ball behind the gold line. Shoot forward. You may hit a ball centered on the line. To hit one behind it first, cross the line and bank back.</p>'+
+ '<p><b>Scratch.</b> If you pocket the white ball, you lose the turn. Solids and stripes stay down. You cannot claim a group on that shot.</p>'+
  '<p><b>Finish.</b> Clear your group, then tap a pocket to call it before each shot at the 8. Tap a different pocket to change your call. A legal miss passes the turn. Sink the 8 early, in the wrong pocket or on a foul and you lose.</p>'
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
@@ -60,7 +60,7 @@ function rules(){
  '<p>On the break, sink an object ball or send at least four different object balls to the rails. The white ball never counts toward four. An 8 on the break is re-spotted.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Sink one of yours to keep shooting.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit a legal ball first. Then pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. A miss, a wrong first hit or sinking the white ball (a scratch) is a foul.</p>'+
- '<p>House rule for fouls and illegal breaks — your opponent gets ball in hand. Tap or drag to place it on clear felt. Aim in any direction, including backwards.</p>'+
+ '<p>After any foul or illegal break, tap or drag to place the cue ball behind the gold line. Shoot forward. Cross the line before banking back to hit a ball behind it.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
  '':houseRules)+
  '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Side spin changes rail rebounds and slightly nudges the first object ball the other way. Set Jump high, then pull to adjust distance. The mint dot estimates touchdown. Check which ball clears before you release. A nearby ball can still block takeoff.</p></details>'+
@@ -152,7 +152,7 @@ function showFoul(){
  const reason=Pool.missedBreak(s)?'Foul · Missed the entire rack':s.msg==='Illegal break'?'Illegal break · Pocket one or rail four':s.msg==='Scratch'?'Scratch · White ball pocketed':'Foul · '+s.msg
  const who=mode==='local'?people[s.side]:mine()?'You':'Opponent'
  const kept=Pool.kitchen(s)&&replay?.[0]?.balls.some((p,i)=>i&&i!==8&&p&&!s.balls[i])
- flash(reason+(kept?' · Balls stay down':'')+'\n'+who+' can place the white ball '+(Pool.kitchen(s)?'behind the line':'anywhere'),2800)
+ flash(reason+(kept?' · Balls stay down':'')+'\n'+who+' must place behind the gold line and shoot forward',2800)
  $('flash').classList.add('foul')
 }
 let resumeAt=0,freezeAt=0,botAnimation=null
@@ -197,17 +197,16 @@ function hud(){
   node.innerHTML=esc(people[i])+(mode==='online'&&i===seat()?' · You':'')+'<span>'+(group<0?'Open table':left?(group?'Stripes':'Solids')+' · '+left+' left':'On the 8')+'</span>'
   node.classList.toggle('active',s.side===i)
   if(i!==s.side&&Pool.missedBreak(s)&&s.winner<0){const label=node.querySelector('span');label.className='break-foul';label.textContent='Foul · Missed rack'}
-  if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent=Pool.kitchen(s)?'Behind the line':'Place anywhere'
+  if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent='Behind the line'
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Break · Pocket one or rail four':place?(Pool.kitchen(s)?'Tap or drag behind the gold line':'Tap or drag to place the cue ball'):goal
+ let hint=!s.n?'Break · Pocket one or rail four':place?'Tap or drag behind the gold line':goal
  if(mode==='local'&&s.n&&!place)hint=people[s.side]+' · '+hint
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.hand&&!place&&s.winner<0){
   const reason=Pool.missedBreak(s)?'Missed rack':s.msg==='Missed all balls'?'Miss':s.msg==='No rail after contact'?'No rail':s.msg==='Wrong ball first'?'Wrong ball':s.msg
-  hint=mine()?(Pool.kitchen(s)?'Shoot forward · Move cue to reposition':'Move cue · Place white ball anywhere'):reason+' · Opponent places cue ball'
-  if(mine()&&!Pool.kitchen(s))hint=goal+' · Move cue to reposition'
+  hint=mine()?'Shoot forward · Move cue to reposition':reason+' · Opponent places behind line'
  }
  if(ready&&!place&&Pool.mustCall(s))hint=called<0?'Call the 8 · Tap a pocket':('8 → '+pocketName(called)+' · Tap another to change')
  if(s.winner>=0)hint=winnerLabel()
@@ -610,8 +609,22 @@ function strike(strength,line){
  shoot([Math.round(Math.atan2(Math.sin(line),Math.cos(line))*1e5),Math.round(cuePower(strength)*10),...balls[0].map(Math.round),...spin],strength)
 }
 function animate(before,q,review=false,travel){
- const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
- const rolls=[],previous=sim.a.map(p=>p&&p.slice())
+ const token=epoch,sim=Pool.fire(before,q,review||travel==null&&mode==='online'),start=performance.now(),falls=[],sunk=[]
+ // Keep each ball's travel in table coordinates, independent of frame rate.
+ const rolls=[],phase=sim.a.map(()=>0),previous=sim.a.map(p=>p&&p.slice())
+ function rollStep(){
+  for(let i=0;i<sim.a.length;i++){
+   const p=sim.a[i],last=previous[i]
+   if(!p||!last){rolls[i]=null;continue}
+   const dx=p[0]-last[0],dy=p[1]-last[1],dist=Math.hypot(dx,dy)
+   if(dist>.0001){
+    phase[i]+=dist/radius()
+    rolls[i]=[Math.atan2(dy,dx),phase[i]]
+   }else rolls[i]=null
+   last[0]=p[0];last[1]=p[1]
+  }
+ }
+ const orient=r=>$('table').width>1500?r.map(v=>v&&[v[0]+Math.PI/2,v[1]]):r
  const computer=!review&&mode==='bot'&&before.side===1
  const move=before.hand&&travel==null?Math.hypot(q[2]-balls[0][0],q[3]-balls[0][1])>1?720:0:0
  const windup=travel!=null?55+travel*.28:q.length===8?1450:computer?830:240
@@ -621,7 +634,7 @@ function animate(before,q,review=false,travel){
  const flight=Pool.jumpTicks(q[1],q[6]||0,before.cloth===2)
  const slow=flight&&!matchMedia('(prefers-reduced-motion: reduce)').matches ? .8 : 0
  const film=[],highlights=[]
- const record=()=>({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z})
+ const record=()=>({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z,roll:rolls.slice()})
  if(!review)film.push(record())
  paused=true;hud()
  if(q.length===8)flash('8 ball · '+pocketName(q[7]),move+windup+550)
@@ -648,7 +661,7 @@ function animate(before,q,review=false,travel){
    let done=false,step=0
    const targetTicks=elapsed*.30
    while(ticks+Math.min(ticks,flight)*slow<targetTicks&&step<20&&!done){
-    done=sim.step();ticks++;step++
+    done=sim.step();ticks++;step++;rollStep()
     for(const [i,k,v,x,y] of sim.events){
      Sfx.hit(k,v,x,step*(ticks<flight?1+slow:1)/300)
      if(k===1){
@@ -668,14 +681,7 @@ function animate(before,q,review=false,travel){
     sim.events.length=0
    }
    const drop=falls.map(a=>{const t=Math.min(1,(now-a.at)/155);return [a.i,a.x+(a.u-a.x)*t,a.y+(a.w-a.y)*t,t]}).filter(a=>a[3]<1)
-   sim.a.forEach((p,i)=>{
-    if(!p||!previous[i])return
-    let dx=p[0]-previous[i][0],dy=p[1]-previous[i][1],length=Math.hypot(dx,dy)
-    if(length>.12)rolls[i]=[Math.atan2(dy,dx)+($('table').width>1500?Math.PI/2:0),(rolls[i]?.[1]||0)+length/radius()]
-    else if(step)rolls[i]=null
-    previous[i]=p.slice()
-   })
-   Art.draw(sim.a,q.length===8?{mark:q[7]}:null,sim.z,drop,review?null:rolls)
+   Art.draw(sim.a,q.length===8?{mark:q[7]}:null,sim.z,drop,orient(rolls))
    if(done&&!drop.length){
     volume(.18)
     if(computer)botAnimation=null
@@ -712,7 +718,7 @@ function animate(before,q,review=false,travel){
       const [x,y]=t<.78?(f.a[focus.i]||[focus.x,focus.y]):[focus.x+(hx-focus.x)*fall,focus.y+(hy-focus.y)*fall]
       const a=f.a.slice(),drops=[]
       if(t>=.78){a[focus.i]=null;drops.push([focus.i,x,y,fall])}
-      Art.draw(a,null,f.z,drops)
+      Art.draw(a,null,f.z,drops,orient(f.roll))
       const scale=1-.2*t,xx=horiz?y+24:x+24,yy=horiz?384-x:y+24
       const cx=Math.max(108*scale,Math.min((horiz?768:408)-108*scale,xx))
       const cy=Math.max(89*scale,Math.min((horiz?408:768)-89*scale,yy))
@@ -1159,7 +1165,7 @@ function clearTable(){
 function remember(){
  if(page!=='match'||!s||uid()!==owner)return
  if(s.winner>=0)return clearTable()
- const active={at:Date.now(),mode,called,angle,spin,placing:place,point:balls[0],n:s.n,parked}
+ const active={lineRule:true,at:Date.now(),mode,called,angle,spin,placing:place,point:balls[0],n:s.n,parked}
  if(mode==='online'){active.id=room.id;active.rack=room.rack.id}
  else Object.assign(active,{skill,state:s,shot:pendingShot,receipt,recorded})
  try{
@@ -1179,7 +1185,8 @@ function readTable(key=saveKey){
 }
 function restoreAim(a){
  if(a.n!==s.n||!mine()||!Number.isFinite(a.angle))return
- if(s.hand&&a.point?.length===2&&a.point.every(Number.isInteger)&&Pool.canPlace(s,...a.point)){balls[0]=a.point;place=a.placing!==false}
+ if(s.hand&&(!Array.isArray(a.point)||a.point.length!==2||!a.point.every(Number.isInteger)||!Pool.canPlace(s,...a.point)))return
+ if(s.hand){balls[0]=a.point;place=a.placing!==false}
  if(Pool.mustCall(s)&&Number.isInteger(a.called)&&a.called>=0&&a.called<6)called=a.called
  angle=a.angle
  if(a.spin?.length===3&&a.spin.every(Number.isInteger)&&Math.hypot(a.spin[0],a.spin[1])<=100&&a.spin[2]>=0&&a.spin[2]<=100)spin=a.spin
@@ -1193,12 +1200,13 @@ function resume(a){
  }
  try{
   const interrupted=a.shot&&a.mode==='bot'&&a.state?.side===1
-  const state=a.shot&&!interrupted?Pool.resolve(a.state,a.shot):a.state
+  if(interrupted&&a.state.hand&&!a.lineRule)a.shot=null
+  const state=a.shot&&!interrupted?Pool.resolve(a.state,a.shot,!a.lineRule):a.state
   if(state?.house!==1||state.balls?.length!==16||!Pool.maps[state.map]||!bots[a.skill])throw Error()
   receipt=a.receipt||null;recorded=a.recorded||[]
   if(a.shot&&!interrupted&&a.mode==='bot'&&!flight)recorded.push(a.shot)
   mode=a.mode;skill=a.skill;practiceMap=state.map;start(state);restoreAim(a);wakeBot()
-  if(interrupted){
+  if(interrupted&&a.shot){
    waitingShot=a.shot;pendingShot=a.shot;remember()
   }else if(a.shot)replay=[a.state,a.shot]
   if(state.hand)showFoul()

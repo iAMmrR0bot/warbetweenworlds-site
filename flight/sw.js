@@ -28,14 +28,15 @@ self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(pack)
- // Refresh only the cue controls of an existing pack. Keep the old
- // script available if the connection drops during the upgrade.
- const game=storage(url('/billiards/game.js'))
- if(await cache.match(game)){
-   try{
-     const next=await getFile('/billiards/game.js')
-     if((await next.clone().text()).includes('function cuePower('))await cache.put(game,next)
-   }catch{}
+ // Keep the saved pack available until the replacement files are ready.
+ const targets=['/billiards/physics.js','/billiards/game.js','/billiards/style.css','billiards/']
+ if(await cache.match(storage(url('billiards/')))){
+  try{
+   const next=await Promise.all(targets.map(getFile))
+   if(!(await next[0].clone().text()).includes('const kitchen=s=>!!s.hand')||
+      !(await next[1].clone().text()).includes('function rollStep(')||!(await next[2].clone().text()).includes('Alegreya'))throw Error('Waiting for updated pool assets')
+   for(const [i,key] of targets.entries())await cache.put(storage(url(key)),next[i])
+  }catch{}
  }
  const page=await cache.match(home)
  if(page&&!(await page.text()).includes('id="billiards"')){
@@ -78,7 +79,7 @@ async function getFile(k){
    if(!type.includes(expected))throw Error('Bad pool file')
    if(k==='billiards/'){
      const html=new TextDecoder().decode(data)
-     if(!html.includes('<body data-flight>')||html.includes('session.js')||!html.includes('game.js?v='+poolVersion))throw Error('Bad offline table')
+     if(!html.includes('<body data-flight>')||html.includes('session.js')||!html.includes('game.js?v=line22'))throw Error('Bad offline table')
    }
    if(k.endsWith('game.js')&&!new TextDecoder().decode(data).includes("hasAttribute('data-flight')"))throw Error('Bad pool build')
  }else if(k==='invasion.html'){
