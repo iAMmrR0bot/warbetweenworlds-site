@@ -37,7 +37,7 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Tap a target or drag the felt to aim. Sweep the stick sideways to aim or adjust it again. Pull straight back for power and lift to shoot. Slide to zero to cancel, or sweep sideways to aim again without lifting. Near a rail, use the short cue below or choose Lock aim to pull anywhere. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>1. Break.</b> Tap a ball or drag toward a target on the felt. Drag behind the white ball to move the stick instead. Lift and start again whenever you like. Pull straight back for power and lift to shoot. Slide to zero to cancel, or sweep sideways to aim again without lifting. Near a rail, use the short cue below or choose Lock aim to pull anywhere. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
@@ -175,6 +175,9 @@ function track(e,kind){
  el.onpointercancel=el.onlostpointercapture=ev=>{if(stroke===a&&ev.pointerId===a.id)release()}
  el.onpointerup=ev=>{
   if(!active(ev))return
+  // Some short touch drags arrive as down and up, with no move in between.
+  // Process their turn, but never let a lift initiate a pull.
+  if(a.kind==='turn'&&a.finishTurn)a.finishTurn(ev)
   if(a.kind==='pull'){
    // The last sample can cancel power or finish a turn, never start a shot.
    if(a.travel&&a.stillPulled(ev))return commitPull(a)
@@ -231,19 +234,29 @@ for(const [id,d] of [['minus',-1],['plus',1]]){
  $(id).onlostpointercapture=()=>clearTimeout(hold)
  $(id).onclick=()=>nudge(d)
 }
-$('table').onpointerdown=e=>{
- if(!can()||!e.isPrimary||stroke||e.button!==0||sheet.open)return
+function grabTable(e){
+ if(!can()||!e.isPrimary||e.button!==0||sheet.open)return
+ // A fresh primary touch supersedes an unfinished touch after an
+ // interrupted lift. Secondary touches must never take over the cue.
+ if(stroke){
+  if(e.pointerType!=='touch'||stroke.kind==='keys')return
+  release()
+ }
  const {a,el,active}=track(e,place?'place':'turn')
  a.table=true
  const [cx,cy]=balls[0],[sx,sy]=Art.point(e)
- const scale=el.getBoundingClientRect().width/(el.width>1500?768:408)
+ const table=$('table')
+ const scale=table.getBoundingClientRect().width/(table.width>1500?768:408)
  const rx=sx-cx,ry=sy-cy
  const onBall=Math.hypot(rx,ry)<=radius()+2
  const near=balls.find((p,i)=>p&&i&&Math.hypot(sx-p[0],sy-p[1])<=radius()+2)
  // Hit test the visible shaft with a thumb-sized margin in screen pixels.
  const depth=-rx*Math.cos(angle)-ry*Math.sin(angle)
  const offset=Math.abs(rx*Math.sin(angle)-ry*Math.cos(angle))*scale
- const shaft=!near&&depth>0&&depth<=radius()+308&&offset<=21
+ const shaft=!near&&depth>0&&depth<=radius()+308&&offset<=Math.min(19,depth*scale*.27)
+ // Stick and target are opposite ends of the same line. Pick one on
+ // contact and keep it through the drag, even past a right angle.
+ const rear=!near&&depth>0
  a.cue=onBall||shaft
  if(!a.cue&&(!locked||near)){
   const [tx,ty]=near||[sx,sy]
@@ -273,7 +286,7 @@ $('table').onpointerdown=e=>{
   a.line=angle;zx=x;zy=y
   draw()
  }
- function point(ev){
+ function point(ev,finishing=false){
   if(!active(ev))return
   let [x,y]=Art.point(ev)
   if(place){
@@ -284,7 +297,7 @@ $('table').onpointerdown=e=>{
   }
   if(ev===e){draw();return}
   const [back,side]=project(x,y)
-  if(Math.hypot(back,side)<(a.moved?1:a.cue?2:4)&&a.kind!=='pull')return
+  if(Math.hypot(back,side)<(a.moved ? .5 : a.cue ? 1.5 : 3)&&a.kind!=='pull')return
   a.moved=true
   if(a.kind==='pull'){
    if(!sweeping(back,side)){
@@ -300,7 +313,7 @@ $('table').onpointerdown=e=>{
    // straighter draw is required to distinguish the tail of an arc.
    const tolerance=locked ? .55 : a.turned ? .09 : .35
    if(back>0&&side<=Math.min(back,Math.max(2.5,back*tolerance))){
-    if(back>=(locked?10:14)){
+    if(!finishing&&back>=(locked?10:14)){
      a.drew=true
      peak=Math.min(span,back)
      charge(a,back,span)
@@ -310,7 +323,12 @@ $('table').onpointerdown=e=>{
    if(locked&&side<9)return
   }
   locked=false
-  if(onBall&&!a.drew){
+  if(!a.cue&&!onBall&&!a.drew){
+   // A new touch on open cloth sets an absolute direction. Measuring
+   // just the change in polar angle lost straight drags after a lift.
+   if(Math.hypot(x-cx,y-cy)*scale<12)return
+   angle=rear?Math.atan2(cy-y,cx-x):Math.atan2(y-cy,x-cx)
+  }else if(onBall&&!a.drew){
    if(Math.hypot(x-cx,y-cy)*scale<18)return
    angle=Math.atan2(y-cy,x-cx)
    a.cue=false
@@ -332,7 +350,13 @@ $('table').onpointerdown=e=>{
   a.turned=true
   steer(x,y)
  }
+ if(!place)a.finishTurn=ev=>point(ev,true)
  el.onpointermove=point;point(e)
+}
+$('table').onpointerdown=grabTable
+// Include the strip beside the rails on tall and narrow displays.
+$('felt').onpointerdown=e=>{
+ if(e.target===e.currentTarget&&!place)grabTable(e)
 }
 $('spin').onclick=()=>{
  if(!can())return
