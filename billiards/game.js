@@ -39,7 +39,7 @@ function rules(){
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
  '<p><b>1. Break.</b> Tap a ball or drag toward a target on the felt. Drag behind the white ball to move the stick instead. Lift and start again whenever you like. Pull straight back for power and lift to shoot. Slide to zero to cancel, or sweep sideways to aim again without lifting. Near a rail, use the short cue below or choose Lock aim to pull anywhere. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
- '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
+ '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere. With ball in hand, tap in any direction to aim, even straight back over the stick. Pull the stick or power bar and release to shoot.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
  '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center or drag on the felt. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance. Tap + or − for tiny changes.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
@@ -98,7 +98,7 @@ function hud(){
   node.classList.toggle('active',s.side===i)
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Turn the cue · Pull back & release':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
+ let hint=!s.n?'Turn the cue · Pull back & release':place?'Tap clear felt to place the white ball':s.hand?'Ball in hand · Tap anywhere to aim':goal
  if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Pull back & release')
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
@@ -256,9 +256,13 @@ function grabTable(e){
  const shaft=!near&&depth>0&&depth<=radius()+308&&offset<=Math.min(19,depth*scale*.27)
  // Stick and target are opposite ends of the same line. Pick one on
  // contact and keep it through the drag, even past a right angle.
- const rear=!near&&depth>0
- a.cue=onBall||shaft
- if(!a.cue&&(!locked||near)){
+ // With ball in hand the initial line is automatic. A tap on the
+ // shaft can target the opposite rail, but a pull still uses the stick.
+ // A drag from the white ball itself only aims during free placement.
+ const rear=!s.hand&&!near&&depth>0
+ a.cue=onBall?!s.hand:shaft
+ if(s.hand&&onBall&&!place)locked=false
+ if(!onBall&&(s.hand||(!a.cue&&(!locked||near)))){
   const [tx,ty]=near||[sx,sy]
   a.tapLine=Math.atan2(ty-cy,tx-cx)
  }
