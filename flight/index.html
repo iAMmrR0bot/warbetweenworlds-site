@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-pack="wbw-flight-1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>Flight Mode · War Between Worlds</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/wbw-180.png">
+<link rel="icon" href="/icons/wbw-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff2d7;background:#080c18;font:16px Georgia,serif}button,a{touch-action:manipulation;cursor:pointer;font:inherit;color:inherit}button{background:#161e30;border:1px solid #47536c;border-radius:10px}button:active{filter:brightness(1.18)}button:disabled{cursor:default}
+#arcade-mount{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;background:radial-gradient(ellipse at 60% -20%,#243959,transparent 70%),#080c18}
+main{height:100%;overflow:auto;padding:0 16px 24px;max-width:570px;margin:auto}
+nav,header,.tile,#banner{display:flex;align-items:center;justify-content:space-between}
+nav{height:50px;color:#f5d698;border-bottom:1px solid #e3b86e42;font-size:14px}a{text-decoration:none;padding:12px 0}
+small,nav b,#status,.tile span{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase}
+header{padding:16px 0 14px}h1{font-size:clamp(30px,8.5vw,42px);margin:2px 0 0;letter-spacing:-1px}small{color:#e8bd77}
+svg{width:76px;height:63px;color:#ffda93}#banner{gap:8px;padding:13px 14px;color:#97efd2;background:#10292a;border-radius:9px;border:1px solid #32635b}#banner[hidden],button[hidden]{display:none}
+#download{width:100%;background:linear-gradient(#ffe6a5,#dfa64e);border-color:#ffe6b3;color:#25180a;min-height:50px;font-weight:bold;font-size:17px}
+p{color:#bac7db;font:14px/1.42 system-ui,sans-serif;margin:9px 1px 15px}
+.tile{width:100%;position:relative;isolation:isolate;overflow:hidden;text-align:left;padding:0 15px;margin:0 0 10px;min-height:clamp(69px,10.6dvh,100px);background:#111b32;box-shadow:0 4px 8px #0004}
+.tile img,.tile:before{position:absolute;right:0;top:0;width:70%;height:100%;object-fit:cover;z-index:-2}
+.tile:before{content:'';width:100%;background:linear-gradient(90deg,#141e35 30%,#141e35ee 42%,#12192b22 80%,#05081499);z-index:-1}
+.tile strong{font-size:clamp(18px,5.6vw,25px);text-shadow:0 2px 5px #000}
+.tile span{display:block;color:#f6cd85;margin-top:5px;letter-spacing:1px}
+.tile i{font:24px/29px Georgia;text-align:center;width:31px;height:31px;border-radius:50%;background:#040815cb;border:1px solid #ffe8ae9c;color:#ffe8ae}
+footer{color:#adbcd0;font:13px/1.55 system-ui,sans-serif;padding:4px 0}
+iframe{border:0;width:100%;height:100%;display:block}
+#arcade-mount button{min-width:0}
+#arcade-mount .wb-online{display:none}
+@media(max-height:700px){header{padding:8px 0}nav{height:42px}.tile{margin-bottom:7px}}
+</style></head>
+<body><div id="arcade-mount">
+<main class="wbwa-root">
+<nav><a href="/">‹ Back to WBW</a><b>War Between Worlds</b></nav>
+<header><div><small>The Arcade</small><h1>Flight Mode</h1></div>
+<svg viewBox="0 0 88 68" fill="none" stroke="currentColor" aria-hidden="true"><circle opacity=".4" cx="50" cy="34" r="30"/><path stroke-dasharray="3 3" d="M2 56Q36 58 50 34"/><path fill="#ffdb92" stroke-linejoin="round" d="m68 12-8 21-14 1-14 17-4-1 7-16-15-3-4 5-3-1 3-9 10-1 17 1 19-14q8-6 6 0Z" transform="rotate(-13 48 34)"/></svg></header>
+<div id="banner" hidden><strong>✓ Ready offline</strong><span id="status">5 games</span></div>
+<button id="download" disabled>Checking this device…</button>
+<p id="info" role="status">Save all five games here before takeoff.</p>
+<div id="games"></div>
+<footer>Practice only. Saves stay on this device. No Gold, daily rewards, live matches or ranked scores.</footer>
+</main></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),mount=$('arcade-mount'),menu=mount.firstElementChild,dl=$('download')
+const boards={worker:'arcade-bot.6ecf709985c6.js',chess:'arcade-chess.a3f0d427.js',checkers:'arcade-checkers.860221b3.js'}
+const duo={worker:'arcade-duo-bot.a9337ab1.js',connect4:'arcade-connect4.39fde928.js',hangman:'arcade-hangman.1b7223f8.js'}
+window.WBW_ARCADE_BOARDS={pvp:false,games:[],files:boards}
+window.WBW_DUO_CFG={pvp:false,...duo}
+let ready=false,busy=false,frame
+const info=t=>$('info').textContent=t
+for(const [key,title,sub,img] of [
+ ['gloopdefense','Gloop Invasion','Tower defense','b66a83972d4b'],
+ ['checkers','Checkers','Board · vs bot','e2bc2cd96d42'],
+ ['connect4','Connect Four','Strategy · vs bot','1253500e0e86'],
+ ['hangman','Hangman','Words · vs bot','5b084d6b2066'],
+ ['chess','Chess','Board · vs bot','9c6b1391647a']
+]){
+ const b=document.createElement('button')
+ b.className='tile';b.id=key
+ b.innerHTML='<img alt="" src="/am-'+key+'.'+img+'.webp"><strong>'+title+'<span>'+sub+'</span></strong><i aria-hidden="true">›</i>'
+ b.onclick=()=>ready?play(key):dl.click()
+ $('games').append(b)
+}
+function display(ok){
+ ready=ok;dl.hidden=ok;$('banner').hidden=!ok
+ dl.textContent='Download 5 games · 8 MB'
+ info(ok?'Bookmark this page. Reopen it in this browser even in airplane mode.':'Download on Wi-Fi, then bookmark this page for your flight.')
+}
+const timeout=(task,ms)=>new Promise((resolve,reject)=>{
+ const id=setTimeout(()=>reject(Error('Timeout')),ms)
+ task.then(resolve,reject).finally(()=>clearTimeout(id))
+})
+async function check(install=false){
+ if(busy)return
+ busy=dl.disabled=true
+ try{
+   if(!navigator.serviceWorker||!window.caches)throw Error('Unsupported')
+   if(install){dl.textContent='Downloading…';info('Keep this page open until you see Ready offline.')}
+   let reg=await navigator.serviceWorker.getRegistration('./')
+   if(reg?.scope!==new URL('./',location.href).href||!reg.active)
+     reg=await timeout(navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}),15000)
+   await timeout((async()=>{
+     while(reg.active?.state!=='activated'||navigator.serviceWorker.controller?.scriptURL!==new URL('sw.js',location.href).href)
+       await new Promise(r=>setTimeout(r,80))
+   })(),12000)
+   const ch=new MessageChannel()
+   const result=await timeout(new Promise((resolve,reject)=>{
+     ch.port1.onmessage=({data})=>{
+       if(data.progress!=null)dl.textContent='Saving games · '+data.progress+'%'
+       else{ch.port1.close();data.error?reject(Error(data.error)):resolve(data.ready)}
+     }
+     reg.active.postMessage(install?'download':'status',[ch.port2])
+   }),install?95000:5000)
+   display(result)
+ }catch(e){
+   console.warn(e);display(false);dl.textContent='Retry download'
+   info(e.message==='Unsupported'?'Open this page in Safari or Chrome to save games.':e.message==='QuotaExceededError'?'Free up storage on this device and try again.':'Couldn’t verify all five games. Connect to Wi-Fi and retry in Safari or Chrome.')
+ }finally{busy=dl.disabled=false}
+}
+dl.onclick=()=>check(true)
+check()
+window.addEventListener('pageshow',e=>{if(e.persisted)check()})
+function script(name){
+ return new Promise((ok,fail)=>{
+   const s=document.createElement('script');s.onload=ok;s.onerror=fail;s.src=name;document.head.append(s)
+ })
+}
+function exit(){
+ frame?.remove();frame=null
+ window.WBW_AB_UI?.close();window.WBW_DUO_UI?.close()
+ menu.style.display=''
+}
+window.addEventListener('message',e=>{
+ if(frame&&e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='wbw-gloop-exit')exit()
+})
+async function play(key){
+ if(busy)return
+ busy=true
+ try{
+   if(key==='gloopdefense'){
+     if(!await caches.match(new URL('invasion.html',location.href).href,{cacheName:document.documentElement.dataset.pack}))throw Error()
+     frame=document.createElement('iframe');frame.title='Gloop Invasion';frame.src='invasion.html'
+     menu.style.display='none';mount.append(frame)
+   }else{
+     const board=Object.hasOwn(boards,key)
+     const engine=board?boards:duo
+     const api=board?'WBW_AB_UI':'WBW_DUO_UI'
+     if(!window['WBW_'+key.toUpperCase()])await script(engine[key])
+     if(!window[api])await script(board?'arcade-boards.4dc606e4e948.js':'arcade-duo.587bb71a5e2b.js')
+     await window[api].open(mount,key,{})
+   }
+ }catch(e){console.warn(e);exit();display(false);info('Game files unavailable. Reconnect and download the pack again.')}
+ finally{busy=false}
+}
+</script></body></html>
