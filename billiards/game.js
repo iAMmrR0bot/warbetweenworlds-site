@@ -27,30 +27,79 @@ function modal(body,close='Close'){
  sheet.scrollTop=0
 }
 function screen(next){
- stroke=null;locked=false
+ if(page==='match'&&next!=='match')clearTable()
+ stroke=null;locked=false;botAnimation=null;resumeAt=freezeAt=0
  epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
  $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
  document.body.classList.toggle('playing',next==='match')
  scrollTo(0,0)
 }
+let called=-1
+const wideTable=()=>matchMedia('(orientation: landscape) and (max-height:550px)').matches
+const pocketName=i=>(wideTable()?['bottom left','top left','bottom middle','top middle','bottom right','top right']:['top left','top right','left side','right side','bottom left','bottom right'])[i]
+function callPocket(i){
+ if(!can()||!Pool.mustCall(s)||place||stroke)return
+ called=i;locked=false;$('flash').hidden=true;hud();draw();remember()
+}
+const houseRules='<p><b>Break.</b> Pocket a ball or send four different object balls to rails. The cue ball does not count toward four. An 8 on the break is spotted again.</p>'+
+ '<p><b>Solids or stripes?</b> Sink only solids on a legal break and you take solids. Same for stripes. Sink both and you shoot again with the table open. While open, hit either group first. Sink just one group to claim it.</p>'+
+ '<p><b>Every shot.</b> Hit your group first. The 8 cannot be hit first until your group is clear, even on an open table. After contact, pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. Sink one of yours legally to keep shooting.</p>'+
+ '<p><b>Ball in hand.</b> If you miss, hit the wrong ball first, fail to reach a rail or break illegally, your opponent can place the white ball anywhere. Tap Move cue, then tap clear felt.</p>'+
+ '<p><b>Scratch.</b> If the white ball drops, the next player places it in the shaded area behind the gold line and shoots forward. Solids and stripes stay down even if you scratch. You lose the turn and cannot claim a group on that shot. A ball centered on the line is playable. To hit a ball inside first, cross the line and bank back.</p>'+
+ '<p><b>Finish.</b> Clear your group, then tap a pocket to call it before each shot at the 8. Tap a different pocket to change your call. A legal miss passes the turn. Sink the 8 early, in the wrong pocket or on a foul and you lose.</p>'
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Tap a target or turn the stick. Pull the stick or the bar below the table, then release. Pull farther to hit harder. Slide back to zero to cancel.</p>'+
+ '<p><b>Controls.</b> Tap a target or turn the stick. Pull the stick or the bar below the table, then release. Pull farther to hit harder. Slide back to zero to cancel.</p>'+
+ (page==='match'&&s?.house!==1?
  '<p>On the break, sink an object ball or send at least four different object balls to the rails. The white ball never counts toward four. An 8 on the break is re-spotted.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Sink one of yours to keep shooting.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit a legal ball first. Then pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. A miss, a wrong first hit or sinking the white ball (a scratch) is a foul.</p>'+
  '<p>House rule for fouls and illegal breaks — your opponent gets ball in hand. Tap Move cue, then tap a clear spot. Aim in any direction, including backwards.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
- '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
+ '':houseRules)+
+ '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Side spin changes rail rebounds and slightly nudges the first object ball the other way. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
 function terms(){
- return '<p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
+ return '<p>Win online by legally sinking the 8 for 4 Gold and 5 XP. Up to five Arcade wins pay per New York day. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
 }
-function local(k){mode=k;room=null;start(Pool.rack(practiceMap))}
+let receipt=null,recorded=[],ticketTask=null
+const award=(op,data)=>sb.rpc('wbw_pool_award',{op,data},AbortSignal.timeout(25000))
+function openReward(){
+ receipt=null;recorded=[];ticketTask=null
+ if(mode!=='bot'||!owner||uid()!==owner)return
+ const current=epoch
+ ticketTask=award('start',{terrain:practiceMap,tier:bots[skill].toUpperCase()}).then(r=>{
+  if(epoch!==current)return
+  receipt=r?.id||null
+  if(!receipt)toast('Practice only · Rewards unavailable')
+  remember()
+ }).catch(()=>{if(epoch===current)toast('Practice only · Could not connect for rewards')})
+}
+async function rewardLine(){
+ const el=$('payout')
+ if(!el||!owner||uid()!==owner||mode==='local'||s.winner!==seat()||s.msg!=='8-ball pocketed'||s.house!==1)return
+ el.hidden=false
+ el.textContent='Checking Gold and XP…'
+ if(ticketTask&&mode==='bot')await ticketTask
+ if(!el.isConnected)return
+ const online=mode==='online',id=online?room.rack.id:receipt
+ if(!id){el.textContent='Practice · No reward ticket';return}
+ try{
+  const r=await award(online?'online':'finish',online?{id}:{id,shots:recorded})
+  if(!el.isConnected)return
+  el.textContent=r?.status==='paid'?'+'+r.gold+' Gold · +'+r.xp+' XP':r?.status==='capped'?'Daily Arcade reward limit reached':'No Arcade reward for this rack'
+ }catch{
+  if(!el.isConnected)return
+  el.innerHTML=button('retryPay','Check reward again')
+  $('retryPay').onclick=rewardLine
+ }
+}
+
+function local(k){mode=k;room=null;start(Pool.rack(practiceMap));openReward();remember()}
 function start(state){
  screen('match');winRecorded=false;replay=null
  people=mode==='online'?[room.rack.a,room.rack.b]:mode==='bot'?['You',bots[skill]+' · Bot']:['Player 1','Player 2']
@@ -63,40 +112,63 @@ const can=()=>page==='match'&&!paused&&!missing&&mine()
 function setShot(next){
  stroke=null;locked=false;s=next;Art.setup(s.map,cue,radius());paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
  balls=s.balls.slice()
- if(s.hand){
-  let [x,y]=balls[0].map(Math.round)
-  if(!Pool.legal(balls,x,y,Pool.maps[s.map],radius())){
-   let best=Infinity
-   for(let a=radius();a<=360-radius();a+=4)for(let b=radius();b<=720-radius();b+=4){
-    const d=(x-a)**2+(y-b)**2
-    if(d<best&&Pool.legal(balls,a,b,Pool.maps[s.map],radius())){best=d;balls[0]=[a,b]}
-   }
-  }else balls[0]=[x,y]
- }
+ if(s.hand)balls[0]=Pool.placement(s)
  const [x,y]=balls[0],g=Pool.target(s)
  const dist=p=>Math.hypot(p[0]-x,p[1]-y)
- const p=balls.filter((p,i)=>p&&i&&(g<0?i!==8:Pool.group(i)===g)).sort((a,b)=>dist(a)-dist(b))[0]
+ const p=balls.filter((p,i)=>p&&i&&(!Pool.kitchen(s)||p[1]<=Pool.line)&&(g<0?i!==8:Pool.group(i)===g)).sort((a,b)=>dist(a)-dist(b))[0]
  angle=p?Math.atan2(p[1]-y,p[0]-x):-Math.PI/2
- hud();draw()
+ called=-1;pendingShot=null;waitingShot=null
+ hud();draw();remember()
  if(s.winner>=0){endCard();return}
  if(!mine()&&mode==='bot')queueBot()
 }
 function showFoul(){
- if(!s.hand||s.winner>=0)return
- const reason=s.msg==='Illegal break'?'Illegal break · Sink one or rail four':s.msg==='Scratch'?'Scratch · Cue ball pocketed':'Foul · '+s.msg
+ if(s.winner>=0)return
+ if(!s.hand){
+  if(Pool.mustCall(s)&&mine())flash('On the 8 · Tap your pocket',1900)
+  else if(s.house===1&&s.n===1&&s.solid<0&&s.msg==='Shoot again')flash('Both groups down · Table open',2200)
+  else if(s.solid>=0&&replay?.[0]?.solid===-1){
+   const group=s.side===s.solid?'solids':'stripes'
+   flash((mode==='local'?people[s.side]:mine()?'You':'Opponent')+' · '+group,2000)
+  }
+  return
+ }
+ const reason=s.msg==='Illegal break'?'Illegal break · Pocket one or rail four':s.msg==='Scratch'?'Scratch · White ball pocketed':'Foul · '+s.msg
  const who=mode==='local'?people[s.side]:mine()?'You':'Opponent'
- flash(reason+'\n'+who+' · Ball in hand',3000)
+ const kept=Pool.kitchen(s)&&replay?.[0]?.balls.some((p,i)=>i&&i!==8&&p&&!s.balls[i])
+ flash(reason+(kept?' · Balls stay down':'')+'\n'+who+' can place the white ball '+(Pool.kitchen(s)?'behind the line':'anywhere'),2800)
  $('flash').classList.add('foul')
 }
+let resumeAt=0,freezeAt=0,botAnimation=null
+function botTurn(){return page==='match'&&mode==='bot'&&s?.winner===-1&&s.side===1}
+let waitingShot=null
 function queueBot(){
  clearTimeout(botTimer)
- botTimer=setTimeout(bot,s.hand?2450:1100)
+ if(!document.hidden&&botTurn()&&!paused)botTimer=setTimeout(bot,Math.max(s.hand?2450:1100,resumeAt-performance.now()))
 }
 function bot(){
- if(page!=='match'||mode!=='bot'||paused||mine())return
- if(sheet.open||document.hidden){botTimer=setTimeout(bot,400);return}
- shoot(Pool.bot(s,skill))
+ if(!botTurn()||paused||document.hidden)return
+ if(sheet.open||performance.now()<resumeAt){botTimer=setTimeout(bot,Math.max(300,resumeAt-performance.now()));return}
+ const q=waitingShot||Pool.bot(s,skill);waitingShot=null;shoot(q)
 }
+function freezeBot(){
+ if(!botTurn())return
+ clearTimeout(botTimer)
+ if(!freezeAt)freezeAt=performance.now()
+}
+function wakeBot(){
+ if(!botTurn()||document.hidden)return
+ const time=performance.now()
+ resumeAt=time+3000
+ if(botAnimation&&freezeAt)botAnimation.delay+=resumeAt-Math.max(freezeAt,botAnimation.hold)
+ if(botAnimation)botAnimation.hold=resumeAt
+ freezeAt=0
+ if(!paused)queueBot()
+ flash('Table resumed · '+bots[skill]+' up next',1800)
+}
+document.addEventListener('visibilitychange',()=>document.hidden?freezeBot():wakeBot())
+addEventListener('pagehide',freezeBot)
+addEventListener('pageshow',e=>{if(e.persisted)wakeBot()})
 function hud(){
  const g=Pool.target(s),ready=can()
  $('info').classList.remove('warning')
@@ -105,28 +177,30 @@ function hud(){
   const left=s.balls.filter((b,k)=>b&&k&&Pool.group(k)===group).length
   node.innerHTML=esc(people[i])+(mode==='online'&&i===seat()?' · You':'')+'<span>'+(group<0?'Open table':left?(group?'Stripes':'Solids')+' · '+left+' left':'On the 8')+'</span>'
   node.classList.toggle('active',s.side===i)
-  if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent='Ball in hand'
+  if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent=Pool.kitchen(s)?'Behind the line':'Place anywhere'
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Aim · Pull back · Release':place?'Tap clear felt to place the white ball':goal
- if(mode==='local'&&s.n)hint=people[s.side]+' · '+hint
+ let hint=!s.n?'Break · Pocket one or rail four':place?(Pool.kitchen(s)?'Tap clear felt behind the gold line':'Tap clear felt to place the white ball'):goal
+ if(mode==='local'&&s.n&&!place)hint=people[s.side]+' · '+hint
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.hand&&!place&&s.winner<0){
   const reason=s.msg==='Missed all balls'?'Miss':s.msg==='No rail after contact'?'No rail':s.msg==='Wrong ball first'?'Wrong ball':s.msg
-  hint=reason+' · '+(mode==='local'?'P'+(s.side+1):mine()?'Your':'Their')+' ball in hand'
+  hint=mine()?(Pool.kitchen(s)?'Shoot forward · Move cue to reposition':'Move cue · Place white ball anywhere'):reason+' · Opponent places cue ball'
  }
+ if(ready&&!place&&Pool.mustCall(s))hint=called<0?'Call the 8 · Tap a pocket':('8 → '+pocketName(called)+' · Tap another to change')
  if(s.winner>=0)hint=people[s.winner]+' wins'
  $('info').dataset.hint=missing?'Reconnecting · Checking last shot…':paused?'Balls in motion…':hint
  for(const id of ['minus','plus','stroke','spin'])$(id).disabled=!ready
- $('stroke').disabled=!ready||place;meter()
+ $('stroke').disabled=!ready||place||Pool.mustCall(s)&&called<0;meter()
  $('how').hidden=mode==='online'&&s.hand&&ready
  $('hand').hidden=!s.hand||!ready;$('hand').textContent=place?'Aim':'Move cue'
  $('spin').textContent=spin[2]?'Jump':spin[0]||spin[1]?'◉ Spin':'◉ Spin & jump'
  $('spin').classList.toggle('tuned',spin.some(Boolean))
+ $('spin').setAttribute('aria-label','Spin and jump · '+(spin[0]||0)+' horizontal, '+(spin[1]||0)+' vertical, '+(spin[2]||0)+' jump')
 
 }
-const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],tip:spin,wind,drawback:stroke?.travel||0})
+const guide=(wind=0)=>({angle,modern:s.house===1,call:Pool.mustCall(s)?called:null,kitchen:Pool.kitchen(s),opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],tip:spin,wind,drawback:stroke?.travel||0})
 function draw(){
  if(page!=='match'||paused)return
  meter()
@@ -136,9 +210,11 @@ function draw(){
  info.classList.toggle('warning',!!wrong)
  if(stroke?.travel&&!s.n&&stroke.travel<55&&!wrong)info.textContent='Break · Sink one or rail four'
  if(contact?.short&&stroke?.travel&&s.n&&!wrong)info.textContent='Too soft to reach · Pull farther'
+ if(Pool.mustCall(s)&&called<0&&!place&&can()){info.textContent='Call the 8 · Tap a pocket';return}
  if(wrong){
   const g=Pool.target(s)
   const need=g<0?'a solid or stripe':g===2?'the 8':g?'stripes':'solids'
+  if(contact.zone){info.textContent='Shoot forward · Cross the gold line first';return}
   info.textContent='Foul risk · '+contact.hit+' first. Aim for '+need+'.'
  }
 }
@@ -170,7 +246,7 @@ function meter(){
  bar.classList.toggle('full',travel===100)
  bar.classList.toggle('edge',edge)
  $('reading').textContent=travel?(travel===100?'MAX ':'')+travel+'%':''
- $('coach').textContent=!ready?'':stroke?.kind==='keys'?'Enter to shoot':travel?'Lift to shoot':edge?'← Pull here':'← Pull & release'
+ $('coach').textContent=!ready?'':Pool.mustCall(s)&&called<0?'Call your pocket':stroke?.kind==='keys'?'Enter to shoot':travel?'Lift to shoot':edge?'← Pull here':'← Pull & release'
  const info=$('info')
  info.textContent=!ready?info.dataset.hint:travel?(stroke.kind==='keys'?'Esc to cancel':stroke.table?'Sweep to re-aim · Zero cancels':'Return to zero to cancel'):stroke?.kind==='turn'?(stroke.cue?'Aiming · Pull back to shoot':'Aiming · Lift to keep this line'):locked?'Pull anywhere · Sweep to re-aim':info.dataset.hint
 }
@@ -193,7 +269,8 @@ function track(e,kind){
   if(!active(ev))return
   // Some short touch drags arrive as down and up, with no move in between.
   // Process their turn, but never let a lift initiate a pull.
-  if(a.kind==='turn'&&a.finishTurn)a.finishTurn(ev)
+  // Keep the angle last painted during the drag. Lift coordinates jitter on phones.
+  if(a.kind==='turn'&&!a.moved&&a.finishTurn&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)>=8)a.finishTurn(ev)
   if(a.kind==='pull'){
    // The last sample can cancel power or finish a turn, never start a shot.
    if(a.travel&&a.stillPulled(ev))return commitPull(a)
@@ -204,7 +281,7 @@ function track(e,kind){
    angle=a.tapLine
   }
   if(kind==='place'&&a.valid)place=false
-  if(kind==='place'&&!a.valid)flash('Choose a clear spot')
+  if(kind==='place'&&!a.valid)flash(Pool.kitchen(s)?'Place behind the gold line':'Choose a clear spot')
   stroke=null;hud();draw()
  }
  return {a,el,active}
@@ -243,6 +320,7 @@ addEventListener('blur',release)
 addEventListener('resize',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
 $('aimLock').onclick=()=>{if(can()&&!place&&!stroke){locked=!locked;draw()}}
+$('hand').setAttribute('aria-label','Move cue ball')
 $('hand').onclick=()=>{if(can()&&!stroke){$('flash').hidden=true;locked=false;place=!place;hud();draw()}}
 function nudge(d){if(can()&&!stroke&&!place){angle+=d*.0028;draw()}}
 for(const [id,d] of [['minus',-1],['plus',1]]){
@@ -259,6 +337,11 @@ function grabTable(e){
  if(stroke){
   if(e.pointerType!=='touch'||stroke.kind==='keys')return
   release()
+ }
+ if(!place&&Pool.mustCall(s)){
+  const [x,y]=Art.point(e)
+  const hit=Pool.holes.findIndex(([u,v])=>Math.hypot(x-u,y-v)<29)
+  if(hit>=0){callPocket(hit);return}
  }
  const {a,el,active}=track(e,place?'place':'turn')
  a.table=true
@@ -313,13 +396,13 @@ function grabTable(e){
   let [x,y]=Art.point(ev)
   if(place){
    x=Math.round(x);y=Math.round(y)
-   a.valid=Pool.legal(balls,x,y,Pool.maps[s.map],radius())
+   a.valid=Pool.canPlace(s,x,y)
    if(a.valid){balls[0]=[x,y];draw()}
    return
   }
   if(ev===e){draw();return}
   const [back,side]=project(x,y)
-  if(Math.hypot(back,side)<(a.moved ? .5 : a.cue ? 1.5 : 3)&&a.kind!=='pull')return
+  if(Math.hypot(back,side)<(a.moved ? 1.15 : a.cue ? 1.5 : 3)&&a.kind!=='pull')return
   a.moved=true
   if(a.kind==='pull'){
    if(!sweeping(back,side)){
@@ -387,6 +470,7 @@ $('spin').onclick=()=>{
  function show(){
   $('tip').style.left=50+x*.42+'%';$('tip').style.top=50-y*.42+'%'
   $('readout').textContent=[y>5?'Follow':y< -5?'Draw':'',x>5?'Right':x< -5?'Left':''].filter(Boolean).join(' · ')||'Center'
+  if(x||y)$('readout').textContent+=' · '+Math.round(Math.hypot(x,y))+'%'
   $('height').textContent=h?h+'%':'Off'
   $('jumpTip').textContent=!h?(y< -5?'A firm, low hit keeps backspin longer.':y>5?'The cue ball rolls forward after contact.':Math.abs(x)>5?'Watch the angle off the cushion.':'Center is a good place to start.'):Pool.jumpTicks(power*10,h)<(radius()===16?45:39)?'Too low to clear a full ball. Increase power or jump.':'Mint dot marks landing. Leave room to take off and land.'
  }
@@ -394,8 +478,10 @@ $('spin').onclick=()=>{
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.onpointermove(e)}
  el.onpointermove=e=>{
   if(!el.hasPointerCapture(e.pointerId))return
-  const r=el.getBoundingClientRect(),a=e.clientX-r.x-r.width/2,b=r.y+r.height/2-e.clientY,k=Math.max(1,Math.hypot(a,b)/70)
-  x=Math.round(a*1.41/k);y=Math.round(b*1.41/k)
+  const r=el.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(.42*r.width),b=(r.top+r.height/2-e.clientY)/(.42*r.height)
+  const k=100/Math.max(1,Math.hypot(a,b))
+  x=Math.round(a*k);y=Math.round(b*k)
+  if(x*x+y*y>10000){if(Math.abs(x)>Math.abs(y))x-=Math.sign(x);else y-=Math.sign(y)}
   if(Math.abs(x)<6)x=0
   if(Math.abs(y)<6)y=0
   show()
@@ -414,14 +500,28 @@ function animate(before,q,review=false,travel){
  const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
  const rolls=[],previous=sim.a.map(p=>p&&p.slice())
  const computer=!review&&mode==='bot'&&before.side===1
- const windup=travel!=null?55+travel*.28:computer?390:240
- let ticks=0,hit=false,film=[],endTick=0,focus=null
+ const move=before.hand&&travel==null?Math.hypot(q[2]-balls[0][0],q[3]-balls[0][1])>1?720:0:0
+ const windup=travel!=null?55+travel*.28:q.length===8?1450:computer?830:240
+ const timing={delay:0,hold:0}
+ if(computer)botAnimation=timing
+ let ticks=0,hit=false
+ const film=[],highlights=[]
+ const record=()=>({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z})
+ if(!review)film.push(record())
  paused=true;hud()
- const aim={opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
+ if(q.length===8)flash('8 ball · '+pocketName(q[7]),move+windup+550)
+ const aim={modern:before.house===1,call:q[7],kitchen:Pool.kitchen(before),opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
-   const elapsed=now-start-windup
+   if(computer&&(document.hidden||freezeAt||now<timing.hold)){requestAnimationFrame(frame);return}
+   const elapsed=now-start-windup-move-timing.delay
+   if(move&&elapsed< -windup){
+    const k=Math.max(0,Math.min(1,(elapsed+windup+move)/move)),a=sim.a.slice()
+    a[0]=k<.48?balls[0]:sim.a[0]
+    Art.draw(a,{...aim,place:true},Math.sin(k*Math.PI)*25)
+    requestAnimationFrame(frame);return
+   }
    if(elapsed<0){
     const t=Math.max(0,1+elapsed/windup)
     // Show the bot drawing the cue before the shorter forward stroke.
@@ -438,15 +538,15 @@ function animate(before,q,review=false,travel){
      if(k===1){
       if(i){
        sunk.push(name(i))
-       if(!review){focus=[x,y];endTick=ticks}
+       if(!review)highlights.push({i,x,y,t:ticks,frames:film.slice()})
       }
       const [u,w]=Pool.holes.find(([u,w])=>Math.hypot(x-u,y-w)<radius()+10)||[x,y]
       falls.push({i,x,y,u,w,at:now})
       if(!review)flash(!i?'Scratch!':sunk.length>1?sunk.length+' down!':name(i)+' down!')
      }
     }
-    if(!review&&ticks%3===0&&(!focus||ticks<endTick+18)){
-     film.push({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z})
+    if(!review&&ticks%3===0){
+     film.push(record())
      if(film.length>49)film.shift()
     }
     sim.events.length=0
@@ -459,12 +559,13 @@ function animate(before,q,review=false,travel){
     else if(step)rolls[i]=null
     previous[i]=p.slice()
    })
-   Art.draw(sim.a,null,sim.z,drop,rolls)
+   Art.draw(sim.a,q.length===8?{mark:q[7]}:null,sim.z,drop,review?null:rolls)
    if(done&&!drop.length){
     volume(.18)
+    if(computer)botAnimation=null
     const result=sim.finish()
-    const title=result.winner===before.side?'Lights out!':sunk.length>=2?'Double trouble':sunk.length&&q[6]>70?'Air superiority':sunk.length&&Math.abs(q[5])>75?'English lesson':''
-    if(focus&&!review&&!result.hand&&title&&result.winner!==1-before.side&&!sheet.open&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const title=result.winner===before.side?'Lights out!':sunk.length>2?sunk.length+' down!':sunk.length===2?'Double trouble':sunk.length&&q[6]>70?'Air superiority':sunk.length&&Math.abs(q[5])>75?'English lesson':''
+    if(highlights.length&&!review&&title&&(!result.hand||sunk.length>=2)&&(result.winner!==1-before.side||sunk.length>=2)&&!sheet.open&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
      const clip=$('clip')
      $('cliptitle').textContent=title
      $('cliptext').textContent=sunk.join('  ◆  ')
@@ -472,26 +573,35 @@ function animate(before,q,review=false,travel){
      let ended=false
      const footage=$('footage'),ctx=footage.getContext('2d'),when=performance.now()
      const horiz=$('table').width>1500
-     const xx=horiz?focus[1]+24:focus[0]+24,yy=horiz?384-focus[0]:focus[1]+24
-     const cx=Math.max(108,Math.min(horiz?660:300,xx)),cy=Math.max(89,Math.min(horiz?319:679,yy))
-     let dropHit=false
+     const segment=highlights.length>1?1170:1650
+     let last=-1,dropHit=false
      function end(){
       if(ended)return
-      ended=true
+      ended=true;clip.onclick=null
       if(token===epoch){clip.hidden=true;Art.draw(result.balls,null)}
       resolve(result)
      }
      function take(now){
       if(ended)return
-      if(token!==epoch||now-when>1850||sheet.open||horiz!==($('table').width>1500))return end()
-      const t=Math.max(0,(now-when)/1540),f=film[Math.min(film.length-1,Math.floor(t*film.length))]
-      if(f){
-       Art.draw(f.a,null,f.z)
-       const scale=1-.18*Math.min(t,1)
-       ctx.fillStyle='#07131d';ctx.fillRect(0,0,648,534)
-       ctx.drawImage($('table'),3*(cx-108*scale),3*(cy-89*scale),648*scale,534*scale,0,0,648,534)
-       if(f.t>=endTick&&!dropHit){Sfx.hit(1,3,focus[0]);dropHit=true}
+      const index=Math.max(0,Math.floor((now-when)/segment)),focus=highlights[index]
+      if(token!==epoch||!focus||sheet.open||horiz!==($('table').width>1500))return end()
+      if(index!==last){
+       dropHit=false;last=index
+       $('cliptext').textContent=(highlights.length>1?(index+1)+' / '+highlights.length+'  ·  ':'')+focus.i+'  ·  '+name(focus.i)
       }
+      const t=Math.max(0,(now-when)/segment-index)
+      const frames=focus.frames,f=frames[Math.min(frames.length-1,Math.floor(t/.78*frames.length))]
+      const [hx,hy]=Pool.holes.find(([u,v])=>Math.hypot(u-focus.x,v-focus.y)<radius()+10)||[focus.x,focus.y]
+      const fall=Math.min(1,Math.max(0,(t-.78)/.16))
+      const [x,y]=t<.78?(f.a[focus.i]||[focus.x,focus.y]):[focus.x+(hx-focus.x)*fall,focus.y+(hy-focus.y)*fall]
+      const a=f.a.slice(),drops=[]
+      if(t>=.78){a[focus.i]=null;drops.push([focus.i,x,y,fall])}
+      Art.draw(a,null,f.z,drops)
+      const scale=1-.2*t,xx=horiz?y+24:x+24,yy=horiz?384-x:y+24
+      const cx=Math.max(108*scale,Math.min((horiz?768:408)-108*scale,xx))
+      const cy=Math.max(89*scale,Math.min((horiz?408:768)-89*scale,yy))
+      ctx.drawImage($('table'),3*(cx-108*scale),3*(cy-89*scale),648*scale,534*scale,0,0,648,534)
+      if(fall>0&&!dropHit){Sfx.hit(1,3,focus.x);dropHit=true}
       requestAnimationFrame(take)
      }
      clip.onclick=end;requestAnimationFrame(take)
@@ -504,7 +614,16 @@ function animate(before,q,review=false,travel){
  })
 }
 async function shoot(q,travel){
+ if(Pool.mustCall(s)&&q.length===7){
+  if(called<0){hud();draw();flash('Tap a pocket for the 8 first');return}
+  q=[...q,called]
+ }
+ if(Pool.kitchen(s)&&Pool.opening(s,q)<0){
+  hud();draw();flash('Shoot forward · Cross the line before hitting a ball inside',2400)
+  return
+ }
  const tag=epoch,before=s,online=mode==='online'
+ if(!online){pendingShot=q;remember()}
  read++;replay=[s,q]
  const result=online?rpc('shoot',rackArgs(q)).catch(()=>null):null
  const next=await animate(s,q,false,travel)
@@ -516,7 +635,7 @@ async function shoot(q,travel){
   paused=false
   if(!r){missing=true;hud();poll();return}
   receive(r,true)
- }else{setShot(next);showFoul()}
+ }else{if(mode==='bot')recorded.push(q);setShot(next);showFoul()}
 }
 function playBack(){
  if(!replay||paused)return
@@ -526,7 +645,9 @@ function playBack(){
 function endCard(){
  unlock()
  modal('<small>The Rusty Lung · Rack complete</small><h3>'+esc(people[s.winner])+' wins</h3><p>'+esc(s.msg)+' · '+s.n+' shots</p>'+
+ '<p id="payout" hidden></p>'+
  (mode==='online'?button('leave','See table','gold'):button('again','Rack ’em up','gold')+button('leave','Back to the Lung'))+(replay?button('replay','Watch final shot'):''),'View table')
+ rewardLine()
  if($('again'))$('again').onclick=()=>local(mode)
  if($('replay'))$('replay').onclick=playBack
  $('leave').onclick=back
@@ -565,7 +686,7 @@ function showList(r){
  list=r
  $('yourRooms').hidden=!r.rooms.some(x=>x.mine)
  const n=r.rooms.filter(x=>!x.mine).length
- $('findState').textContent=n?n+' open '+(n===1?'table':'tables')+' · Join or host':'Join or host a table'
+ $('findState').textContent=n?n+' open '+(n===1?'table':'tables')+' · Join or host':'Browse open tables'
  $('network').textContent=amount(r.gold||0).replace('Free','0 Gold')+' available'+(r.eligible?'':' · Free tables only')
  for(const id of ['mine','open']){
   const rows=r.rooms.filter(v=>v.mine===(id==='mine'))
@@ -600,7 +721,7 @@ function renderRoom(){
   if(round!==b.r){round=b.r;h+='<h2>'+(2**round===r.cap?'Final':'Round '+round)+'</h2>'}
   h+='<div class="bracket"><div class="item"><div class="'+(b.w===0?'win':'')+'">'+esc(b.a)+'</div>vs<div class="'+(b.w===1?'win':'')+'">'+esc(b.b)+'</div></div><span class="sub">'+(b.w==null?'Playing':esc(b.w?b.b:b.a)+' won · '+esc(b.reason))+'</span></div>'
  }
- $('room').innerHTML=h+'<details><summary>Table rules</summary>'+terms()+'</details>'
+ $('room').innerHTML=h+'<details><summary>Table rules</summary>'+(open||k?.s?.house===1?houseRules:'')+terms()+'</details>'
  if($('join'))$('join').onclick=()=>confirmSeat('join',r)
  if($('play'))$('play').onclick=()=>{start(k.s);if(k.prev&&k.q)replay=[k.prev,k.q]}
  if($('cancel'))$('cancel').onclick=()=>confirmAction('cancel')
@@ -657,10 +778,30 @@ async function act(action,params){
  if($('ok')){$('ok').disabled=true;$('ok').textContent='Checking…'}
  try{
   const r=await rpc(action,params)
-  if(epoch===token)showRoom(r)
+  if(epoch===token){
+   const a=restoreId;restoreId=null;showRoom(r)
+   if(a&&a.id===r.id){
+    const k=r.rack
+    if(r.state==='live'&&k&&k.result==null&&r.mine&&k.id===a.rack){
+     start(k.s);restoreAim(a)
+     if(k.prev&&k.q)replay=[k.prev,k.q]
+     if(s.hand)showFoul()
+    }else clearTable()
+   }
+  }
  }catch(e){
   if(token!==epoch)return
   const safe=/Not enough spendable Gold|Table changed|Table unavailable|Only verified human accounts may wager|Table expired|Table limit reached|Finish an existing match first|Rack changed/i.exec(e.message)
+  if(restoreId){
+   const active=restoreId;restoreId=null
+   if(safe)clearTable()
+   else{
+    modal('<h3>Reconnect to your table</h3><p>Could not confirm the latest turn.</p>'+button('retryTable','Retry','gold'),'Back to lobby')
+    $('retryTable').onclick=()=>{sheet.close();resume(active)}
+    $('dismiss').onclick=()=>{clearTable();sheet.close()}
+    return
+   }
+  }
   if(safe){sheet.close();toast(safe[0]);return}
   if($('ok')){$('ok').disabled=false;$('ok').textContent='Retry same request'}
   toast('Couldn’t confirm. Check Your games before creating another.')
@@ -730,7 +871,7 @@ function chat(){
 }
 $('chat').onclick=chat
 const bgm=new Audio(),themeKey='pool-v1-'+(owner||'guest')
-const bots=["Gloop","Musty","ConX"]
+const bots=["Squire","Knight","Warlord"]
 let skill=1
 let music=true,level=1,cue=0,winRecorded=false,practiceMap=0
 try{music=localStorage.poolMusic!=='off';level=Math.min(6,Math.max(1,Number(localStorage[themeKey])||1));cue=Number(localStorage[themeKey+'-cue'])||0}catch{}
@@ -743,19 +884,46 @@ function volume(v){
    const ctx=Sfx.ctx,source=ctx.createMediaElementSource(bgm)
    mixer=ctx.createGain();source.connect(mixer).connect(ctx.destination);bgm.volume=1
   }
-  if(mixer)mixer.gain.setTargetAtTime(v,Sfx.ctx.currentTime,.06)
+  if(mixer){mixer.gain.cancelScheduledValues(Sfx.ctx.currentTime);mixer.gain.setTargetAtTime(v,Sfx.ctx.currentTime,.06)}
   else bgm.volume=v
  }catch{}
 }
+let fading=false,musicTry=0
+function stopMusic(){
+ musicTry++;fading=false;bgm.pause()
+}
 function playMusic(){
- if(!music||document.hidden||!bgm.paused)return
+ if(!music||document.hidden||!bgm.paused||fading)return
  if(!bgm.src)bgm.src='billiards.mp3'
- volume(.18)
- bgm.play().catch(()=>{})
+ const token=++musicTry
+ fading=true
+ volume(0)
+ if(mixer)mixer.gain.value=0
+ bgm.play().then(()=>{
+  if(token!==musicTry)return
+  fading=false
+  if(mixer){
+   const param=mixer.gain,t=Sfx.ctx.currentTime
+   param.cancelScheduledValues(t);param.setValueAtTime(0,t);param.linearRampToValueAtTime(.18,t+1.1)
+  }else{
+   const start=performance.now()
+   function ramp(t){
+    if(token!==musicTry||bgm.paused||mixer)return
+    const k=Math.max(0,Math.min(1,(t-start)/1100))
+    bgm.volume=.18*k;if(k<1)requestAnimationFrame(ramp)
+   }
+   requestAnimationFrame(ramp)
+  }
+ }).catch(()=>{if(token===musicTry)fading=false})
 }
 addEventListener('pointerdown',playMusic,{passive:true})
-document.addEventListener('visibilitychange',()=>document.hidden?bgm.pause():playMusic())
-addEventListener('pagehide',()=>bgm.pause())
+document.addEventListener('visibilitychange',()=>document.hidden?stopMusic():playMusic())
+addEventListener('pagehide',stopMusic)
+try{
+ const at=Number(sessionStorage.getItem('wbw:pool:arrival'))
+ sessionStorage.removeItem('wbw:pool:arrival')
+ if(music&&Date.now()-at<30000){bgm.preload='auto';bgm.src='billiards.mp3';playMusic()}
+}catch{}
 function menu(){
  const online=mode==='online',active=page==='match'
  modal('<small>The Rusty Lung · Cue level '+level+'</small><h3>'+(active?mapName(s):'Your locker')+'</h3>'+
@@ -764,7 +932,7 @@ function menu(){
  '<div class="split">'+button('music','Music '+(music?'on':'off'))+button('effects','Effects '+(Sfx.on?'on':'off'))+'</div>'+
  '<h2>Choose your cue</h2><div id="cues">'+Art.colors.map((c,i)=>'<button aria-label="'+['Maple','Jade','Burgundy','Cobalt','Amethyst','Imperial'][i]+'" data-color="'+i+'" '+(i>=level?'disabled':'')+'><span style="background:'+c+'"></span>'+(i>=level?'Lv '+(i+1):cue===i?'✓':'')+'</button>').join('')+'</div><p class="fine">Each win against a bot or an online opponent unlocks a new finish on this device. Every cue plays the same.</p>'+
  (active?button('leave',online?'Return to table room':'Leave practice')+(online&&room.rack.result==null&&!paused?button('resign','Resign this rack','danger'):''):''))
- $('music').onclick=()=>{music=!music;try{localStorage.poolMusic=music?'on':'off'}catch{}if(music)playMusic();else bgm.pause();menu()}
+ $('music').onclick=()=>{music=!music;try{localStorage.poolMusic=music?'on':'off'}catch{}if(music)playMusic();else stopMusic();menu()}
  $('effects').onclick=()=>{Sfx.toggle();menu()}
  $('book').onclick=rules
  $('cues').querySelectorAll('button').forEach(b=>b.onclick=()=>{cue=+b.dataset.color;try{localStorage[themeKey+'-cue']=cue}catch{}if(active)Art.setup(s.map,cue,radius());draw();menu()})
@@ -789,19 +957,80 @@ function unlock(){
   localStorage[themeKey]=++level
  }catch{}
 }
+function rankButtons(){
+ const badges=['M7 9L20 14L33 9L31 23L20 31L9 23ZM11 16L20 21L29 16','M9 31H31L28 23L29 13L21 6L21 11L10 18L13 22L20 20L14 27ZM23 15H24','M5 12L13 18L20 7L27 18L35 12L31 27H9ZM10 31H30']
+ return '<div id="rivals">'+bots.map((name,i)=>'<button id="ai'+i+'" aria-pressed="'+(i===skill)+'"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40"><path d="'+badges[i]+'" stroke="#f6d697" fill="#c2924e33" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><b>'+name+'</b><span>'+(owner?['1 Gold · 2 XP','3 Gold · 3 XP','4 Gold · 5 XP']:['Easy','Medium','Hard'])[i]+'</span></button>').join('')+'</div>'
+}
+function showRanks(){
+ $('rankChoice').innerHTML=rankButtons()
+ bots.forEach((name,i)=>$('ai'+i).onclick=()=>{skill=i;showRanks()})
+}
+showRanks()
 function practice(m){
  const ai=m==='bot'
- const pick=ai?'<div id="rivals">'+bots.map((name,i)=>'<button id="ai'+i+'" aria-pressed="'+(i===skill)+'"><img src="'+faces[[5,8,2][i]]+'" alt=""><b>'+name+'</b><span>'+['Easy','Medium','Hard'][i]+'</span></button>').join('')+'</div>':'<p>Two players take turns on this device.</p>'
- modal('<small>Free game · No wagers</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
- if(ai)bots.forEach((_,i)=>$('ai'+i).onclick=()=>{
-  skill=i;bots.forEach((_,j)=>$('ai'+j).setAttribute('aria-pressed',String(i===j)))
- })
+ const pick=ai?'<p>'+bots[skill]+' · '+['Easy','Medium','Hard'][skill]+'</p>':'<p>Two players take turns on this device.</p>'
+ modal('<small>Free game · No wagers</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Wins pay Gold and XP. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
  Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
 }
 $('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')
-const invite=location.hash.slice(1)
+// Keep one active table per account. Only the server restores an online rack.
+const saveKey='wbw:pool:active:1:'+(owner||'guest')
+let pendingShot=null,restoreId=null
+addEventListener('keydown',ev=>{
+ if(page==='match'&&Pool.mustCall(s)&&!sheet.open&&/^[1-6]$/.test(ev.key))callPocket(+ev.key-1)
+})
+function clearTable(){
+ try{localStorage.removeItem(saveKey)}catch{}
+}
+function remember(){
+ if(page!=='match'||!s||uid()!==owner)return
+ if(s.winner>=0)return clearTable()
+ const active={at:Date.now(),mode,called,angle,spin,point:balls[0],n:s.n}
+ if(mode==='online'){active.id=room.id;active.rack=room.rack.id}
+ else Object.assign(active,{skill,state:s,shot:pendingShot,receipt,recorded})
+ try{localStorage.setItem(saveKey,JSON.stringify(active))}catch{}
+}
+function readTable(){
+ try{
+  const a=JSON.parse(localStorage.getItem(saveKey))
+  if(a&&a.at>Date.now()-86400000&&['online','bot','local'].includes(a.mode))return a
+ }catch{}
+}
+function restoreAim(a){
+ if(a.n!==s.n||!mine()||!Number.isFinite(a.angle))return
+ if(s.hand&&a.point?.length===2&&a.point.every(Number.isInteger)&&Pool.canPlace(s,...a.point))balls[0]=a.point
+ if(Pool.mustCall(s)&&Number.isInteger(a.called)&&a.called>=0&&a.called<6)called=a.called
+ angle=a.angle
+ if(a.spin?.length===3&&a.spin.every(Number.isInteger)&&Math.hypot(a.spin[0],a.spin[1])<=100&&a.spin[2]>=0&&a.spin[2]<=100)spin=a.spin
+ hud();draw();remember()
+}
+function resume(a){
+ if(a.mode==='online'){
+  restoreId=a
+  act('watch',{id:a.id})
+  return
+ }
+ try{
+  const interrupted=a.shot&&a.mode==='bot'&&a.state?.side===1
+  const state=a.shot&&!interrupted?Pool.resolve(a.state,a.shot):a.state
+  if(state?.house!==1||state.balls?.length!==16||!Pool.maps[state.map]||!bots[a.skill])throw Error()
+  receipt=a.receipt||null;recorded=a.recorded||[]
+  if(a.shot&&!interrupted&&a.mode==='bot')recorded.push(a.shot)
+  mode=a.mode;skill=a.skill;practiceMap=state.map;start(state);restoreAim(a);wakeBot()
+  if(interrupted){
+   waitingShot=a.shot;pendingShot=a.shot;remember()
+  }else if(a.shot)replay=[a.state,a.shot]
+  if(state.hand)showFoul()
+ }catch{clearTable();lobby()}
+}
+addEventListener('pagehide',remember)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
+
+const invite=location.hash.slice(1),saved=readTable()
+
 lobby()
-if(/^[0-9a-f-]{36}$/.test(invite)){
+if(saved&&(!invite||saved.id===invite))resume(saved)
+else if(/^[0-9a-f-]{36}$/.test(invite)){
  history.replaceState(null,'','#'+invite)
  if(owner)act('watch',{id:invite})
  else modal('<h3>Table invitation</h3><p>Sign in to WBW, then reopen your invite link to see the table.</p>'+button('signin','Sign in','gold'))

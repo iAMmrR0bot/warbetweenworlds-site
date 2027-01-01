@@ -11,7 +11,7 @@ const Pool=(()=>{
    const a=[[180,531]],ids=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15]
    let j=0
    for(let i=0;i<5;i++)for(let k=0;k<=i;k++)a[ids[j++]]=[180+(2*k-i)*16.08,205-i*27.85]
-   return {map,radius:R,balls:a,side:0,solid:-1,n:0,winner:-1,hand:false,msg:'Break the rack'}
+   return {house:1,map,radius:R,balls:a,side:0,solid:-1,n:0,winner:-1,hand:false,msg:'Break the rack'}
  }
  const legal=(a,x,y,map=maps[0],R=16)=>!map.posts.some(([u,v,r])=>(x-u)**2+(y-v)**2<(r+R+.1)**2)&&x>=R&&x<=W-R&&y>=R&&y<=H-R&&!holes.some(([u,v])=>(u-x)**2+(v-y)**2<(R+9)**2)&&!a.some((p,i)=>i&&p&&(p[0]-x)**2+(p[1]-y)**2<(R===12?580:(2*R+.08)**2))
  function spot(a,y,map=maps[0],R=16){
@@ -27,15 +27,38 @@ const Pool=(()=>{
    const g=+(s.solid!==s.side)
    return s.balls.some((p,i)=>p&&i&&group(i)===g)?g:2
  }
+ // Match the line painted on the felt. Ball centers on the line are playable.
+ const line=531
+ const kitchen=s=>s.house===1&&s.hand&&s.msg==='Scratch'
+ const canPlace=(s,x,y)=>(!kitchen(s)||y>line)&&legal(s.balls,x,y,maps[s.map||0],s.radius||12)
+ function placement(s){
+   const [x,y]=s.balls[0].map(Math.round)
+   if(canPlace(s,x,y))return [x,y]
+   let best=Infinity,point
+   for(let b=kitchen(s)?line+1:12;b<=708;b+=4)for(let a=12;a<=348;a+=4){
+    const d=(x-a)**2+(y-b)**2
+    if(d<best&&canPlace(s,a,b)){best=d;point=[a,b]}
+   }
+   return point
+ }
+ const mustCall=s=>s.house===1&&s.n>0&&s.winner===-1&&target(s)===2
+ // Side spin transfers a small tangential impulse. Cap by contact friction
+ // and the remaining slip so a grazing hit cannot launch the object ball.
+ function throwSpeed(english,normal,speed){
+   return Math.sign(english)*Math.min(.042*normal,Math.abs(english)*speed/4)
+ }
  function fire(s,q){
    if(s.winner!==-1||!q.every(Number.isInteger)||q[1]<1||q[1]>1000)throw Error('Invalid shot')
    const R=s.radius||12,D=2*R,map=maps[s.map||0],a=s.balls.map(p=>p&&p.slice()),v=Array.from({length:16},()=>[0,0]),before=target(s)
+   const restricted=kitchen(s)
+   if(restricted&&(q[3]<=line||q[0]>=0||q[0]<=-314160))throw Error('Place behind the line and shoot forward')
    if(s.hand){
      if(!legal(a,q[2],q[3],map,R))throw Error('Move the cue ball clear of the other balls')
      a[0]=[q[2],q[3]]
    }
    const sx=q[4]??0,sy=q[5]??0,jump=q[6]??0
-   if(![4,7].includes(q.length)||sx*sx+sy*sy>10000||jump<0||jump>100)throw Error('Invalid shot')
+   if(mustCall(s)?q.length!==8||q[7]<0||q[7]>5:![4,7].includes(q.length))throw Error('Call a pocket for the 8')
+   if(sx*sx+sy*sy>10000||jump<0||jump>100)throw Error('Invalid shot')
    let english=sx*.00165,z=0,flight=jumpTicks(q[1],jump)
    const angle=q[0]/100000,force=q[1]*.0084*(R===16&&!s.n?1.34:1)
    v[0]=[Math.cos(angle)*force,Math.sin(angle)*force]
@@ -43,7 +66,7 @@ const Pool=(()=>{
    // A solid sphere loses 2/7 of the relative slip before rolling.
    let rollX=v[0][0]*sy*.0125,rollY=v[0][1]*sy*.0125
    const rails=new Set()
-   let tick=0,first=0,rail=false,quiet=false
+   let eightPocket=-1,crossed=false,blocked=false,tick=0,first=0,rail=false,quiet=false
    const drop=[],events=[]
    function step(){
      tick++;quiet=true
@@ -58,6 +81,7 @@ const Pool=(()=>{
        if(!sub){b[0]+=map.ax*(i===0&&z>0&&map===maps[1]?9:1);b[1]+=map.ay}
        p[0]+=b[0]*.5;p[1]+=b[1]*.5
        if(holes.some(([x,y])=>(p[0]-x)**2+(p[1]-y)**2<(R===16?620:433))){
+         if(i===8)eightPocket=holes.findIndex(([x,y])=>(p[0]-x)**2+(p[1]-y)**2<(R===16?620:433))
          drop.push(i);a[i]=null;events.push([i,1,Math.hypot(...b),p[0],p[1]]);continue
        }
        for(const [u,w,r] of map.posts){
@@ -79,6 +103,7 @@ const Pool=(()=>{
          }
        }
      }
+     if(restricted&&!first&&a[0]&&a[0][1]<line)crossed=true
      for(let i=0;i<16;i++)if(a[i])for(let j=i+1;j<16;j++)if(a[j]){
        let dx=a[j][0]-a[i][0],dy=a[j][1]-a[i][1],d=dx*dx+dy*dy
        if(d+(!i?z*z:0)>=D*D||d<.000001)continue
@@ -88,7 +113,13 @@ const Pool=(()=>{
        a[i][0]-=dx*move;a[i][1]-=dy*move;a[j][0]+=dx*move;a[j][1]+=dy*move
        if(impulse<=0)continue
        if(i===0&&!first){
-         first=j;flight=z=0
+         if(s.house===1&&english){
+           const w=throwSpeed(english,impulse,force)
+           v[0][0]-=dy*w;v[0][1]+=dx*w
+           v[j][0]+=dy*w;v[j][1]-=dx*w
+           english-=2.5*w/force
+         }
+         first=j;flight=z=0;blocked=restricted&&!crossed&&s.balls[j][1]>line
 
        }
        v[i][0]-=dx*impulse;v[i][1]-=dy*impulse;v[j][0]+=dx*impulse;v[j][1]+=dy*impulse
@@ -109,9 +140,9 @@ const Pool=(()=>{
            rollX-=2.5*x*f;rollY-=2.5*y*f
          }
        }
+       a[i][0]=Math.max(R,Math.min(W-R,a[i][0]));a[i][1]=Math.max(R,Math.min(H-R,a[i][1]))
        if(sliding||(!i&&z))continue
        const speed=Math.sqrt(b[0]*b[0]+b[1]*b[1])
-       a[i][0]=Math.max(R,Math.min(W-R,a[i][0]));a[i][1]=Math.max(R,Math.min(H-R,a[i][1]))
        if(speed<=.0105){b[0]=0;b[1]=0;if(!i&&rollX*rollX+rollY*rollY<.0002)rollX=rollY=0}
        else {const drag=1-(speed<.2?.0105:.0068)/speed;b[0]*=drag;b[1]*=drag;if(!i){rollX*=drag;rollY*=drag}}
      }
@@ -119,29 +150,53 @@ const Pool=(()=>{
    }
    function finish(){
      const out=drop.includes(8),scratch=drop.includes(0)
+     if(blocked)throw Error('Cross the line before hitting a ball inside')
      const foul=scratch?'Scratch':!first?'Missed all balls':
        !s.n?(!drop.length&&rails.size<4?'Illegal break':''):
        (before<0?first===8:group(first)!==before)?'Wrong ball first':
-       !rail&&!drop.length?'No rail after contact':''
+       out&&mustCall(s)&&eightPocket!==q[7]?'Wrong pocket for the 8':!rail&&!drop.length?'No rail after contact':''
      let winner=-1,solid=s.solid,side=s.side,keep=false
      if(out&&s.n>0)winner=before===2&&!foul?side:1-side
      if(out&&!s.n)a[8]=spot(a,197,map,R)
+     if(s.house===1&&!foul&&solid<0){
+       const low=drop.some(i=>i>0&&i<8),high=drop.some(i=>i>8)
+       if(low!==high)solid=low?side:1-side
+     }
      if(!foul)for(const i of drop)if(i!==0&&i!==8){
-       if(solid<0&&s.n)solid=i<8?side:1-side
+       if(s.house!==1&&solid<0&&s.n)solid=i<8?side:1-side
        if(solid<0||(solid===side)===(i<8))keep=true
      }
      if(!a[0])a[0]=spot(a,540,map,R)
      const msg=winner>=0?(winner===side?'8-ball pocketed':foul||'Early 8-ball'):foul||(!s.n&&out?'8-ball re-spotted':keep?'Shoot again':'Turn over')
      if(winner===-1&&!keep)side=1-side
-     return {...(s.radius?{radius:R}:{}),map:s.map||0,balls:a.map(p=>p&&p.map(t=>Math.round(t*1000)/1000)),n:s.n+1,side,solid,winner,hand:!!foul&&winner===-1,msg}
+     return {...(s.house===1?{house:1}:{}),...(s.radius?{radius:R}:{}),map:s.map||0,balls:a.map(p=>p&&p.map(t=>Math.round(t*1000)/1000)),n:s.n+1,side,solid,winner,hand:!!foul&&winner===-1,msg}
    }
-   return {a,v,events,step,finish,get z(){return z}}
+   return {a,v,events,step,finish,get first(){return first},get blocked(){return blocked},get z(){return z}}
  }
  function resolve(s,q){const sim=fire(s,q);while(!sim.step()){}return sim.finish()}
+ // Check the actual path through first contact, including spin, jump, slope and rebounds.
+ function opening(s,q){
+   if(q[0]>=0||q[0]<=-314160||q[3]<=line)return -1
+   const sim=fire(s,mustCall(s)&&q.length===4?[...q,0,0,0,0]:q)
+   while(!sim.first&&sim.a[0]&&!sim.step()){}
+   return sim.blocked?-1:sim.first
+ }
  function bot(s,difficulty=1){
-   const R=s.radius||12,D=2*R,map=maps[s.map||0],a=s.balls,g=target(s),cue=a[0],options=[]
+   // Decide the pocket from the intended line before the accuracy error or simulation.
+   let pocket=0
+   const q=plan(s,difficulty,index=>{pocket=index})
+   q[0]=Math.round(Math.atan2(Math.sin(q[0]/1e5),Math.cos(q[0]/1e5))*1e5)
+   return mustCall(s)?[...q,0,0,0,pocket]:q
+ }
+ function plan(s,difficulty,call){
+   const R=s.radius||12,D=2*R,map=maps[s.map||0],a=s.balls,g=target(s),cue=s.hand?placement(s):a[0],options=[]
    function clear(from,to,omit){
      const dx=to[0]-from[0],dy=to[1]-from[1],d=dx*dx+dy*dy
+     if(!d)return false
+     for(const [x,y,r] of map.posts){
+       const t=Math.max(0,Math.min(1,((x-from[0])*dx+(y-from[1])*dy)/d))
+       if((x-from[0]-dx*t)**2+(y-from[1]-dy*t)**2<(R+r)**2)return false
+     }
      return !a.some((p,j)=>{
        if(j===0||!p||j===omit)return false
        const t=Math.min(1,Math.max(0,((p[0]-from[0])*dx+(p[1]-from[1])*dy)/d))
@@ -150,20 +205,71 @@ const Pool=(()=>{
    }
    if(!s.n)return [-156000,980,...cue.map(Math.round)]
    a.forEach((p,i)=>{
-     if(!p||!i||(g===-1?i===8:group(i)!==g))return
+     if(!p||!i||(kitchen(s)&&p[1]>line)||(g===-1?i===8:group(i)!==g))return
      const dir=(u,v)=>Math.atan2(v-cue[1],u-cue[0])
-     options.push([clear(cue,p,i)?1200:2000,dir(...p),630])
-     for(const [u,v] of holes){
+     const nearest=holes.map(([x,y])=>Math.hypot(x-p[0],y-p[1]))
+     options.push([clear(cue,p,i)?1200:2000,dir(...p),630,nearest.indexOf(Math.min(...nearest))])
+     for(const [index,[u,v]] of holes.entries()){
        const d=Math.hypot(u-p[0],v-p[1]),nx=(u-p[0])/d,ny=(v-p[1])/d
-       const aim=[p[0]-D*nx,p[1]-D*ny],h=Math.hypot(aim[0]-cue[0],aim[1]-cue[1])
+       const aim=[p[0]-D*nx,p[1]-D*ny]
+       if(s.hand&&clear(p,[u,v],i)){
+        const candidates=[]
+        for(const back of [65,116,185,285,435,570]){
+         candidates.push([Math.round(aim[0]-nx*back),Math.round(aim[1]-ny*back)])
+        }
+        if(kitchen(s))for(const x of [38,92,150,210,268,322])candidates.push([x,558])
+        for(const pos of candidates){
+         if(!canPlace(s,...pos)||!clear(pos,aim,i))continue
+         const dx=aim[0]-pos[0],dy=aim[1]-pos[1],gap=Math.hypot(dx,dy)
+         if(gap<36||kitchen(s)&&dy>=0)continue
+         const cosine=(dx*nx+dy*ny)/gap
+         if(cosine<.55)continue
+         options.push([d+gap+320*(1-cosine),Math.atan2(dy,dx),Math.min(940,305+Math.sqrt((gap+d/cosine)*.0136)/.0084),index,pos])
+        }
+       }
+       const h=Math.hypot(aim[0]-cue[0],aim[1]-cue[1])
        const cut=((aim[0]-cue[0])*nx+(aim[1]-cue[1])*ny)/h
        if(cut<.35||aim[0]<R||aim[0]>W-R||aim[1]<R||aim[1]>H-R||!clear(cue,aim,i)||!clear(p,[u,v],i))continue
-       options.push([d+h+200*(1-cut),dir(...aim),Math.min(940,330+Math.sqrt((h+d/cut)*.0136)/.0084)])
+       options.push([d+h+200*(1-cut),dir(...aim),Math.min(940,330+Math.sqrt((h+d/cut)*.0136)/.0084),index])
      }
    })
    options.sort((a,b)=>a[0]-b[0])
-   const [,angle,power]=options[0]
-   const c=cue.map(Math.round)
+   if(g===2){
+    const d=holes.map(([x,y])=>Math.hypot(x-a[8][0],y-a[8][1]))
+    call(options[0]?.[3]??d.indexOf(Math.min(...d)))
+   }
+   if(kitchen(s)){
+     const valid=i=>i>0&&(g<0?i!==8:group(i)===g)
+     let safe=null
+     function tryLine(angle,power,pos){
+       const q=[Math.round(angle*1e5),Math.round(power),...pos],i=opening(s,q)
+       if(i>=0&&!safe)safe=q
+       return valid(i)?q:null
+     }
+     for(const [,angle,power,index,pos=cue] of options.slice(0,9)){
+       const q=tryLine(angle+(Math.random()-.5)*[.14,.035,.008][difficulty],power,pos)
+       if(q){call(index);return q}
+     }
+     // Try clear lanes from the head string, then kick off the far cushion.
+     for(const pos of [cue,...[180,108,252,56,304,140,220,26,334].map(x=>[x,line+3])]){
+       if(!canPlace(s,...pos))continue
+       for(let i=1;i<16;i++)if(valid(i)&&a[i]){
+         const [x,y]=a[i],dy=y<=line?y-pos[1]:2*R-y-pos[1]
+         const aim=Math.atan2(dy,x-pos[0])
+         for(const off of [0,.012,-.012,.025,-.025]){
+          const q=tryLine(aim+off,y<=line?660:970,pos)
+          if(q)return q
+         }
+       }
+       if(!safe)tryLine(-Math.PI/2,620,pos)
+     }
+     if(safe)return safe
+     for(let x=R;x<=360-R;x+=2)if(canPlace(s,x,line+1))return [-157080,600,x,line+1]
+     // A completely trapped cue still gives up the turn on a miss.
+     return [-157080,1,...cue]
+   }
+   const [,angle,power,,position=cue]=options[0]
+   const c=position.map(Math.round)
    return [Math.round((angle+(Math.random()-.5)*[.14,.035,.008][difficulty])*1e5),Math.round(power),...(s.hand&&!legal(a,...c,map,R)?spot(a,540,map,R):c)]
  }
  function jumpTicks(p,j){return Math.round(p*j*.0005)}
@@ -186,6 +292,6 @@ const Pool=(()=>{
  }
  const reach=(speed,tip)=>travel(speed,tip)
  const impactRoll=(speed,tip,distance)=>travel(speed,tip,distance)
- return {maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
+ return {throwSpeed,mustCall,kitchen,line,canPlace,placement,opening,maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
 })()
 if(typeof module!=='undefined')module.exports=Pool

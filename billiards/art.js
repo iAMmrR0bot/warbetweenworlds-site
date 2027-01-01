@@ -113,8 +113,17 @@ const Art=(()=>{
   for(let i=0;i<16;i++){const a=canvas(128,128);ball(a.getContext('2d'),i,64,60,58,true);sprites[i]=a}
  }
  poster();const ready=Promise.allSettled(imgs.map(a=>a.decode())).then(poster)
- function guide(c,a,{angle,power,target,place,wind,jump,opening,tip=[],drawback=0}){
+ function guide(c,a,{modern,kitchen,angle,power,target,place,wind,jump,opening,tip=[],drawback=0}){
   const D=2*R,[x,y]=a[0],dx=Math.cos(angle),dy=Math.sin(angle)
+  if(kitchen){
+   c.save();c.fillStyle=place?'#6efccb4d':'#04193244';c.fillRect(0,Pool.line,360,720-Pool.line)
+   line(c,0,Pool.line,360,Pool.line,2,'#ffe090')
+   for(const u of [26,334]){
+    c.beginPath();c.moveTo(u-6,Pool.line+17);c.lineTo(u,Pool.line+9);c.lineTo(u+6,Pool.line+17)
+    c.strokeStyle='#ffe090';c.lineWidth=2;c.stroke()
+   }
+   c.restore()
+  }
   if(place){dot(c,x,y,22,'#fff3');c.strokeStyle='#fff';c.lineWidth=2;c.stroke();return}
   const f=Pool.jumpTicks(power*10,jump),speed=power*.084*(opening&&R===16?1.34:1),land=f*speed-.0034*f*(f-1)
   let t=Math.min(((dx>0?360-R:R)-x)/dx||Infinity,((dy>0?720-R:R)-y)/dy||Infinity),hit=0
@@ -133,16 +142,19 @@ const Art=(()=>{
   }
   // The pull preview uses the same slide-to-roll transition as the shot.
   const short=!!(drawback&&!wind&&!map&&!f&&hit&&Pool.reach(speed,tip[1]||0)+1<t)
-  const u=x+t*dx,v=y+t*dy,ok=!hit||(target<0?hit!==8:target===Pool.group(hit)),color=ok&&!short?'#ffe194':'#ffa191'
+  const u=x+t*dx,v=y+t*dy,zone=kitchen&&(dy>=0||!!hit&&a[hit][1]>Pool.line),ok=!zone&&(!hit||(target<0?hit!==8:target===Pool.group(hit))),color=ok&&!short?'#ffe194':'#ffa191'
   line(c,x,y,u,v,2,'#051f1e55');c.setLineDash([5,4]);line(c,x,y,u,v,1.5,'#fffbdccc');c.setLineDash([])
   dot(c,u,v,R,'#ffffff20');c.lineWidth=1.6;c.strokeStyle=color;c.stroke()
   if(hit){
    const [j,k]=a[hit],nx=(j-u)/D,ny=(k-v)/D,proj=dx*nx+dy*ny
-   line(c,j,k,j+nx*70,k+ny*70,2.6,color)
+   const normal=Math.max(0,proj*.985)
+   const slide=modern?Pool.throwSpeed((tip[0]||0)*.00165*Math.pow(.997,Math.max(0,t/speed-f)),normal,1):0
+   const throwRatio=normal?slide/normal:0
+   line(c,j,k,j+(nx+ny*throwRatio)*70,k+(ny-nx*throwRatio)*70,2.6,color)
    const roll=Pool.impactRoll(speed,tip[1]||0,t)
    const offset=roll*proj*.32
    c.beginPath();c.moveTo(u,v)
-   c.quadraticCurveTo(u+(dx-nx*proj)*27,v+(dy-ny*proj)*27,u+(dx-nx*proj+nx*offset)*55,v+(dy-ny*proj+ny*offset)*55)
+   c.quadraticCurveTo(u+(dx-nx*proj-ny*slide)*27,v+(dy-ny*proj+nx*slide)*27,u+(dx-nx*proj+nx*offset-ny*slide)*55,v+(dy-ny*proj+ny*offset+nx*slide)*55)
    c.lineWidth=1.8;c.strokeStyle='#f7fbf7ca';c.stroke()
   }
   if(f&&land<t){
@@ -159,7 +171,7 @@ const Art=(()=>{
   c.fillStyle='#fcf5d5';c.fillRect(-12,-7,10,14);c.fillStyle='#75cfe6';c.fillRect(-3,-7,3,14)
   c.fillStyle=grad(c.createLinearGradient(0,-4,0,4),'#140800b3','#ffffff70','#0000','#16060466','#130501af')
   c.fillRect(-340,-8,340,16);c.restore()
-  return {hit,ok,short}
+  return {hit,ok,short,zone}
  }
  function draw(a,aim,z=0,falls=[],rolling=null){
   const w=m.matches?2304:1224
@@ -167,6 +179,8 @@ const Art=(()=>{
   const c=table.getContext('2d');c.save();c.clearRect(0,0,table.width,table.height)
   if(m.matches){c.translate(0,1224);c.rotate(-Math.PI/2)}
   c.drawImage(scenes[map],0,0);c.scale(3,3);c.translate(24,24)
+  const marker=aim?.mark??aim?.call
+  if(aim?.mark!=null)aim=null
   let contact
   if(aim&&a[0]){
    contact=guide(c,a,aim)
@@ -200,6 +214,18 @@ const Art=(()=>{
     for(const start of [.55,3.69]){
      c.beginPath();c.arc(...p,R+2,start,start+.5);c.stroke()
     }
+   })
+   c.restore()
+  }
+  if(marker!=null&&!aim?.place){
+   c.save()
+   Pool.holes.forEach(([x,y],i)=>{
+    const chosen=i===marker
+    if(marker>=0&&!chosen)return
+    c.save();c.translate(x,y);if(m.matches)c.rotate(Math.PI/2)
+    dot(c,0,0,20,chosen?'#074c40':'#111928');c.lineWidth=chosen?4:2;c.strokeStyle=chosen?'#8fffe4':'#ffdc90';c.stroke()
+    c.fillStyle=chosen?'#c5ffef':'#ffe1a6';c.font='bold 18px system-ui';c.textAlign='center';c.fillText(chosen?'✓':String(i+1),0,6)
+    c.restore()
    })
    c.restore()
   }
