@@ -28,6 +28,15 @@ self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(pack)
+ // Refresh only the cue controls of an existing pack. Keep the old
+ // script available if the connection drops during the upgrade.
+ const game=storage(url('/billiards/game.js'))
+ if(await cache.match(game)){
+   try{
+     const next=await getFile('/billiards/game.js')
+     if((await next.clone().text()).includes('function cuePower('))await cache.put(game,next)
+   }catch{}
+ }
  const page=await cache.match(home)
  if(page&&!(await page.text()).includes('id="billiards"')){
    try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="billiards"'))await cache.put(home,fresh)}catch{}
