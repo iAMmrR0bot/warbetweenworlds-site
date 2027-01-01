@@ -4,8 +4,8 @@ const Pool=(()=>{
  // Accelerations are in table units per simulation tick squared.
  const maps=[
   {title:'The Rusty Lung',note:'Classic indoor felt · No wind',posts:[],ax:0,ay:0},
-  {title:'Gale Pier',note:'Crosswind → · Stronger in the air',posts:[],ax:.0034,ay:0},
-  {title:'Fort Tilt',note:'Downhill ↙ · Brass bumpers',posts:[[94,291,26],[266,429,26]],ax:-.0038,ay:.0056}
+  {title:'Gale Pier',note:'Crosswind → · Stronger in the air',posts:[],ax:.0016,ay:0},
+  {title:'Fort Tilt',note:'Downhill ↙ · Brass bumpers',posts:[[94,291,26],[266,429,26]],ax:-.00125,ay:.00185}
  ]
  function rack(map=0){
    const a=[[180,540]],ids=[1,9,2,3,8,10,11,4,12,5,6,13,7,14,15]
@@ -13,7 +13,7 @@ const Pool=(()=>{
    for(let i=0;i<5;i++)for(let k=0;k<=i;k++)a[ids[j++]]=[180+(2*k-i)*12.05,197-i*20.88]
    return {map,balls:a,side:0,solid:-1,n:0,winner:-1,hand:false,msg:'Break the rack'}
  }
- const legal=(a,x,y,map=maps[0])=>!map.posts.some(([u,v,r])=>(x-u)**2+(y-v)**2<(r+12.1)**2)&&x>=R&&x<=W-R&&y>=R&&y<=H-R&&!holes.some(([u,v])=>(u-x)**2+(v-y)**2<400)&&!a.some((p,i)=>i&&p&&(p[0]-x)**2+(p[1]-y)**2<580)
+ const legal=(a,x,y,map=maps[0])=>!map.posts.some(([u,v,r])=>(x-u)**2+(y-v)**2<(r+12.1)**2)&&x>=R&&x<=W-R&&y>=R&&y<=H-R&&!holes.some(([u,v])=>(u-x)**2+(v-y)**2<441)&&!a.some((p,i)=>i&&p&&(p[0]-x)**2+(p[1]-y)**2<580)
  function spot(a,y,map=maps[0]){
    for(let j=0;j<20;j++)for(let k=0;k<=12;k++){
      const v=y+Math.ceil(j/2)*(j%2?26:-26),u=180+Math.ceil(k/2)*(k%2?26:-26)
@@ -37,22 +37,23 @@ const Pool=(()=>{
    const sx=q[4]??0,sy=q[5]??0,jump=q[6]??0
    if(![4,7].includes(q.length)||sx*sx+sy*sy>10000||jump<0||jump>100)throw Error('Invalid shot')
    let english=sx*.0013,top=sy*.0038,z=0,flight=jumpTicks(q[1],jump)
-   const angle=q[0]/100000,force=q[1]*.0072
+   const angle=q[0]/100000,force=q[1]*.0084
    v[0]=[Math.cos(angle)*force,Math.sin(angle)*force]
    let tick=0,first=0,rail=false,quiet=false
    const drop=[],events=[]
    function step(){
      tick++;quiet=true
      z=flight?height(tick,flight):0
-     if(tick===flight)events.push([0,3,1,a[0][0]])
+     if(tick===flight&&a[0])events.push([0,3,1,a[0][0]])
      english*=.995;top*=.997
+     for(let sub=0;sub<2;sub++){
      for(let i=0;i<16;i++){
        const p=a[i],b=v[i]
        if(!p||!(b[0]||b[1]))continue
        quiet=false
-       b[0]+=map.ax*(i===0&&z>0&&map===maps[1]?5:1);b[1]+=map.ay
-       p[0]+=b[0];p[1]+=b[1]
-       if(holes.some(([x,y])=>(p[0]-x)**2+(p[1]-y)**2<376)){
+       if(!sub){b[0]+=map.ax*(i===0&&z>0&&map===maps[1]?9:1);b[1]+=map.ay}
+       p[0]+=b[0]*.5;p[1]+=b[1]*.5
+       if(holes.some(([x,y])=>(p[0]-x)**2+(p[1]-y)**2<433)){
          drop.push(i);a[i]=null;events.push([i,1,Math.hypot(...b),p[0],p[1]]);if(first)rail=true;continue
        }
        for(const [u,w,r] of map.posts){
@@ -69,7 +70,7 @@ const Pool=(()=>{
              b[1-k]+=english*b[k]*(k?-1:1);english*=.48;top*=.55;flight=z=0
            }
            if(Math.abs(b[k])>.45)events.push([i,2,Math.abs(b[k]),p[0]])
-           p[k]=Math.max(12,Math.min(max,p[k]));b[k]*=-.82
+           p[k]=p[k]<12?24-p[k]:2*max-p[k];b[k]*=-.86;b[1-k]*=.975
            if(first)rail=true
          }
        }
@@ -79,7 +80,7 @@ const Pool=(()=>{
        if(d+(!i?z*z:0)>=576||d<.000001)continue
        d=Math.sqrt(d);dx/=d;dy/=d
        const move=(24-d)*.5
-       const impulse=((v[i][0]-v[j][0])*dx+(v[i][1]-v[j][1])*dy)*.978
+       const impulse=((v[i][0]-v[j][0])*dx+(v[i][1]-v[j][1])*dy)*.985
        a[i][0]-=dx*move;a[i][1]-=dy*move;a[j][0]+=dx*move;a[j][1]+=dy*move
        if(impulse<=0)continue
        if(i===0&&!first){
@@ -89,12 +90,14 @@ const Pool=(()=>{
        v[i][0]-=dx*impulse;v[i][1]-=dy*impulse;v[j][0]+=dx*impulse;v[j][1]+=dy*impulse
        if(impulse>.4)events.push([j,0,impulse,a[i][0]])
      }
+     }
      for(let i=0;i<16;i++)if(a[i]){
        const b=v[i],speed=Math.sqrt(b[0]*b[0]+b[1]*b[1])
-       if(speed<=.0125){b[0]=0;b[1]=0}
-       else {const drag=1-.0125/speed;b[0]*=drag;b[1]*=drag}
+       a[i][0]=Math.max(12,Math.min(348,a[i][0]));a[i][1]=Math.max(12,Math.min(708,a[i][1]))
+       if(speed<=.0105){b[0]=0;b[1]=0}
+       else {const drag=1-(speed<.2?.0105:.0068)/speed;b[0]*=drag;b[1]*=drag}
      }
-     return quiet||tick>=680
+     return quiet||tick>=2100
    }
    function finish(){
      const out=drop.includes(8),scratch=drop.includes(0)
@@ -134,7 +137,7 @@ const Pool=(()=>{
        const aim=[p[0]-24*nx,p[1]-24*ny],h=Math.hypot(aim[0]-cue[0],aim[1]-cue[1])
        const cut=((aim[0]-cue[0])*nx+(aim[1]-cue[1])*ny)/h
        if(cut<.35||aim[0]<12||aim[0]>348||aim[1]<12||aim[1]>708||!clear(cue,aim,i)||!clear(p,[u,v],i))continue
-       options.push([d+h+200*(1-cut),dir(...aim),Math.min(940,330+Math.sqrt((h+d/cut)*.025)/.0072)])
+       options.push([d+h+200*(1-cut),dir(...aim),Math.min(940,330+Math.sqrt((h+d/cut)*.0136)/.0084)])
      }
    })
    options.sort((a,b)=>a[0]-b[0])

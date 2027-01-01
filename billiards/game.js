@@ -20,12 +20,14 @@ function flash(text,ms=1150){
  flashTimer=setTimeout(()=>$('flash').hidden=true,ms)
 }
 function modal(body,close='Close'){
+ if(stroke)release()
  sheet.innerHTML=body+button('dismiss',close)
  $('dismiss').onclick=()=>sheet.close()
  if(!sheet.open)sheet.showModal()
  sheet.scrollTop=0
 }
 function screen(next){
+ stroke=null;keyboard=false
  epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
  $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
@@ -35,11 +37,11 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Drag across the table to aim. Set power, then tap Shoot. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>1. Break.</b> Drag across the table to aim. Pull the stick back, then push it forward to strike. Pull farther for power. Lift before contact to cancel. You can also pull left and push right on the cue below the table. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
- '<details><summary>Shot guide, spin & jumps</summary><p>The circle shows first contact. Gold points along the target’s path. Red warns of a wrong first hit. The guide estimates direction, not distance. Tap + or − for tiny changes.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
+ '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center or drag on the felt. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Red warns of a wrong first hit. The guide estimates direction, not distance. Tap + or − for tiny changes.</p><p>High contact follows the target. Low draws back. Left or right changes rail rebounds. A jump needs power. The mint dot estimates landing on clear felt. Clipping a ball on the way up still counts.</p></details>'+
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=rules
@@ -58,7 +60,7 @@ const seat=()=>mode==='online'?room.rack.seat:mode==='bot'?0:s.side
 const mine=()=>s.winner<0&&seat()===s.side
 const can=()=>page==='match'&&!paused&&!missing&&mine()
 function setShot(next){
- s=next;Art.setup(s.map,cue);paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
+ stroke=null;keyboard=false;s=next;Art.setup(s.map,cue);paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
  balls=s.balls.slice()
  if(s.hand){
   let [x,y]=balls[0].map(Math.round)
@@ -92,25 +94,77 @@ function hud(){
   node.classList.toggle('active',s.side===i)
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Drag to aim · Shoot to break':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
- if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Break')
+ let hint=!s.n?'Drag felt to aim · Pull the stick back':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
+ if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Drag felt to aim')
  if(s.map&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.winner>=0)hint=people[s.winner]+' wins'
  $('info').textContent=missing?'Reconnecting · Checking last shot…':paused?'Balls in motion…':hint
- for(const id of ['minus','plus','power','spin','shoot'])$(id).disabled=!ready
- $('power').value=power;$('powerVal').textContent=power+'%'
+ for(const id of ['minus','plus','stroke','spin'])$(id).disabled=!ready
+ $('stroke').disabled=!ready||place;meter()
  $('hand').hidden=!s.hand||!ready;$('hand').textContent=place?'Aim':'Move cue'
  $('spin').textContent=spin[2]?'Jump':spin[0]||spin[1]?'◉ Spin':'◉ Spin & jump'
  $('spin').classList.toggle('tuned',spin.some(Boolean))
- $('shoot').textContent=place?'Set ball':'Shoot'
+
 }
-const guide=(wind=0)=>({angle,power,place,target:Pool.target(s),jump:spin[2],wind})
+const guide=(wind=0)=>({angle,power:stroke?.peak||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
 function draw(){if(page==='match'&&!paused)Art.draw(balls,can()?guide():null)}
 addEventListener('resize',draw);Art.ready.then(draw)
-$('power').oninput=e=>{power=+e.target.value;$('powerVal').textContent=power+'%';draw()}
+// Aiming never commits a shot. A stroke must start on the cue, pull away,
+// then cross the contact line while the same pointer is still down.
+let stroke=null,keyboard=false
+function meter(f=0,peak=0){
+ const bar=$('stroke')
+ bar.style.setProperty('--back',f+'%')
+ bar.style.setProperty('--peak',peak+'%')
+ $('reading').textContent=peak?Math.round(peak)+'%':''
+ bar.classList.toggle('loaded',peak>=9)
+ $('coach').textContent=place?'Place the cue ball':!can()?'':peak>=9?(stroke?.onTable?'Push toward the ball':'Push forward to strike →'):'← Pull back, then push'
+}
+function release(){
+ stroke=null;keyboard=false
+ if(page==='match'){meter();draw()}
+}
+function startStroke(e,onTable){
+ if(!can()||stroke||place||!e.isPrimary||e.button!==0)return
+ const el=e.currentTarget
+ const [x,y]=Art.point(e),dx=Math.cos(angle),dy=Math.sin(angle)
+ if(onTable){
+  const u=balls[0][0]-x,v=balls[0][1]-y,l=u*dx+v*dy
+  if(l<9||l>268||Math.abs(u*dy-v*dx)>17||balls.some((p,i)=>i&&p&&Math.hypot(x-p[0],y-p[1])<15))return false
+ }
+ el.setPointerCapture(e.pointerId)
+ stroke={id:e.pointerId,el,x,y,clientX:e.clientX,onTable,dx,dy,peak:0,travel:0,tag:epoch}
+ const move=ev=>{
+  const a=stroke
+  if(!a||a.id!==ev.pointerId||a.tag!==epoch||!can()||sheet.open)return
+  const [px,py]=Art.point(ev)
+  const dist=onTable?((x-px)*dx+(y-py)*dy)/1.03:(a.clientX-ev.clientX)/Math.min(1.18,el.clientWidth*.0042)
+  a.peak=Math.max(a.peak,Math.min(100,dist))
+  a.travel=Math.max(0,Math.min(100,dist))
+  if(a.peak>=9&&dist<=Math.min(a.peak*.22,5)){
+   const strength=Math.round(a.peak)
+   stroke=null;meter();strike(strength);return
+  }
+  meter(a.travel,a.peak);draw()
+ }
+ el.onpointermove=move
+ el.onpointerup=ev=>{move(ev);if(stroke)release()}
+ el.onpointercancel=el.onlostpointercapture=()=>{if(stroke?.el===el)release()}
+ return true
+}
+$('stroke').onpointerdown=e=>startStroke(e,false)
+$('stroke').onkeydown=e=>{
+ if(!can()||place||e.repeat)return
+ if(e.key==='ArrowLeft'&&(!stroke||keyboard)){e.preventDefault();keyboard=true;power=Math.min(100,(stroke?.peak||0)+10);stroke={travel:power,peak:power};meter(power,power);draw()}
+ if(e.key==='ArrowRight'&&keyboard){e.preventDefault();release();strike(power)}
+ if(e.key==='Escape')release()
+}
+$('stroke').onblur=()=>{if(keyboard)release()}
+addEventListener('blur',release)
+addEventListener('resize',release)
 $('hand').onclick=()=>{place=!place;hud();draw()}
-function nudge(d){if(can()){place=false;angle+=d*.0028;hud();draw()}}
+function nudge(d){if(can()&&!stroke){place=false;angle+=d*.0028;hud();draw()}}
 for(const [id,d] of [['minus',-1],['plus',1]]){
  let hold
  $(id).onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hold=setTimeout(()=>hold=setInterval(()=>nudge(d),42),340)}
@@ -118,13 +172,18 @@ for(const [id,d] of [['minus',-1],['plus',1]]){
  $(id).onclick=()=>nudge(d)
 }
 $('table').onpointerdown=e=>{
- if(!can()||!e.isPrimary)return
- const el=e.currentTarget;el.setPointerCapture(e.pointerId)
+ if(!can()||!e.isPrimary||stroke||e.button!==0)return
+ if(startStroke(e,true))return
+ const el=e.currentTarget;el.onlostpointercapture=null;el.onpointercancel=null;el.setPointerCapture(e.pointerId)
  const [cx,cy]=balls[0],moving=place
  let behind=false,valid=false
  function point(ev){
-  if(!can()||!el.hasPointerCapture(ev.pointerId))return
-  const [x,y]=Art.point(ev)
+  if(!can()||stroke||!el.hasPointerCapture(ev.pointerId))return
+  let [x,y]=Art.point(ev)
+  if(e===ev&&!moving){
+   const near=balls.find((p,i)=>p&&i&&Math.hypot(x-p[0],y-p[1])<13)
+   if(near)[x,y]=near
+  }
   if(moving){
    const a=Math.round(x),b=Math.round(y)
    valid=Pool.legal(balls,a,b,Pool.maps[s.map])
@@ -161,27 +220,30 @@ $('spin').onclick=()=>{
  $('zero').onclick=()=>{x=y=h=0;$('lift').value=0;show()}
  $('apply').onclick=()=>{spin=[x,y,h];sheet.close();hud();draw()};show()
 }
-$('shoot').onclick=()=>{
+function strike(strength){
+ power=strength
  if(!can())return
  if(place){place=false;hud();draw();return}
  shoot([Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1e5),power*10,...balls[0].map(Math.round),...spin])
 }
 function animate(before,q,review=false){
  const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
+ const rolls=[],previous=sim.a.map(p=>p&&p.slice())
  let ticks=0,hit=false,film=[],endTick=0,focus=null
  paused=true;hud()
  const aim={angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
-   const elapsed=now-start-118
-   if(elapsed<0){aim.wind=(1+elapsed/118)**3;Art.draw(sim.a,aim);requestAnimationFrame(frame);return}
+   const windup=review||mode==='online'&&before.side!==seat()||mode==='bot'&&before.side===1?200:30
+   const elapsed=now-start-windup
+   if(elapsed<0){aim.wind=(1+elapsed/windup)**3;aim.drawback=windup>30?aim.power:0;Art.draw(sim.a,aim);requestAnimationFrame(frame);return}
    if(!hit){hit=true;volume(.064);Sfx.hit(4,q[1]/145,sim.a[0][0])}
    let done=false,step=0
-   while(ticks<elapsed*.32&&step<20&&!done){
+   while(ticks<elapsed*.30&&step<20&&!done){
     done=sim.step();ticks++;step++
     for(const [i,k,v,x,y] of sim.events){
-     Sfx.hit(k,v,x,step/320)
+     Sfx.hit(k,v,x,step/300)
      if(k===1){
       if(i){
        sunk.push(name(i))
@@ -199,7 +261,14 @@ function animate(before,q,review=false){
     sim.events.length=0
    }
    const drop=falls.map(a=>{const t=Math.min(1,(now-a.at)/155);return [a.i,a.x+(a.u-a.x)*t,a.y+(a.w-a.y)*t,t]}).filter(a=>a[3]<1)
-   Art.draw(sim.a,null,sim.z,drop)
+   sim.a.forEach((p,i)=>{
+    if(!p||!previous[i])return
+    let dx=p[0]-previous[i][0],dy=p[1]-previous[i][1],length=Math.hypot(dx,dy)
+    if(length>.12)rolls[i]=[Math.atan2(dy,dx)+($('table').width>1500?Math.PI/2:0),(rolls[i]?.[1]||0)+length/12]
+    else if(step)rolls[i]=null
+    previous[i]=p.slice()
+   })
+   Art.draw(sim.a,null,sim.z,drop,rolls)
    if(done&&!drop.length){
     volume(.18)
     const result=sim.finish()
@@ -375,7 +444,7 @@ async function poll(){
   if(token!==read)return
   if(page==='lobby')$('network').textContent='Online tables unavailable. Tap ↻ to retry. Practice still works.'
   else if(!room?.mine&&/Table unavailable|expired/i.test(e.message)){lobby();toast('This seat is no longer available')}
-  else if(!missing){toast('Connection lost · Retrying');missing=true;if(page==='match')hud()}
+  else if(!missing){toast('Connection lost · Retrying');missing=true;if(page==='match'){release();hud()}}
  }finally{fetching=false}
 }
 async function loop(){await poll();setTimeout(loop,page==='lobby'?9000:page==='room'&&!$('talk')?2700:1150)}
@@ -519,13 +588,5 @@ if(/^[0-9a-f-]{36}$/.test(invite)){
  if(owner)act('watch',{id:invite})
  else modal('<h3>Table invitation</h3><p>Sign in to WBW, then reopen your invite link to see the table.</p>'+button('signin','Sign in','gold'))
  if($('signin'))$('signin').onclick=()=>location.assign('/')
-}else{
- let first=true
- try{first=!sessionStorage.poolDispatch}catch{}
- if(first){
-  modal('<small>The Rusty Lung · House notice</small><h3>We test in prod.</h3><p class="dispatch">GinTommy has had a lot of martinis in Costa Rica and wanted to launch this billiards variant without him testing it all.</p><p class="dispatch">“We test in prod,” he said. What a moron.</p><p class="dispatch">Enjoy maybe. If it sucks, he said tell him in the suggestion box.</p>','Rack ’em up')
-  $('dismiss').className='gold'
-  sheet.addEventListener('close',()=>{try{sessionStorage.poolDispatch='1'}catch{}},{once:true})
- }
 }
 })()
