@@ -171,7 +171,7 @@ const Art=(()=>{
      c.beginPath();c.arc(0,0,86,Math.PI+.14*sign,Math.PI+.5*sign,sign<0);c.stroke()
      c.beginPath();c.moveTo(-83,-40*sign);c.lineTo(-75,-43*sign);c.lineTo(-73,-34*sign);c.stroke()
     }
-    if(aim.locked)for(let i=0;i<2;i++){
+    for(let i=0;i<2;i++){
      c.beginPath();c.moveTo(-103-8*i,-12);c.lineTo(-111-8*i,0);c.lineTo(-103-8*i,12);c.stroke()
     }
     c.restore()

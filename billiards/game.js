@@ -37,7 +37,7 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Turn the cue or tap a target. Lift to lock the line. Pull back anywhere on the felt and release to shoot. Pull farther for more power, ease back to reduce it, or return to zero to cancel. Tap Re-aim to change the angle. Short on space? Pull the short cue left and release. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>1. Break.</b> Drag the stick sideways to aim, pull it away from the white ball and release to shoot. The angle holds as you pull. Pull farther for more power. Return to zero to cancel. You can also tap a target to lock aim, then pull anywhere on the felt or use the short cue. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
@@ -98,8 +98,8 @@ function hud(){
   node.classList.toggle('active',s.side===i)
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Turn the cue · Lift to lock aim':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
- if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Turn cue · Lift to lock')
+ let hint=!s.n?'Turn the cue · Pull back & release':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
+ if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Pull back & release')
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.winner>=0)hint=people[s.winner]+' wins'
@@ -127,8 +127,7 @@ function draw(){
  }
 }
 Art.ready.then(draw)
-// A touch belongs to one phase for its entire lifetime. Only re-aiming
-// or starting a new turn lets a table drag change the line again.
+// A turn can become a pull in one touch. Only a deliberate release fires.
 let stroke=null,locked=false
 const radius=()=>s?.radius||12
 const span=90
@@ -144,7 +143,7 @@ function nearEdge(){
 function meter(){
  const bar=$('stroke'),ready=can()&&!place
  const travel=stroke?.travel||0
- const edge=ready&&locked&&!travel&&nearEdge()
+ const edge=ready&&!travel&&nearEdge()
  const toggle=$('aimLock')
  toggle.disabled=!ready||!!stroke
  toggle.textContent=locked?'Re-aim':'Lock aim'
@@ -157,7 +156,7 @@ function meter(){
  $('reading').textContent=travel?(travel===100?'MAX ':'')+travel+'%':''
  $('coach').textContent=!ready?'':stroke?.kind==='keys'?'Enter to shoot':travel?'Lift to shoot':edge?'← Pull here':'← Pull & release'
  const info=$('info')
- info.textContent=!ready?info.dataset.hint:travel?(stroke.kind==='keys'?'Esc to cancel':'Return to zero to cancel'):stroke?.kind==='turn'?'Lift to lock aim':locked?(edge?'Aim locked · Use the short cue':'Aim locked · Pull & release'):info.dataset.hint
+ info.textContent=!ready?info.dataset.hint:travel?(stroke.kind==='keys'?'Esc to cancel':'Return to zero to cancel'):stroke?.kind==='turn'?'Pull the cue back & release':locked?(edge?'Aim locked · Use the short cue':'Aim locked · Pull & release'):info.dataset.hint
 }
 function release(){
  stroke=null
@@ -185,8 +184,12 @@ function track(e,kind){
 }
 function startStroke(e,onTable){
  if(!can()||stroke||place||!e.isPrimary||e.button!==0||sheet.open)return
+ beginPull(track(e,'pull'),e,onTable)
+}
+function beginPull({a,el,active},origin,onTable){
  locked=true
- const {a,el,active}=track(e,'pull')
+ a.kind='pull'
+ a.line=angle
  // Project movement onto the frozen shot axis in screen coordinates.
  // Translation of the starting point and sideways thumb drift have no effect.
  const wide=$('table').width>1500,dx=Math.cos(a.line),dy=Math.sin(a.line)
@@ -194,7 +197,7 @@ function startStroke(e,onTable){
  const length=onTable?span:Math.min(span,el.clientWidth*.53)
  // The displayed draw is the shot power. Only pointer-up can commit it.
  function pull(ev){
-  const dist=(e.clientX-ev.clientX)*ux+(e.clientY-ev.clientY)*uy
+  const dist=(origin.clientX-ev.clientX)*ux+(origin.clientY-ev.clientY)*uy
   return dist<10?0:Math.min(100,Math.round(100*(dist-6)/(length-6)))
  }
  el.onpointermove=ev=>{
@@ -241,11 +244,18 @@ for(const [id,d] of [['minus',-1],['plus',1]]){
 $('table').onpointerdown=e=>{
  if(!can()||!e.isPrimary||stroke||e.button!==0||sheet.open)return
  if(locked&&!place)return startStroke(e,true)
- const {a,el,active}=track(e,place?'place':'turn')
+ const gesture=track(e,place?'place':'turn')
+ const {a,el,active}=gesture
  const [cx,cy]=balls[0],[sx,sy]=Art.point(e)
  const base=Math.atan2(sy-cy,sx-cx)
  const near=balls.find((p,i)=>p&&i&&Math.hypot(sx-p[0],sy-p[1])<=radius()+2)
- const shaft=!near&&Math.hypot(sx-cx,sy-cy)>radius()&&Math.cos(base-a.line)<-.72
+ const scale=el.getBoundingClientRect().width/(el.width>1500?768:408)
+ const startRadius=Math.hypot(sx-cx,sy-cy)
+ const onBall=startRadius<=radius()+2
+ const shaft=!onBall&&!near&&Math.cos(base-a.line)<-.72
+ // Keep the last steering point as the zero of the power meter. A sweep
+ // around the ball moves that point, so the arc itself never adds power.
+ let zero=e,zx=sx,zy=sy
  function point(ev){
   if(!active(ev))return
   let [x,y]=Art.point(ev)
@@ -254,6 +264,21 @@ $('table').onpointerdown=e=>{
    a.valid=Pool.legal(balls,x,y,Pool.maps[s.map],radius())
    if(a.valid){balls[0]=[x,y];draw()}
    return
+  }
+  if((shaft||onBall)&&ev!==e){
+   const dx=(zx-x)*scale,dy=(zy-y)*scale
+   const back=dx*Math.cos(angle)+dy*Math.sin(angle)
+   const side=Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))
+   const along=back>0&&side<=Math.max(3,back*.14)
+   if(along){
+    if(back>=10){
+     beginPull(gesture,zero,true)
+     el.onpointermove(ev)
+    }
+    return
+   }
+   if(Math.hypot(dx,dy)<2)return
+   zero=ev;zx=x;zy=y
   }
   if(near&&Math.hypot(x-sx,y-sy)<6)[x,y]=near
   if(Math.hypot(x-cx,y-cy)>radius()){
