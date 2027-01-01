@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1122"><link rel="icon" href="/icons/wbw-192.png"><link rel="apple-touch-icon" href="/icons/wbw-180.png">
+<title>Flight Mode · Duel of Generals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#273450,transparent 70%),#080c18;min-height:100dvh;color:#fff2d8;font:16px Georgia,serif}
+main{padding:env(safe-area-inset-top) 18px max(20px,env(safe-area-inset-bottom));max-width:550px;margin:auto}
+nav{display:flex;align-items:center;justify-content:space-between;height:55px;border-bottom:1px solid #ecc58050;color:#ffda8f}
+a{color:inherit;text-decoration:none}nav b,small{font:600 11px/1.4 system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#efc986}
+img{width:100%;display:block;border:1px solid #907143;border-radius:12px;margin:20px 0}
+h1{margin:6px 0 10px;font-size:clamp(27px,8vw,42px)}
+p,footer{font:15px/1.5 system-ui;color:#ccd7e7}
+button{font:bold 18px Georgia,serif;width:100%;background:linear-gradient(#ffe5a4,#e3af58);border-radius:10px;border:1px solid #ffe7a9;color:#281b0f;padding:14px;cursor:pointer;touch-action:manipulation}
+#banner{border:1px solid #3e7064;padding:12px 14px;border-radius:10px;color:#acf3d9;background:#12332d;margin-bottom:14px}
+footer{font-size:13px;margin-top:17px}
+#game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#060812}
+iframe{width:100%;height:100%;border:0}
+#exit{position:absolute;left:5px;top:4px;color:#ffda93;background:#0e1322df;font-size:15px;padding:7px 12px;width:auto;border-color:#ffda9366}
+</style></head>
+<body><main>
+<nav><a href="/flight/">‹ Flight Mode</a><b>The Arcade</b></nav>
+<img src="/am-duel.9e5199ba67b9.webp" alt="">
+<small>Offline · 10 Generals</small>
+<h1>Duel of Generals</h1>
+<p>Pick a rival for Versus, take on nine opponents in the Arcade ladder, or learn your fighter’s combos in Training.</p>
+<div id="banner" hidden>✓ Ready offline</div>
+<button id="action" disabled>Checking files…</button>
+<p id="note" role="status">Sign in to WBW before downloading.</p>
+<footer>Practice stays on this device. No online matches, wagers, Gold or ranked rewards.</footer>
+</main>
+<div id="game" hidden><button id="exit">‹ Flight</button></div>
+<script>
+(function(global){"use strict";var CONFIG={url:"https://qhcsnngvsdhaesrixaro.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoY3Nubmd2c2RoYWVzcml4YXJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTQ5NDksImV4cCI6MjExMTYzMDk0OX0.SWDRK_WytS0-F3b2DMfH-MCab9cUvee3uVF6QZT7zf4",runnerUrl:"https://qhcsnngvsdhaesrixaro.supabase.co/functions/v1/runner?forceFunctionRegion=us-west-2"};var STORE_KEY="wbw_sb_session_v1";var listeners=[];
+// Explicit sign-in/out starts a new generation even if the same user signs back in.
+var authEpoch = 0;
+var lastObservedSession = load();
+
+function sameSession(a, b) {
+  if (!a || !b) return a === b;
+  if ((a.user && a.user.id) !== (b.user && b.user.id)) return false;
+  if (a.access_token === b.access_token && a.refresh_token === b.refresh_token) return true;
+  // Another tab can rotate both tokens. Supabase keeps the session_id for that login.
+  var previous = inv96Jwt(a.access_token), current = inv96Jwt(b.access_token);
+  return !!(previous && current && previous.session_id && previous.session_id === current.session_id);
+}
+
+function authGeneration(current = load()) {
+  if (!sameSession(lastObservedSession, current)) authEpoch++;
+  lastObservedSession = current;
+  return authEpoch;
+}
+function load(){try{var r=global.localStorage.getItem(STORE_KEY);return r?JSON.parse(r):null}catch(e){return null}}function save(s, rotation){
+  if (!rotation) authEpoch++;
+  lastObservedSession = s;
+  try{if(s)global.localStorage.setItem(STORE_KEY,JSON.stringify(s));else global.localStorage.removeItem(STORE_KEY)}catch(e){}listeners.slice().forEach((function(cb){try{cb(s)}catch(e){}}))}function session(){return load()}function getUser(){var s=load();return s?s.user:null}function setSession(j, rotation){if(!j||!j.access_token)return null;var s={access_token:j.access_token,refresh_token:j.refresh_token||null,expires_at:j.expires_at||(j.expires_in?Math.floor(Date.now()/1e3)+j.expires_in:null),user:j.user||null};save(s, rotation === true);return s}function headers(extra,s){var h={apikey:CONFIG.anonKey,"Content-Type":"application/json"};h.Authorization="Bearer "+(s&&s.access_token?s.access_token:CONFIG.anonKey);if(extra)for(var k in extra)h[k]=extra[k];return h}function errFrom(status,body,text){var msg=body&&(body.message||body.msg||body.error_description||body.error)||text||"HTTP "+status;var e=new Error(msg);e.status=status;e.body=body||null;e.code=body&&(body.code||body.error)||null;return e}
+function refreshForRead129(signal) {
+  if (!signal) return refresh();
+  return new Promise(function (resolve, reject) {
+    function stop() {
+      signal.removeEventListener('abort', stop);
+      reject(new DOMException('Request canceled', 'AbortError'));
+    }
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, {once:true});
+    refresh().then(function (result) {
+      signal.removeEventListener('abort', stop);
+      resolve(result);
+    }, function (error) {
+      signal.removeEventListener('abort', stop);
+      reject(error);
+    });
+  });
+}
+async function raw(path,opts,isRetry){opts=opts||{};/*! PREAUTH1 */if(!isRetry&&String(path).indexOf("/auth/v1/")!==0){var pre1=load();if(pre1&&pre1.refresh_token&&pre1.expires_at&&pre1.expires_at*1e3<Date.now()+6e4){try{await refreshForRead129(opts.signal)}catch(e){if(e&&e.name==="AbortError")throw e}}}var requestSession=load(),generation=isRetry?null:authGeneration(requestSession);var res=await fetch(CONFIG.url+path,{method:opts.method||"GET",headers:headers(opts.headers,requestSession),body:opts.body!=null?JSON.stringify(opts.body):undefined,signal:opts.signal});var text=await res.text();var body=null;try{body=text?JSON.parse(text):null}catch(e){body=null}if(res.status===401&&!isRetry&&generation===authGeneration()&&load()&&load().refresh_token&&path.indexOf("/auth/v1/")!==0){var r=await refreshForRead129(opts.signal);if(r&&r.ok&&generation===authGeneration())return raw(path,opts,true)}if(!res.ok){try{if(typeof window!=="undefined"&&window.WBW_REPORT_ERROR&&String(path).indexOf("/rest/v1/client_errors")!==0&&!(res.status===404&&/^\/rest\/v1\/(message_reactions|rpc\/lobby_controls|rpc\/game_dice_proof|rpc\/home_bundle|rpc\/presence_beat2|rpc\/get_attack_prefs|rpc\/set_attack_prefs)(\?|$)/.test(String(path)))){/*! FIX93_ERRORS */ /*! GLITCH1_QUIET */ /*! HOMEBUNDLE1 quiet 404 */var why93=body&&typeof body==="object"?[String(body.code==null?"":body.code),String(body.message||body.error||"").split(":")[0]].filter((function(v){return/^[A-Za-z0-9_]{1,40}$/.test(v)})).join(" "):"";window.WBW_REPORT_ERROR({kind:"fetch",message:"request failed: "+res.status+" "+String(path).split("?")[0]+(why93?" ["+why93+"]":""),stack:null})}}catch(e){}throw errFrom(res.status,body,text)}return body}/*! PREAUTH1 */try{if(global.document&&global.document.addEventListener)global.document.addEventListener("visibilitychange",(function(){if(global.document.visibilityState!=="visible")return;var s=load();if(s&&s.refresh_token&&s.expires_at&&s.expires_at*1e3<Date.now()+12e4)refresh()}))}catch(e){}async function authCall(path,body){try{var j=await raw(path,{method:"POST",body},true);return{ok:true,data:j}}catch(e){return{ok:false,error:e.body&&(e.body.code||e.body.error)||"auth-error",message:e.message,status:e.status}}}async function requestOtp(email,opts){opts=opts||{};var body={email,shouldCreateUser:opts.create!==false};if(opts.data)body.data=opts.data;var r=await authCall("/auth/v1/otp",body);if(r.ok)inv96OtpMark(email);/*! FIX96_INVITE */return r.ok?{ok:true}:r}async function verifyOtp(email,token){var r=await authCall("/auth/v1/verify",{email,token:String(token),type:"email"});if(!r.ok)return r;var s=setSession(r.data);return{ok:true,session:s,user:s?s.user:null}}async function signInPassword(email,password){var r=await authCall("/auth/v1/token?grant_type=password",{email,password});if(!r.ok)return r;var s=setSession(r.data);return{ok:true,session:s,user:s?s.user:null}}var refreshInFlight = null;
+function refresh() {
+  var generation = authGeneration();
+  var session = lastObservedSession;
+  if (!session || !session.refresh_token) return Promise.resolve({ok:false, error:'no-session'});
+  var usedToken = session.refresh_token;
+  if (refreshInFlight && refreshInFlight.generation === generation && refreshInFlight.token === usedToken) {
+    return refreshInFlight.promise;
+  }
+  var operation = {generation:generation, token:usedToken};
+  refreshInFlight = operation;
+  operation.promise = authCall('/auth/v1/token?grant_type=refresh_token', {refresh_token:usedToken}).then(function (result) {
+    if (authGeneration() !== generation) return {ok:false, error:'session-changed'};
+    var current = lastObservedSession;
+    if (current.refresh_token !== usedToken) return {ok:true, session:current, user:current.user || null};
+    if (!result.ok) {
+      if (result.status === 400 || result.status === 401) save(null);
+      return result;
+    }
+    var next = setSession(result.data, true);
+    if (authGeneration() !== generation) return {ok:false, error:'session-changed'};
+    return {ok:true, session:next, user:next ? next.user : null};
+  }).catch(function () {
+    return {ok:false, error:'network'};
+  }).finally(function () {
+    if (refreshInFlight === operation) refreshInFlight = null;
+  });
+  return operation.promise;
+}
+
+async function signOut(){
+  // Begin revoking the current credential before discarding it locally.
+  var logout = raw("/auth/v1/logout",{method:"POST"},true);
+  save(null);
+  try { await logout; } catch(e) {}
+  return {ok:true};
+}
+function rpc(name,args,signal){return raw("/rest/v1/rpc/"+name,{method:"POST",body:args||{},signal:signal})}function insert(table,row){return raw("/rest/v1/"+table,{method:"POST",body:row,headers:{Prefer:"return=minimal"}})}function select(path,signal){return raw("/rest/v1/"+path,{method:"GET",signal:signal})}function update(path,body){return raw("/rest/v1/"+path,{method:"PATCH",body})}function onAuthChange(cb){listeners.push(cb);return function(){listeners=listeners.filter((function(x){return x!==cb}))}}
+/*! FIX96_INVITE */var INV96_OTP_KEY="wbw_onlineinv96_otp",INV96_LINK=null;function inv96OtpMark(email){try{global.localStorage.setItem(INV96_OTP_KEY,JSON.stringify({e:String(email||"").trim().toLowerCase(),t:Date.now()}))}catch(e){}}function inv96Jwt(t){try{var s=global.atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"));try{s=decodeURIComponent(escape(s))}catch(e){}return JSON.parse(s)}catch(e){return null}}function inv96Fragment(){var h="";try{h=String(global.location.hash||"")}catch(e){return}if(!/^#(?:[^#]*&)?(?:access_token|error_code|error)=/.test(h))return;var q={};h.slice(1).split("&").forEach((function(kv){var i=kv.indexOf("=");if(i<1)return;try{q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g," "))}catch(e){}}));if(!q.access_token&&!q.error&&!q.error_code)return;try{global.history.replaceState(null,"",global.location.pathname+global.location.search)}catch(e){}if(!q.access_token){INV96_LINK="dead";return}var p=inv96Jwt(q.access_token),m=null;try{m=JSON.parse(global.localStorage.getItem(INV96_OTP_KEY)||"null")}catch(e){}var email=p&&p.email?String(p.email).trim().toLowerCase():"";if(!p||!p.sub||!email||!m||m.e!==email||!(Date.now()-m.t<36e5)||p.exp&&p.exp*1e3<Date.now()){INV96_LINK="refused";return}setSession({access_token:q.access_token,refresh_token:q.refresh_token||null,expires_at:+q.expires_at||null,expires_in:+q.expires_in||null,user:{id:p.sub,email}});try{global.localStorage.removeItem(INV96_OTP_KEY)}catch(e){}INV96_LINK="ok"}
+/*! FIX100_GOOGLE */var G100_KEY="wbw_g100_pkce",G100_TTL=36e5,G100={state:null,kind:null,net:false,wait:[],noted:false,reopened:false};function g100B64(b){var s="";for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return global.btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}function g100Start(){var c=global.crypto;if(!c||!c.getRandomValues||!c.subtle||!global.TextEncoder)return Promise.resolve({ok:false});var r=new Uint8Array(48);c.getRandomValues(r);var v=g100B64(r);return c.subtle.digest("SHA-256",(new global.TextEncoder).encode(v)).then((function(d){var ch=g100B64(new Uint8Array(d)),back=null;try{global.localStorage.setItem(G100_KEY,JSON.stringify({v,t:Date.now()}));back=JSON.parse(global.localStorage.getItem(G100_KEY)||"null")}catch(e){back=null}if(!back||back.v!==v)return{ok:false};global.location.assign(CONFIG.url+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(global.location.origin+global.location.pathname)+"&code_challenge="+encodeURIComponent(ch)+"&code_challenge_method=s256");return{ok:true}}),(function(){return{ok:false}}))}function g100Peek(){var m=null;try{m=JSON.parse(global.localStorage.getItem(G100_KEY)||"null")}catch(e){m=null}var age=m&&typeof m.t==="number"?Date.now()-m.t:-1;return m&&typeof m.v==="string"&&/^[A-Za-z0-9_-]{43,128}$/.test(m.v)&&age>=0&&age<G100_TTL?m.v:null}function g100Take(){var v=g100Peek();try{global.localStorage.removeItem(G100_KEY)}catch(e){}return v}function g100Settle(kind){G100.state="done";G100.kind=kind;var w=G100.wait;G100.wait=[];w.forEach((function(cb){try{cb()}catch(e){}}))}function g100Load(){var loc=global.location,sp=null;try{sp=new URLSearchParams(loc.search||"")}catch(e){return}var code=sp.get("code"),err=sp.get("error")||sp.get("error_code"),hashErr=false;if(!code&&!err){if(!/^#(?:[^#]*&)?(?:error|error_code)=/.test(String(loc.hash||""))||!g100Peek())return;hashErr=true;err="error"}["code","error","error_code","error_description"].forEach((function(k){sp.delete(k)}));var qs=sp.toString();try{global.history.replaceState(null,"",loc.pathname+(qs?"?"+qs:"")+(hashErr?"":loc.hash))}catch(e){}var v=g100Take();if(err){g100Settle(/access_denied/i.test(err)?"cancel":"error");return}if(!v||!/^[A-Za-z0-9._~-]{8,512}$/.test(code)){g100Settle("refused");return}G100.state="pending";var live=true;var to=global.setTimeout((function(){if(!live)return;live=false;G100.net=true;g100Settle("failed")}),2e4);authCall("/auth/v1/token?grant_type=pkce",{auth_code:code,code_verifier:v}).then((function(r){if(!live)return;live=false;global.clearTimeout(to);var d=r&&r.ok?r.data:null;var s=d&&d.access_token&&d.user&&d.user.id?setSession(d):null;if(!s)G100.net=!!(r&&!r.status&&/failed to fetch|networkerror|load failed|network request failed/i.test(String(r.message||"")));g100Settle(s?"ok":"failed")}),(function(){if(!live)return;live=false;global.clearTimeout(to);G100.net=true;g100Settle("failed")}))}var G100_API={start:g100Start,hold:function(cb){if(G100.state!=="pending")return false;G100.wait.push(cb);return true},note:function(){if(G100.state!=="done"||G100.noted||G100.kind==="ok")return null;return{kind:G100.kind,net:G100.net}},dismiss:function(){G100.noted=true},reopen:function(){if(G100.state!=="done"||G100.reopened||G100.kind==="ok")return false;G100.reopened=true;return true},outcome:function(){return G100.state==="done"?G100.kind:G100.state}};// Auth merges these independent true flags. Keep other metadata server-side.
+// The data is player-editable and cannot authorize a cosmetic or currency.
+async function dashMilestones(id,flags){
+  const generation=authGeneration();
+  function check(){
+    if(!id||load()?.user?.id!==id||generation!==authGeneration())throw Error('profile changed');
+  }
+  check();
+  const session=load();
+  if(session.refresh_token&&session.expires_at&&session.expires_at*1000<Date.now()+60000){
+    await refreshForRead129();
+    check();
+  }
+  const data={};
+  for(const key of Object.keys(flags))if(/^cd2_(scarab|moon|vessel|key|sun|crown|king|ch[2-6])$/.test(key)&&flags[key]===true)data[key]=true;
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),10000);
+  try{
+    const opts=Object.keys(data).length?{method:'PUT',body:{data}}:{method:'GET'};
+    opts.signal=abort.signal;
+    const result=await raw('/auth/v1/user',opts);
+    check();
+    return result;
+  }finally{clearTimeout(timeout);}
+}
+global.WBW_SB={dashMilestones,config:CONFIG,url:CONFIG.url,anonKey:CONFIG.anonKey,session,authGeneration,getUser,requestOtp,verifyOtp,signInPassword,refresh,signOut,rpc,select,update,insert,onAuthChange,_setSession:setSession};})(window);
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),act=$('action'),say=t=>$('note').textContent=t
+const api=window.WBW_SB,account=()=>api.getUser()?.id||''
+const launchHash='aa8deaf84cf48233e41c2e55a7e83de721168abfbef46ca6e1d4aee7d11a1917'
+const pack='wbw-flight-duel-52',base=new URL('./',location.href)
+const home=base.href,key=sha=>new URL('files/'+sha,base).href
+const assets=['/am-duel.9e5199ba67b9.webp','/icons/wbw-192.png','/icons/wbw-180.png']
+const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('')
+function parts(html){
+ const a=html.match(/ const P=(\{"menu":.*?\}),who=/)
+ const b=html.match(/const arenaPacks=(\{"0":\{.*?\}\})/)
+ if(!a||!b)throw Error('Game version')
+ const pieces=Object.values(JSON.parse(a[1])).slice(0,16).map(([name,sha])=>[name,sha])
+ for(const {row,sha} of Object.values(JSON.parse(b[1])))pieces.push([row,sha])
+ if(pieces.length!==20||pieces.some(([n,s])=>!/^b[0-9]+_[a-z]+$/.test(n)||!/^[a-f0-9]{64}$/.test(s)))throw Error('File list')
+ return new Map(pieces)
+}
+let cache,frame,html,files,owner,timer
+function show(ok){
+ $('banner').hidden=!ok
+ act.disabled=false
+ act.textContent=ok?'Play against bots':'Download Duel · 22 MB'
+ act.onclick=ok?play:install
+ if(ok)say('Bookmark this page. Use this browser and the same WBW account on your flight.')
+}
+function fail(e){
+ console.warn(e.message)
+ show(false)
+ say(!owner||account()!==owner?'Sign in to WBW in this browser, then return here to download Duel.':e.name==='QuotaExceededError'?'Free up device storage and try again.':e.message==='Access'?'This account needs access to Duel of Generals. Open Duel in WBW first.':'Couldn’t verify all the files. Reconnect and retry the download.')
+}
+async function textAt(sha){
+ const r=await cache.match(key(sha))
+ if(r){const t=await r.text();if(await hash(t)===sha)return t}
+ return null
+}
+async function check(){
+ owner=account()
+ if(!owner){act.disabled=false;act.textContent='Sign in to WBW';act.onclick=()=>location.assign('/');return}
+ const stamp=localStorage.getItem('flight-duel-52:'+owner)
+ cache=await caches.open(pack)
+ const reg=await navigator.serviceWorker.getRegistration('./')
+ if(!stamp||reg?.scope!==home||!reg.active||!await cache.match(home))return show(false)
+ html=await textAt(launchHash)
+ if(!html)return show(false)
+ files=parts(html)
+ const have=new Set((await cache.keys()).map(k=>k.url))
+ show([...files.values()].every(s=>have.has(key(s)))&&assets.every(p=>have.has(new URL(p,base).href)))
+}
+async function install(){
+ if(!account())return location.assign('/')
+ owner=account()
+ act.disabled=true;act.textContent='Checking Duel access…'
+ say('Keep this page open while your fighters and arenas download.')
+ try{
+  cache=await caches.open(pack)
+  const reg=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'})
+  const data=await api.rpc('wbw_duel_door_v1',{rel:'d52'},AbortSignal.timeout(60000))
+  if(!data?.parts||account()!==owner)throw Error('Access')
+  html=data.parts.join('')
+  if(await hash(html)!==launchHash||data.meta.sha!==launchHash)throw Error('Version')
+  files=parts(html)
+  let n=0
+  const queue=[...files]
+  async function load(){
+    while(queue.length){
+     if(owner!==account())throw Error('Access')
+     const [body,sha]=queue.shift()
+     if(!await textAt(sha)){
+       const t=await api.rpc('wbw_duel_body_v2',{code:'',body},AbortSignal.timeout(45000))
+       if(typeof t!=='string'||await hash(t)!==sha)throw Error('Missing '+body)
+       await cache.put(key(sha),new Response(t))
+     }
+     act.textContent='Saving files · '+(++n)+' of '+files.size
+    }
+  }
+  for(const r of await Promise.allSettled([load(),load(),load()]))if(r.status==='rejected')throw r.reason
+  for(const path of assets){
+    const r=await fetch(path,{credentials:'omit'})
+    if(!r.ok||!r.headers.get('Content-Type')?.startsWith('image/'))throw Error('Artwork')
+    await cache.put(path,r)
+  }
+  const res=await fetch(home,{credentials:'omit',cache:'reload'})
+  if(!res.ok||!(await res.clone().text()).includes(launchHash))throw Error('Page')
+  await cache.put(key(launchHash),new Response(html))
+  await cache.put(home,res)
+  for(let i=0;i<100&&(!reg.active||navigator.serviceWorker.controller?.scriptURL!==new URL('sw.js',base).href);i++)await new Promise(r=>setTimeout(r,100))
+  if(!reg.active||navigator.serviceWorker.controller?.scriptURL!==new URL('sw.js',base).href||owner!==account())throw Error('Registration')
+  localStorage.setItem('flight-duel-52:'+owner,'1')
+  await check()
+ }catch(e){fail(e)}
+}
+const saveKey=()=>'flight-duel-career:'+owner
+function closeGame(){
+ clearTimeout(timer)
+ frame?.remove();frame=null;$('game').hidden=true
+}
+$('exit').onclick=closeGame
+function play(){
+ if(!owner||account()!==owner)return fail(Error('Access'))
+ const body=document.createElement('body')
+ body.dataset.bridge='1'
+ body.dataset.progress=encodeURIComponent(localStorage.getItem(saveKey())||'')
+ body.dataset.vibration='off'
+ frame=document.createElement('iframe');frame.title='Duel of Generals'
+ frame.setAttribute('sandbox','allow-scripts')
+ frame.srcdoc=html.replace('<body>',()=>body.outerHTML.split('</body>')[0])
+  .replace('</head>','<style>#online,#cup,#ranks,#shop{display:none!important}</style></head>')
+  .replace("const RANKS_ON=true","const RANKS_ON=false")
+  .replace("const RESULT_ON=true","const RESULT_ON=false")
+  .replace("const ids=roster.map(f=>f.name)","const ids=roster.slice(0,10).map(f=>f.name)")
+  .replace('const can=i=>!!roster[i]', 'const can=i=>i<10&&!!roster[i]')
+  .replace('const roster=Arena.roster,','const roster=Arena.roster.slice(0,10),')
+  .replace("function fetchBody(c){","function fetchBody(c){c.step='failed';return;")
+  .replace("$('online').onclick=()=>onlineMenu(false)", "$('online').disabled=true")
+  .replace("$('cup').onclick=()=>onlineMenu(true)", "$('cup').disabled=true")
+ $('game').hidden=false;$('game').append(frame)
+ timer=setTimeout(()=>{closeGame();fail(Error('Load timeout'))},40000)
+}
+addEventListener('message',async e=>{
+ if(!frame||e.source!==frame.contentWindow||owner!==account())return
+ const m=e.data,source=frame
+ const reply=d=>{if(frame===source)frame.contentWindow.postMessage(d,'*')}
+ if(m?.kind==='wbw-dev-ready')clearTimeout(timer)
+ else if(m?.kind==='duel-body'){
+   const sha=files.get(m.body==='b0_menu'?'b47_menu':m.body)
+   const data=sha&&sha===m.sha?await textAt(sha):null
+   if(sha&&!data){closeGame();fail(Error('Cached asset'));return}
+   reply({kind:'duel-body-data',body:m.body,data})
+ }else if(m?.kind==='duel-generals')reply({kind:m.kind,mine:[]})
+ else if(m?.kind==='duel-wear')reply({kind:'duel-wardrobe',owned:[]})
+ else if(m?.kind==='duel-mine')reply({kind:m.kind,mine:[]})
+ else if(m?.kind==='duel-progress'&&typeof m.value==='string'&&m.value.length<65536){
+   try{localStorage.setItem(saveKey(),m.value)}catch{}
+ }else if(m?.kind==='duel-bye')closeGame()
+})
+addEventListener('storage',()=>{if(owner!==account()){closeGame();fail(Error('Account changed'))}})
+check().catch(fail)
+</script></body></html>

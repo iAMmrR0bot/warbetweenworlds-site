@@ -23,8 +23,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(pack)
  const page=await cache.match(home)
- if(page&&!(await page.text()).includes('id="war-link"')){
-   try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="war-link"'))await cache.put(home,fresh)}catch{}
+ if(page&&!(await page.text()).includes('id="duel-link"')){
+   try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="duel-link"'))await cache.put(home,fresh)}catch{}
  }
 })()))
 self.addEventListener('fetch',e=>{
