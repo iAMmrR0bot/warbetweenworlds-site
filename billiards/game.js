@@ -1,6 +1,7 @@
 'use strict'
 ;(()=>{
-const $=id=>document.getElementById(id),sheet=$('sheet'),sb=window.WBW_SB
+const flight=document.body.hasAttribute('data-flight')
+const $=id=>document.getElementById(id),sheet=$('sheet'),sb=flight?null:window.WBW_SB
 const general=['Bob the Fish','Camel Hand','ConX','General Biosis','GinTommy','Gloop','Glutenunray','Lord Lipstick','Musty','Mr Ick']
 const name=i=>i===8?'The Eight':i?general[Art.ids[i]]:'Cue ball'
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -31,8 +32,8 @@ function screen(next){
  stopNudge()
  if(page==='match'&&next!=='match')clearTable()
  stroke=null;locked=false;botAnimation=null;resumeAt=freezeAt=0
- $('venueTitle').textContent=next==='lobby'?'The Rusty Lung':'Generals Billiards'
- epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
+ $('venueTitle').textContent=next==='lobby'?(flight?'Flight Mode':'The Rusty Lung'):'Generals Billiards'
+ epoch++;read++;page=next;awaitingShot=false;clearTimeout(botTimer);paused=false;busy=false;missing=false
  $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
  document.body.classList.toggle('playing',next==='match')
@@ -63,13 +64,14 @@ function rules(){
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
  '':houseRules)+
  '<details><summary>Shot guide, spin & jumps</summary><p>Tap a ball to aim at its center. Fine-tune with + or −. The ring marks first contact. Gold shows the target’s path and white shows the cue ball’s deflection. Small gold arcs mark your remaining balls. Red warns of a wrong first hit. The guide estimates direction, not distance.</p><p>High contact follows the target. Low draws back. Side spin changes rail rebounds and slightly nudges the first object ball the other way. Set Jump high, then pull to adjust distance. The mint dot estimates touchdown. Check which ball clears before you release. A nearby ball can still block takeoff.</p></details>'+
- '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
+ '<details><summary>'+(flight?'Flight Mode':'Online, Gold & time limits')+'</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
 const rewards=[10, 20, 30, 30]
 const rewardText=n=>n+' Gold · '+n+' XP'
 if(owner)$('onlineBonus').textContent=rewardText(rewards[3])+' per win'
 function terms(){
+ if(flight)return '<p>Offline practice stays on this device. No Gold, XP or wagers.</p>'
  return '<p>Legally sink the 8 to earn '+rewardText(rewards[3])+' online. Bot wins pay '+bots.map((name,i)=>name+' ('+rewardText(rewards[i])+')').join(', ')+'. Up to five Arcade wins pay per New York day. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
 }
 let receipt=null,recorded=[],ticketTask=null
@@ -105,8 +107,9 @@ async function rewardLine(){
  }
 }
 
-function local(k){mode=k;room=null;start(Pool.rack(practiceMap));openReward();remember()}
+function local(k){unread=0;paintUnread();mode=k;room=null;start(Pool.rack(practiceMap));openReward();remember()}
 function start(state){
+ parked=false
  screen('match');winRecorded=false;replay=null
  people=mode==='online'?[room.rack.a,room.rack.b]:mode==='bot'?['You',bots[skill]+' · Bot']:['Player 1','Player 2']
  $('chat').hidden=mode!=='online'
@@ -707,9 +710,9 @@ async function shoot(q,travel){
   const r=await result
   if(epoch!==tag)return
   paused=false
-  if(!r){missing=true;hud();poll();return}
+  if(!r){awaitingShot=true;missing=true;hud();poll();return}
   receive(r,true)
- }else{if(mode==='bot')recorded.push(q);setShot(next);showFoul()}
+ }else{if(mode==='bot'&&!flight)recorded.push(q);setShot(next);showFoul()}
 }
 function playBack(){
  if(!replay||paused)return
@@ -732,16 +735,25 @@ const date=v=>new Date(v).toLocaleString([],{weekday:'short',hour:'numeric',minu
 function back(){
  if(busy)return
  if(page==='match'&&mode==='online'){showRoom(room);return}
- if(page==='lobby'){location.assign('/');return}
+ if(page==='lobby'){location.assign(flight?'/flight/':'/');return}
  lobby()
 }
 $('back').onclick=back
 function lobby(){
- screen('lobby');room=null;mode=null;seen=0;muted=false;list=null;history.replaceState(null,'',location.pathname)
+ screen('lobby');room=null;mode=null;
+ const savedPractice=readTable(practiceKey)
+ $('resumePractice').hidden=!savedPractice
+ if(savedPractice){
+   $('resumePractice').textContent='Resume · '+(savedPractice.mode==='local'?'Pass & Play':bots[savedPractice.skill])+' · '+mapName(savedPractice.state)
+   $('resumePractice').onclick=()=>resume(savedPractice)
+ }
+ seen=0;muted=false;list=null;history.replaceState(null,'',location.pathname)
  $('find').setAttribute('aria-expanded','false');$('yourRooms').hidden=true;$('browse').hidden=true;
  $('network').textContent=owner?'Checking tables…':''
  $('mine').innerHTML=$('open').innerHTML=''
- if(!owner){
+ if(flight){
+  $('network').textContent='Saved on this device · No Gold, XP or wagers'
+ }else if(!owner){
   $('network').innerHTML='<a href="/">Sign in to WBW</a> for online tables. Practice here for free.'
   $('mine').innerHTML='<div class="empty">Play against a bot or share your phone.</div>'
   $('open').innerHTML='<div class="empty">Sign in to find other Generals.</div>'
@@ -754,7 +766,7 @@ const rpc=async(action,params={})=>{
  return result
 }
 function listing(r){
- return '<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(r.host)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?'Resume':r.mine?'View':'Details')+' ›</small></button>'
+ return '<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(r.host)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?(r.turn?.mine?'Your shot':'View'):r.mine?'View':'Details')+' ›</small></button>'
 }
 function showList(r){
  list=r
@@ -773,8 +785,9 @@ function showList(r){
  }
 }
 function showRoom(r){
+ if(room?.id!==r.id){seen=r.chat?.at(-1)?.i||0;unread=0;muted=false}
  screen('room');room=r;mode='online';history.replaceState(null,'','#'+r.id)
- seen=0;renderRoom();showChat()
+ renderRoom();showChat()
 }
 function renderRoom(){
  const r=room,k=r.rack,open=r.state==='open',active=r.state==='live',playing=active&&k&&k.result==null
@@ -797,9 +810,9 @@ function renderRoom(){
  }
  $('room').innerHTML=h+'<details><summary>Table rules</summary>'+(open||k?.s?.house===1?houseRules:'')+terms()+'</details>'
  if($('join'))$('join').onclick=()=>confirmSeat('join',r)
- if($('play'))$('play').onclick=()=>{start(k.s);if(k.prev&&k.q)replay=[k.prev,k.q]}
+ if($('play'))$('play').onclick=()=>{start(k.s);if(k.prev&&k.q)replay=[k.prev,k.q];if(k.s.hand)showFoul()}
  if($('cancel'))$('cancel').onclick=()=>confirmAction('cancel')
- if($('roomchat'))$('roomchat').onclick=chat
+ if($('roomchat')){$('roomchat').onclick=chat;paintUnread()}
  if($('share'))$('share').onclick=async()=>{
   try{
    if(navigator.share)await navigator.share({title:'Join a WBW table',text:mapName(r)+' · '+amount(r.stake)+' entry',url:link(r.id)})
@@ -817,17 +830,23 @@ async function receive(r,own=false){
  if(page==='room'){missing=false;renderRoom();return}
  if(!k||old.id!==k.id){showRoom(r);return}
  const changed=s.n!==k.s.n
- if(missing&&!changed&&k.result==null){missing=false;hud();draw();return}
+ if(missing&&!changed&&k.result==null){
+  const unconfirmed=awaitingShot
+  awaitingShot=false;missing=false;hud();draw()
+  if(unconfirmed){replay=null;flash('Shot unconfirmed · Check the table',2800)}
+  return
+ }
  if(!own&&changed&&s.n+1===k.s.n&&k.q&&k.prev){
   replay=[k.prev,k.q]
   if(!missing&&!(await animate(...replay)))return
  }
  if(changed||missing||(k.result!=null&&s.winner===-1)){
+  awaitingShot=false
   setShot(k.result==null?k.s:{...k.s,winner:k.result,msg:k.reason})
   if(k.result==null)showFoul()
  }
 }
-let fetching=false
+let fetching=false,awaitingShot=false
 async function poll(){
  if(!owner||busy||paused||fetching||document.hidden||page==='match'&&mode!=='online')return
  const token=++read
@@ -839,10 +858,10 @@ async function poll(){
   if(token!==read)return
   if(page==='lobby')$('network').textContent='Online tables unavailable. Tap ↻ to retry. Practice still works.'
   else if(!room?.mine&&/Table unavailable|expired/i.test(e.message)){lobby();toast('This seat is no longer available')}
-  else if(!missing){toast('Connection lost · Retrying');missing=true;if(page==='match'){release();hud()}}
+  else if(!missing){toast('Connection lost · Retrying');missing=true;if(page==='match'){hud();release()}}
  }finally{fetching=false}
 }
-async function loop(){await poll();setTimeout(loop,page==='lobby'?9000:page==='room'&&!$('talk')?2700:1150)}
+async function loop(){await poll();setTimeout(loop,page==='lobby'?9000:page==='room'&&!(sheet.open&&$('talk'))?2700:1150)}
 setTimeout(loop,1350);addEventListener('online',poll);document.addEventListener('visibilitychange',poll)
 $('refresh').onclick=poll
 for(const id of ['mine','open'])$(id).onclick=e=>{const t=e.target.closest('[data-room]');if(t)act('watch',{id:t.dataset.room})}
@@ -861,6 +880,8 @@ async function act(action,params){
      if(k.prev&&k.q)replay=[k.prev,k.q]
      if(s.hand)showFoul()
     }else clearTable()
+   }else if(launchTurn&&action==='watch'&&params.id===invite&&r.mine&&r.state==='live'&&r.rack?.result==null&&r.rack?.seat===r.rack?.s?.side){
+    $('play')?.click()
    }
   }
  }catch(e){
@@ -912,22 +933,38 @@ function confirmAction(action){
  modal(action==='cancel'?'<h3>Cancel for everyone?</h3><p>All seated players get their entry back.</p>'+button('ok','Cancel table','danger'):'<h3>Resign this rack?</h3><p>Your opponent wins this pairing. Your entry won’t be refunded.</p>'+button('ok','Resign this rack','danger'),'Keep playing')
  $('ok').onclick=()=>act(action,args)
 }
+let unread=0
+function paintUnread(){
+ for(const [id,title] of [['chat','Chat'],['roomchat','Table chat']]){
+  const el=$(id)
+  if(!el)continue
+  el.classList.toggle('unread',unread>0)
+  el.textContent=title+(unread?' ('+Math.min(unread,99)+')':'')
+ }
+}
 function showChat(){
  const msgs=room.chat||[],last=msgs.at(-1)
- if(!last)return
- if($('talk')){
-  const box=$('talk')
-  box.innerHTML=muted?'<p>Chat muted.</p>':msgs.map(m=>'<p><b class="'+(m.me?'own':'')+'">'+esc(m.by)+'</b> '+esc(m.text)+'</p>').join('')
-  box.scrollTop=box.scrollHeight
- }else if(!muted&&last.i>seen&&!last.me&&seen>=0){
-  if(page==='match')flash(last.by+' · '+last.text.slice(0,54),2200)
-  $('chat').classList.add('unread')
+ const box=sheet.open&&$('talk')
+ if(box){
+  const follow=!box.dataset.ready||box.scrollHeight-box.clientHeight-box.scrollTop<32
+  const top=box.scrollTop
+  box.innerHTML=muted?'<p>Chat muted.</p>':msgs.length?msgs.map(m=>'<p><b class="'+(m.me?'own':'')+'">'+esc(m.by)+'</b> '+esc(m.text)+'</p>').join(''):'<p>Only the Generals at this table can read this.</p>'
+  box.dataset.ready='1'
+  box.scrollTop=follow?box.scrollHeight:top
+  unread=0
+ }else if(!muted){
+  const incoming=msgs.filter(m=>m.i>seen&&!m.me)
+  unread+=incoming.length
+  const recent=incoming.at(-1)
+  if(recent&&page==='match'&&!sheet.open&&!paused&&$('flash').hidden)
+    flash(recent.by+' · '+recent.text.slice(0,54),2200)
  }
- seen=last.i
+ if(last)seen=Math.max(seen,last.i)
+ paintUnread()
 }
 function chat(){
  modal('<div class="split"><h3>Table chat</h3>'+button('mute',muted?'Unmute':'Mute')+'</div><div id="talk"><p>Only the Generals at this table can read this.</p></div><div class="pats">'+['Nice shot!','Pure luck.','Call the medic.','Buy me a round?','GG'].map(t=>button('',t)).join('')+'</div><form class="row" id="send"><input type="text" id="msg" maxlength="180" autocomplete="off" placeholder="Talk to the table" aria-label="Message"><button class="gold">Send</button></form>')
- $('chat').classList.remove('unread');showChat()
+ showChat()
  $('mute').onclick=()=>{muted=!muted;chat()}
  async function send(text){
   if(!text.trim()||chatBusy)return
@@ -944,11 +981,11 @@ function chat(){
  sheet.querySelectorAll('.pats button').forEach(el=>el.onclick=()=>send(el.textContent))
 }
 $('chat').onclick=chat
-const bgm=new Audio(),themeKey='pool-v1-'+(owner||'guest')
+const bgm=new Audio(),themeKey=flight?'wbw:flight:pool:cue':'pool-v1-'+(owner||'guest')
 const bots=["Squire","Knight","Warlord"]
 let skill=1
 let music=true,level=1,cue=0,winRecorded=false,practiceMap=0
-try{music=localStorage.poolMusic!=='off';level=Math.min(6,Math.max(1,Number(localStorage[themeKey])||1));cue=Number(localStorage[themeKey+'-cue'])||0}catch{}
+try{music=!flight&&localStorage.poolMusic!=='off';level=Math.min(6,Math.max(1,Number(localStorage[themeKey])||1));cue=Number(localStorage[themeKey+'-cue'])||0}catch{}
 if(cue<0||cue>=level||!Number.isInteger(cue))cue=0
 bgm.preload='none';bgm.loop=true;bgm.volume=.18
 let mixer
@@ -967,7 +1004,7 @@ function stopMusic(){
  musicTry++;fading=false;bgm.pause()
 }
 function playMusic(){
- if(!music||document.hidden||!bgm.paused||fading)return
+ if(flight||!music||document.hidden||!bgm.paused||fading)return
  if(!bgm.src)bgm.src='billiards.mp3'
  const token=++musicTry
  fading=true
@@ -994,8 +1031,8 @@ addEventListener('pointerdown',playMusic,{passive:true})
 document.addEventListener('visibilitychange',()=>document.hidden?stopMusic():playMusic())
 addEventListener('pagehide',stopMusic)
 try{
- const at=Number(sessionStorage.getItem('wbw:pool:arrival'))
- sessionStorage.removeItem('wbw:pool:arrival')
+ const at=flight?0:Number(sessionStorage.getItem('wbw:pool:arrival'))
+ if(!flight)sessionStorage.removeItem('wbw:pool:arrival')
  if(music&&Date.now()-at<30000){bgm.preload='auto';bgm.src='billiards.mp3';playMusic()}
 }catch{}
 function menu(){
@@ -1004,20 +1041,29 @@ function menu(){
  (active?'<p>'+Pool.maps[s.map].note+(online?' · Turn ends '+date(room.rack.deadline):'')+'</p>':'')+
  (active&&replay&&!paused?button('reviewShot','Replay last shot'):'')+button('book','How to play')+
  '<div class="split">'+button('music','Music '+(music?'on':'off'))+button('effects','Effects '+(Sfx.on?'on':'off'))+'</div>'+
- '<h2>Choose your cue</h2><div id="cues">'+Art.colors.map((c,i)=>'<button aria-label="'+['Maple','Jade','Burgundy','Cobalt','Amethyst','Imperial'][i]+'" data-color="'+i+'" '+(i>=level?'disabled':'')+'><span style="background:'+c+'"></span>'+(i>=level?'Lv '+(i+1):cue===i?'✓':'')+'</button>').join('')+'</div><p class="fine">Each win against a bot or an online opponent unlocks a new finish on this device. Every cue plays the same.</p>'+
+ '<h2>Choose your cue</h2><div id="cues">'+Art.colors.map((c,i)=>'<button aria-label="'+['Maple','Jade','Burgundy','Cobalt','Amethyst','Imperial'][i]+'" data-color="'+i+'" '+(i>=level?'disabled':'')+'><span style="background:'+c+'"></span>'+(i>=level?'Lv '+(i+1):cue===i?'✓':'')+'</button>').join('')+'</div><p class="fine">Each win against '+(flight?'a bot':'a bot or an online opponent')+' unlocks a new finish on this device. Every cue plays the same.</p>'+
  (active?button('leave',online?'Return to table room':'Leave practice')+(online&&room.rack.result==null&&!paused?button('resign','Resign this rack','danger'):''):''))
+ $('music').hidden=flight
  $('music').onclick=()=>{music=!music;try{localStorage.poolMusic=music?'on':'off'}catch{}if(music)playMusic();else stopMusic();menu()}
  $('effects').onclick=()=>{Sfx.toggle();menu()}
  $('book').onclick=rules
  $('cues').querySelectorAll('button').forEach(b=>b.onclick=()=>{cue=+b.dataset.color;try{localStorage[themeKey+'-cue']=cue}catch{}if(active)Art.setup(s.map,cue,radius());draw();menu()})
  if($('reviewShot'))$('reviewShot').onclick=playBack
- if($('leave'))$('leave').onclick=back
+ if($('leave'))$('leave').onclick=online?back:leavePractice
  if($('resign'))$('resign').onclick=()=>confirmAction('resign')
 }
-$('details').onclick=menu;$('exitTable').onclick=()=>{if(mode==='online'||s.winner>=0)return back()
- modal('<h3>Leave this rack?</h3><p>This game won’t be saved.</p>'+button('quit','Leave game','danger'),'Keep playing')
+function leavePractice(){
+ if(s.winner>=0)return back()
+ modal('<h3>Leave this rack?</h3>'+button('saveRack','Save & exit','gold')+button('quit','Discard rack','danger'),'Keep playing')
+ $('saveRack').onclick=()=>{
+  parked=true
+  if(!remember()){parked=false;toast('Could not save this rack. Keep playing or free up storage.');return}
+  location.assign(flight?'/flight/':'/')
+ }
  $('quit').onclick=back
-};$('locker').onclick=menu
+}
+$('details').onclick=menu;$('exitTable').onclick=()=>mode==='online'?back():leavePractice()
+$('locker').onclick=menu
 function unlock(){
  if(winRecorded||mode==='local'||seat()!==s.winner||level>=6)return
  winRecorded=true
@@ -1041,33 +1087,55 @@ function showRanks(){
 }
 showRanks()
 function practice(m){
+ const saved=readTable(practiceKey)
+ if(saved&&saved.mode!=='online'){
+  modal('<h3>Continue your saved rack?</h3>'+button('continueRack','Resume practice','gold')+button('replaceRack','Choose a new table'),'Cancel')
+  $('continueRack').onclick=()=>resume(saved)
+  $('replaceRack').onclick=()=>pickTable(m,true)
+  return
+ }
+ pickTable(m)
+}
+function pickTable(m,replace=false){
  const ai=m==='bot'
  const pick=ai?'<p>'+bots[skill]+' · '+['Easy','Medium','Hard'][skill]+'</p>':'<p>Two players take turns on this device.</p>'
- modal('<small>No Wager</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
+ modal('<small>No Wager</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+(replace?'<p>Choosing a table replaces your saved practice rack.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
  Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
 }
 $('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')
 // Keep one active table per account. Only the server restores an online rack.
-const saveKey='wbw:pool:active:1:'+(owner||'guest')
+const saveKey=flight?'wbw:flight:pool:active:1':'wbw:pool:active:1:'+(owner||'guest')
+const practiceKey=saveKey+':practice'
+let parked=false
 let pendingShot=null,restoreId=null
 addEventListener('keydown',ev=>{
  if(page==='match'&&Pool.mustCall(s)&&!sheet.open&&/^[1-6]$/.test(ev.key))callPocket(+ev.key-1)
 })
 function clearTable(){
- try{localStorage.removeItem(saveKey)}catch{}
+ try{
+  if(!flight&&(mode==='local'||mode==='bot'))localStorage.removeItem(practiceKey)
+  localStorage.removeItem(saveKey)
+ }catch{}
 }
 function remember(){
  if(page!=='match'||!s||uid()!==owner)return
  if(s.winner>=0)return clearTable()
- const active={at:Date.now(),mode,called,angle,spin,point:balls[0],n:s.n}
+ const active={at:Date.now(),mode,called,angle,spin,point:balls[0],n:s.n,parked}
  if(mode==='online'){active.id=room.id;active.rack=room.rack.id}
  else Object.assign(active,{skill,state:s,shot:pendingShot,receipt,recorded})
- try{localStorage.setItem(saveKey,JSON.stringify(active))}catch{}
-}
-function readTable(){
  try{
-  const a=JSON.parse(localStorage.getItem(saveKey))
-  if(a&&a.at>Date.now()-86400000&&['online','bot','local'].includes(a.mode))return a
+  const data=JSON.stringify(active)
+  if(!flight&&mode!=='online')localStorage.setItem(practiceKey,data)
+  localStorage.setItem(saveKey,data)
+  return true
+ }catch{return false}
+}
+function readTable(key=saveKey){
+ try{
+  const a=JSON.parse(localStorage.getItem(key))
+  if(!a||!['online','bot','local'].includes(a.mode))return
+  if(a.mode==='online')return !flight&&key===saveKey&&a.at>Date.now()-86400000?a:undefined
+  if(a.state?.house===1&&a.state.balls?.length===16&&Pool.maps[a.state.map]&&bots[a.skill])return a
  }catch{}
 }
 function restoreAim(a){
@@ -1089,7 +1157,7 @@ function resume(a){
   const state=a.shot&&!interrupted?Pool.resolve(a.state,a.shot):a.state
   if(state?.house!==1||state.balls?.length!==16||!Pool.maps[state.map]||!bots[a.skill])throw Error()
   receipt=a.receipt||null;recorded=a.recorded||[]
-  if(a.shot&&!interrupted&&a.mode==='bot')recorded.push(a.shot)
+  if(a.shot&&!interrupted&&a.mode==='bot'&&!flight)recorded.push(a.shot)
   mode=a.mode;skill=a.skill;practiceMap=state.map;start(state);restoreAim(a);wakeBot()
   if(interrupted){
    waitingShot=a.shot;pendingShot=a.shot;remember()
@@ -1100,7 +1168,9 @@ function resume(a){
 addEventListener('pagehide',remember)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
 
-const invite=location.hash.slice(1),saved=readTable()
+const invite=flight?'':location.hash.slice(1),saved=readTable()
+const launchTurn=new URLSearchParams(location.search).get('play')==='1'
+if(launchTurn)history.replaceState(null,'',location.pathname+location.hash)
 
 lobby()
 if(saved&&(!invite||saved.id===invite))resume(saved)

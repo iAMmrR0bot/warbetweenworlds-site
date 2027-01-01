@@ -17,14 +17,20 @@ for(const path of [
  '/am-checkers.e2bc2cd96d42.webp','/icons/wbw-180.png','/icons/wbw-192.png','/icons/wbw-512.png'
 ]) files[path]=path
 const url=k=>new URL(k,home).href
-const keys=Object.keys(files).map(url)
+const core=Object.keys(files).map(url)
+const poolFiles=['billiards/','/billiards/cover.webp','/billiards/style.css','/billiards/game.js','/billiards/art.js','/billiards/physics.js','/billiards/faces.js','/billiards/sound.js']
+for(const name of poolFiles)files[name]=name==='billiards/'?'/flight/billiards/':name
+const pool=poolFiles.map(url)
+const keys=core.concat(pool)
+const poolVersion='travel18'
+const storage=k=>pool.includes(k)?k+'?offline='+poolVersion:k
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(pack)
  const page=await cache.match(home)
- if(page&&!(await page.text()).includes('id="duel-link"')){
-   try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="duel-link"'))await cache.put(home,fresh)}catch{}
+ if(page&&!(await page.text()).includes('id="billiards"')){
+   try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="billiards"'))await cache.put(home,fresh)}catch{}
  }
 })()))
 self.addEventListener('fetch',e=>{
@@ -34,12 +40,18 @@ self.addEventListener('fetch',e=>{
    u.search=''
    if(u.href===home+'index.html')u.href=home
  }
- if(keys.includes(u.href))e.respondWith(caches.match(u.href,{cacheName:pack}).then(hit=>hit||fetch(e.request)))
+ if(u.pathname.startsWith('/billiards/')){
+   if(e.request.mode==='navigate')return
+   u.search=''
+ }
+ if(u.href===home+'billiards/index.html')u.href=home+'billiards/'
+ if(keys.includes(u.href))e.respondWith(caches.match(storage(u.href),{cacheName:pack}).then(hit=>hit||fetch(e.request)))
 })
 async function complete(){
  const c=await caches.open(pack)
  const present=new Set((await c.keys()).map(r=>r.url))
- return keys.every(k=>present.has(k))
+ const available=list=>list.every(k=>present.has(storage(k)))
+ return {ready:available(keys),core:available(core),pool:available(pool),version:poolVersion}
 }
 async function getFile(k){
  const src=files[k]
@@ -52,7 +64,15 @@ async function getFile(k){
    if(!Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('').startsWith(pin))throw Error(src)
  }
  let body=data,type=res.headers.get('Content-Type')||''
- if(k==='invasion.html'){
+ if(pool.includes(url(k))){
+   const expected=k==='billiards/'?'text/html':k.endsWith('.webp')?'image/webp':k.endsWith('.css')?'text/css':'javascript'
+   if(!type.includes(expected))throw Error('Bad pool file')
+   if(k==='billiards/'){
+     const html=new TextDecoder().decode(data)
+     if(!html.includes('<body data-flight>')||html.includes('session.js')||!html.includes('game.js?v='+poolVersion))throw Error('Bad offline table')
+   }
+   if(k.endsWith('game.js')&&!new TextDecoder().decode(data).includes("hasAttribute('data-flight')"))throw Error('Bad pool build')
+ }else if(k==='invasion.html'){
    // Offline copy has no leaderboard, trailer, legacy links or streaming music.
    body=new TextDecoder().decode(data).replaceAll('wbw.gloop.journey.','wbw.flight.gloop.')
      .replace('oldRun();loadRoster()','loadRoster()')
@@ -83,7 +103,8 @@ async function download(){
  async function run(){
    while(queue.length){
      const k=queue.shift()
-     if(!await cache.match(url(k)))await cache.put(url(k),await getFile(k))
+     const key=storage(url(k))
+     if(!await cache.match(key))await cache.put(key,await getFile(k))
      count++
      for(const port of listeners)port.postMessage({progress:Math.floor(count*100/keys.length)})
    }
@@ -97,12 +118,15 @@ self.addEventListener('message',e=>{
  if(!port||!e.source?.url.startsWith(home))return
  e.waitUntil((async()=>{
    try{
-     if(e.data==='download'){
+     if(e.data==='download'||e.data?.action==='download'){
        listeners.add(port)
        if(!downloading)downloading=download().finally(()=>{downloading=null})
        await downloading
      }
-     port.postMessage({ready:await complete()})
+     const status=await complete()
+     // A still-open v1 menu should keep advertising the five games it knows.
+     if(!e.data?.version)status.ready=status.core
+     port.postMessage(status)
    }catch(err){port.postMessage({error:err.name||'Error'})}
    finally{listeners.delete(port)}
  })())

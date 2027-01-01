@@ -36,12 +36,12 @@ iframe{border:0;width:100%;height:100%;display:block}
 <nav><a href="/">‹ Back to WBW</a><b>War Between Worlds</b></nav>
 <header><div><small>The Arcade</small><h1>Flight Mode</h1></div>
 <svg viewBox="0 0 88 68" fill="none" stroke="currentColor" aria-hidden="true"><circle opacity=".4" cx="50" cy="34" r="30"/><path stroke-dasharray="3 3" d="M2 56Q36 58 50 34"/><path fill="#ffdb92" stroke-linejoin="round" d="m68 12-8 21-14 1-14 17-4-1 7-16-15-3-4 5-3-1 3-9 10-1 17 1 19-14q8-6 6 0Z" transform="rotate(-13 48 34)"/></svg></header>
-<div id="banner" hidden><strong>✓ Ready offline</strong><span id="status">5 games</span></div>
+<div id="banner" hidden><strong>✓ Ready offline</strong><span id="status">6 games</span></div>
 <button id="download" disabled>Checking this device…</button>
-<p id="info" role="status">Save all five games here before takeoff.</p>
+<p id="info" role="status">Save all six games here before takeoff.</p>
 <a id="war-link" href="./war/" style="display:flex;align-items:center;justify-content:space-between;border-radius:10px;padding:13px 15px;border:1px solid #997a47;background:linear-gradient(105deg,#372714,#171827);margin-bottom:12px"><strong>War against bots<br><small>3 more boards · 7 MB</small></strong><span style="color:#ffda93">Open ›</span></a>
 <a id="duel-link" href="./duel/" style="display:flex;align-items:center;justify-content:space-between;border-radius:10px;padding:13px 15px;border:1px solid #916377;background:linear-gradient(105deg,#371729,#171827);margin-bottom:12px"><strong>Duel of Generals<br><small>Versus · Ladder · Training</small></strong><span style="color:#ffda93">Open ›</span></a>
-<div id="games"></div>
+<div id="games"><button class="tile" id="billiards"><img alt="" src="/billiards/cover.webp"><strong>Generals Billiards<span>Vs bot · Pass &amp; Play</span></strong><i aria-hidden="true">›</i></button></div>
 <footer>Practice only. Saves stay on this device. No Gold, daily rewards, live matches or ranked scores.</footer>
 </main></div>
 <script>
@@ -51,8 +51,12 @@ const boards={worker:'arcade-bot.6ecf709985c6.js',chess:'arcade-chess.a3f0d427.j
 const duo={worker:'arcade-duo-bot.a9337ab1.js',connect4:'arcade-connect4.39fde928.js',hangman:'arcade-hangman.1b7223f8.js'}
 window.WBW_ARCADE_BOARDS={pvp:false,games:[],files:boards}
 window.WBW_DUO_CFG={pvp:false,...duo}
-let ready=false,busy=false,frame
+let ready=false,busy=false,frame,checkAgain=false
 const info=t=>$('info').textContent=t
+try{
+ const rack=JSON.parse(localStorage.getItem('wbw:flight:pool:active:1'))
+ if(rack?.state?.winner===-1)$('billiards').querySelector('span').textContent='Resume · '+(rack.mode==='bot'?'Vs bot':'Pass & Play')
+}catch{}
 for(const [key,title,sub,img] of [
  ['gloopdefense','Gloop Invasion','Tower defense','b66a83972d4b'],
  ['checkers','Checkers','Board · vs bot','e2bc2cd96d42'],
@@ -66,9 +70,19 @@ for(const [key,title,sub,img] of [
  b.onclick=()=>ready?play(key):dl.click()
  $('games').append(b)
 }
-function display(ok){
+let poolReady=false
+$('billiards').onclick=()=>{if(!busy){if(poolReady)location.assign('./billiards/');else dl.click()}}
+function display(ok,core=ok,pool=ok){
+ poolReady=pool
+ $('status').textContent=ok?'6 games':'5 games'
+ if(core&&!ok){
+   ready=true;dl.hidden=false;$('banner').hidden=false
+   dl.textContent='Add Billiards · 0.5 MB'
+   info('Your five games are still available. Connect to save Billiards.')
+   return
+ }
  ready=ok;dl.hidden=ok;$('banner').hidden=!ok
- dl.textContent='Download 5 games · 8 MB'
+ dl.textContent='Download 6 games · 14 MB'
  info(ok?'Bookmark this page. Reopen it in this browser even in airplane mode.':'Download on Wi-Fi, then bookmark this page for your flight.')
 }
 const timeout=(task,ms)=>new Promise((resolve,reject)=>{
@@ -92,16 +106,26 @@ async function check(install=false){
    const result=await timeout(new Promise((resolve,reject)=>{
      ch.port1.onmessage=({data})=>{
        if(data.progress!=null)dl.textContent='Saving games · '+data.progress+'%'
-       else{ch.port1.close();data.error?reject(Error(data.error)):resolve(data.ready)}
+       else{ch.port1.close();data.error?reject(Error(data.error)):resolve(data)}
      }
-     reg.active.postMessage(install?'download':'status',[ch.port2])
+     reg.active.postMessage({action:install?'download':'status',version:2},[ch.port2])
    }),install?95000:5000)
-   display(result)
+   if(result.pool==null){
+     display(false,result.ready,false)
+     if(navigator.onLine)reg.update().catch(()=>{})
+   }else display(result.ready,result.core,result.pool)
  }catch(e){
-   console.warn(e);display(false);dl.textContent='Retry download'
-   info(e.message==='Unsupported'?'Open this page in Safari or Chrome to save games.':e.message==='QuotaExceededError'?'Free up storage on this device and try again.':'Couldn’t verify all five games. Connect to Wi-Fi and retry in Safari or Chrome.')
- }finally{busy=dl.disabled=false}
+   console.warn(e);display(false,ready,poolReady);dl.textContent='Retry download'
+   info(e.message==='Unsupported'?'Open this page in Safari or Chrome to save games.':e.message==='QuotaExceededError'?'Free up storage on this device and try again.':'Couldn’t verify all six games. Connect to Wi-Fi and retry in Safari or Chrome.')
+ }finally{
+   busy=dl.disabled=false
+   if(checkAgain){checkAgain=false;check()}
+ }
 }
+navigator.serviceWorker?.addEventListener('controllerchange',()=>{
+ if(busy)checkAgain=true
+ else check()
+})
 dl.onclick=()=>check(true)
 check()
 window.addEventListener('pageshow',e=>{if(e.persisted)check()})

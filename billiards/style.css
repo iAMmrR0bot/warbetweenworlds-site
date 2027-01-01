@@ -283,3 +283,11 @@ body.playing #match{height:calc(100dvh - var(--score-top) - env(safe-area-inset-
 #poster span{font-size:clamp(8px,2.4vw,12px);letter-spacing:.13em}
 #rankChoice #rivals span{font-size:clamp(9px,2.75vw,11px);font-variant-numeric:tabular-nums}
 #onlineBonus{font-size:clamp(11px,3.4vw,14px)}
+
+#roomchat.unread{border-color:var(--aqua);color:var(--aqua)}
+body[data-flight] .wb-modes{grid-template-columns:1fr}
+body[data-flight] .wb-mode{display:none}
+body[data-flight] #local{display:grid;grid-template-columns:auto 1fr;column-gap:12px}
+body[data-flight] #local svg{grid-row:1/3;align-self:center}
+body[data-flight] .wb-online{border:0;padding:0}
+body[data-flight] .wb-online .wb-heading,body[data-flight] #lobby>.fine{display:none}
