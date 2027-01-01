@@ -37,7 +37,7 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Turn the cue or tap a target. Lift to lock the line. Pull back anywhere on the felt, then push forward to your starting point to shoot. Pull farther for more power. Lift early to cancel. Tap Re-aim to change the angle. Short on space? Pull the small cue left, then push it right. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>1. Break.</b> Turn the cue or tap a target. Lift to lock the line. Pull back anywhere on the felt and release to shoot. Pull farther for more power, ease back to reduce it, or return to zero to cancel. Tap Re-aim to change the angle. Short on space? Pull the short cue left and release. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
@@ -112,7 +112,7 @@ function hud(){
  $('spin').classList.toggle('tuned',spin.some(Boolean))
 
 }
-const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.peak||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
+const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
 function draw(){
  if(page!=='match'||paused)return
  meter()
@@ -143,34 +143,34 @@ function nearEdge(){
 }
 function meter(){
  const bar=$('stroke'),ready=can()&&!place
- const peak=stroke?.peak||0,travel=stroke?.travel||0
- const edge=ready&&locked&&!peak&&nearEdge()
+ const travel=stroke?.travel||0
+ const edge=ready&&locked&&!travel&&nearEdge()
  const toggle=$('aimLock')
  toggle.disabled=!ready||!!stroke
  toggle.textContent=locked?'Re-aim':'Lock aim'
  toggle.setAttribute('aria-pressed',String(locked))
  bar.style.setProperty('--back',travel+'%')
- bar.style.setProperty('--peak',peak+'%')
- bar.classList.toggle('loaded',!!peak)
- bar.classList.toggle('full',peak===100)
+ bar.style.setProperty('--peak',travel+'%')
+ bar.classList.toggle('loaded',!!travel)
+ bar.classList.toggle('full',travel===100)
  bar.classList.toggle('edge',edge)
- $('reading').textContent=peak?(peak===100?'MAX ':'')+peak+'%':''
- $('coach').textContent=!ready?'':stroke?.kind==='keys'?'Enter to shoot':peak?(stroke.el===$('table')?'Push forward':'Push right →'):edge?'← Pull here':'← Pull   ·   Push →'
+ $('reading').textContent=travel?(travel===100?'MAX ':'')+travel+'%':''
+ $('coach').textContent=!ready?'':stroke?.kind==='keys'?'Enter to shoot':travel?'Lift to shoot':edge?'← Pull here':'← Pull & release'
  const info=$('info')
- info.textContent=!ready?info.dataset.hint:peak?(stroke.kind==='keys'?'Esc to cancel':'Lift to cancel'):stroke?.kind==='turn'?'Lift to lock aim':locked?(edge?'Aim locked · Use the short cue':'Aim locked · Pull, then push'):info.dataset.hint
+ info.textContent=!ready?info.dataset.hint:travel?(stroke.kind==='keys'?'Esc to cancel':'Return to zero to cancel'):stroke?.kind==='turn'?'Lift to lock aim':locked?(edge?'Aim locked · Use the short cue':'Aim locked · Pull & release'):info.dataset.hint
 }
 function release(){
  stroke=null
  if(page==='match')draw()
 }
 function shootLocked(a){
- if(a!==stroke||!a.peak||a.tag!==epoch||!can()||!locked||place||sheet.open||document.hidden)return release()
+ if(a!==stroke||!a.travel||a.tag!==epoch||!can()||!locked||place||sheet.open||document.hidden)return release()
  stroke=null
- strike(a.peak,a.line,a.travel)
+ strike(a.travel,a.line)
 }
 function track(e,kind){
  const el=e.currentTarget
- const a=stroke={id:e.pointerId,kind,el,tag:epoch,line:angle,peak:0,travel:0}
+ const a=stroke={id:e.pointerId,kind,tag:epoch,line:angle,travel:0}
  el.setPointerCapture(a.id)
  const active=ev=>a===stroke&&ev.pointerId===a.id&&a.tag===epoch&&can()&&!sheet.open
  el.onpointercancel=el.onlostpointercapture=ev=>{if(stroke===a&&ev.pointerId===a.id)release()}
@@ -192,19 +192,25 @@ function startStroke(e,onTable){
  const wide=$('table').width>1500,dx=Math.cos(a.line),dy=Math.sin(a.line)
  const ux=onTable?(wide?dy:dx):1,uy=onTable?(wide?-dx:dy):0
  const length=onTable?span:Math.min(span,el.clientWidth*.53)
+ // The displayed draw is the shot power. Only pointer-up can commit it.
+ function pull(ev){
+  const dist=(e.clientX-ev.clientX)*ux+(e.clientY-ev.clientY)*uy
+  return dist<10?0:Math.min(100,Math.round(100*(dist-6)/(length-6)))
+ }
  el.onpointermove=ev=>{
   if(!active(ev))return
-  const dist=(e.clientX-ev.clientX)*ux+(e.clientY-ev.clientY)*uy
-  a.travel=Math.min(100,Math.max(0,Math.round(100*(dist-6)/(length-6))))
-  if(dist>=12){
-   a.peak=Math.max(a.peak,a.travel)
-   if(a.peak===100&&!a.full){
-    a.full=true
-    if(Sfx.on&&navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate(7)
-   }
+  a.travel=pull(ev)
+  if(a.travel===100&&!a.full){
+   a.full=true
+   if(Sfx.on&&navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate(7)
   }
-  if(a.peak&&dist<=4)return shootLocked(a)
   draw()
+ }
+ el.onpointerup=ev=>{
+  if(!active(ev))return
+  // A tap or a canceled pull cannot arm on the final touch sample.
+  if(!a.travel||!pull(ev))return release()
+  shootLocked(a)
  }
  draw()
 }
@@ -213,8 +219,8 @@ $('stroke').onkeydown=e=>{
  if(!can()||place||stroke&&stroke.kind!=='keys')return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   e.preventDefault();locked=true
-  const peak=Math.max(0,Math.min(100,(stroke?.peak||0)+(e.key==='ArrowLeft'?10:-10)))
-  stroke=peak?{kind:'keys',peak,travel:peak,line:angle,tag:epoch}:null;draw()
+  const travel=Math.max(0,Math.min(100,(stroke?.travel||0)+(e.key==='ArrowLeft'?10:-10)))
+  stroke=travel?{kind:'keys',travel,line:angle,tag:epoch}:null;draw()
  }
  if(e.key==='Enter'&&stroke){e.preventDefault();shootLocked(stroke)}
  if(e.key==='Escape')release()
@@ -279,17 +285,17 @@ $('spin').onclick=()=>{
  $('zero').onclick=()=>{x=y=h=0;$('lift').value=0;show()}
  $('apply').onclick=()=>{spin=[x,y,h];sheet.close();hud();draw()};show()
 }
-function strike(strength,line,travel){
+function strike(strength,line){
  power=strength
  if(!can())return
  if(place){place=false;hud();draw();return}
- shoot([Math.round(Math.atan2(Math.sin(line),Math.cos(line))*1e5),power*10,...balls[0].map(Math.round),...spin],travel)
+ shoot([Math.round(Math.atan2(Math.sin(line),Math.cos(line))*1e5),power*10,...balls[0].map(Math.round),...spin],strength)
 }
 function animate(before,q,review=false,travel){
  const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
  const rolls=[],previous=sim.a.map(p=>p&&p.slice())
  const computer=!review&&mode==='bot'&&before.side===1
- const windup=travel!=null?36:computer?390:240
+ const windup=travel!=null?75:computer?390:240
  let ticks=0,hit=false,film=[],endTick=0,focus=null
  paused=true;hud()
  const aim={opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,target:Pool.target(before)}
