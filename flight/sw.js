@@ -29,12 +29,12 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(pack)
  // Keep the saved pack available until the replacement files are ready.
- const targets=['/billiards/physics.js','/billiards/game.js','/billiards/style.css','billiards/']
+ const targets=['/billiards/physics.js','/billiards/game.js','/billiards/style.css','billiards/','/billiards/art.js']
  if(await cache.match(storage(url('billiards/')))){
   try{
    const next=await Promise.all(targets.map(getFile))
    if(!(await next[0].clone().text()).includes('const kitchen=s=>!!s.hand')||
-      !(await next[1].clone().text()).includes('function rollStep(')||!(await next[2].clone().text()).includes('Alegreya'))throw Error('Waiting for updated pool assets')
+      !(await next[1].clone().text()).includes('function rollStep(')||!(await next[2].clone().text()).includes('--header-gap')||!(await next[3].clone().text()).includes('header29')||!(await next[4].clone().text()).includes('baize(c,1040,400)'))throw Error('Waiting for updated pool assets')
    for(const [i,key] of targets.entries())await cache.put(storage(url(key)),next[i])
   }catch{}
  }

@@ -102,11 +102,11 @@ const Art=(()=>{
  }
  const sprites=[]
  function poster(){
-  const c=cover.getContext('2d');baize(c,1040,470)
+  const c=cover.getContext('2d');baize(c,1040,400)
   c.save();c.translate(512,-11);c.rotate(-.16)
   for(const x of [0,19]){c.fillStyle=grad(c.createLinearGradient(x,0,x+15,0),'#462016','#edbe7d','#7b4023');c.fillRect(x,-30,15,640)}
   c.restore()
-  for(let [x,y,i,r] of [[1000,224,1,124],[788,118,13,115],[633,288,8,140],[882,318,11,150]]){
+  for(let [x,y,i,r] of [[923,145,1,94],[746,110,13,94],[604,232,8,125],[847,249,11,125]]){
    c.save();c.shadowBlur=40;c.shadowOffsetY=18;c.shadowColor='#000';dot(c,x,y,r,'#020812');c.restore();ball(c,i,x,y,r)
   }
   c.fillStyle=grad(c.createLinearGradient(0,0,700,0),'#081824cc','#07161688','#0000');c.fillRect(0,0,1040,470)
