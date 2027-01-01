@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1122"><link rel="icon" href="/icons/wbw-192.png"><link rel="apple-touch-icon" href="/icons/wbw-180.png">
+<title>Flight Mode · War</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 80% 0,#233c63,transparent 62%),#080d19;color:#fff2db;margin:0;min-height:100dvh;font:16px Georgia,serif}
+main{margin:auto;max-width:540px;padding:env(safe-area-inset-top) 16px max(20px,env(safe-area-inset-bottom))}
+nav,header,.row{display:flex;justify-content:space-between;align-items:center}
+nav{border-bottom:1px solid #f2c67850;color:#f9d997;height:51px;font-size:15px}
+small,label,nav strong,.tag{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#efc986}
+a{color:inherit;text-decoration:none}header{margin:22px 0 20px}h1{margin:0;font-size:33px}header b{font-size:28px;color:#edc479}
+p,footer{font:14px/1.42 system-ui,sans-serif;color:#c0cce0}
+button,select{border-radius:10px;border:1px solid #516383;color:inherit;padding:12px;font:inherit;background:#131e34;cursor:pointer;touch-action:manipulation}
+button{width:100%;font-weight:bold;min-height:49px}button:active{filter:brightness(1.2)}
+.primary{background:linear-gradient(#ffe4a1,#dfa64d);color:#291908;border-color:#ffde8a;font-size:18px}
+#status{background:#102930;color:#a7f1d9;padding:13px;border:1px solid #3b6b63;border-radius:9px}
+.map{display:block;text-align:left;position:relative;padding:17px;margin:12px 0;min-height:clamp(98px,15vh,145px);background:linear-gradient(90deg,#101a32 0%,#101a32ed 26%,#11182f8c 64%,#0002),var(--art) center/cover;box-shadow:inset 0 0 16px #090c18;text-shadow:1px 2px 4px #000}
+.map strong{display:block;font-size:clamp(20px,5.6vw,27px);margin:4px 0 7px}
+.map span{font:14px system-ui,sans-serif}footer{font-size:13px;margin-top:14px}
+dialog{color:inherit;background:linear-gradient(#1b2942,#0b1222);border:1px solid #a68a58;border-radius:16px;width:min(92vw,410px);padding:19px;max-height:90dvh}
+dialog::backdrop{background:#03050ddd}h2{margin:4px 0 0;font-size:23px}
+select{display:block;width:100%;margin:5px 0 15px;font:16px system-ui}
+label{display:block}dialog button{margin-top:8px}
+iframe{position:fixed;inset:0;border:0;width:100%;height:100%;background:#0a1020}
+</style></head>
+<body><main>
+<nav><a href="/flight/">‹ Flight Mode</a><strong>War Between Worlds</strong></nav>
+<header><div><small>Flight Mode</small><h1>War against bots</h1></div><b>✈︎</b></header>
+<button id="install" class="primary" disabled>Checking this device…</button>
+<div id="status" hidden>✓ Ready offline · All 3 boards</div>
+<p id="hint" role="status">Download the maps and bots before you fly.</p>
+<button id="crusade" class="map" style="--art:url(/thumb-crusade.dbdee2a5.webp)"><small>Earth · 131 territories</small><strong>Colossal Crusade</strong><span>1–5 rival Generals</span></button>
+<button id="warfare" class="map" style="--art:url(/thumb-warfare.b326323d.webp)"><small>Earth · 42 territories</small><strong>Warfare</strong><span>1–5 rival Generals</span></button>
+<button id="belt" class="map" style="--art:url(/thumb-thebelt.03fb2175.webp)"><small>Outer Reaches · Build & trade</small><strong>The Belt</strong><span>2–3 rival Generals</span></button>
+<footer>Solo practice. Progress stays in this browser. No wagers, Gold, daily rewards or ranked results.</footer>
+</main>
+<dialog id="setup">
+<small>War council</small>
+<h2 id="title"></h2>
+<p>Choose your General and opponents.</p>
+<label>General<select id="general"></select></label>
+<div class="row">
+<label>Rivals<select id="rivals"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<label>Bot difficulty<select id="level"><option>Squire</option><option selected>Knight</option><option>General</option><option>Warlord</option></select></label>
+</div>
+<button class="primary" id="resume">Resume war</button><button id="start">Start new war</button><button id="cancel">Cancel</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),install=$('install'),setup=$('setup'),say=t=>$('hint').textContent=t
+let ready=false,frame,board
+const names=['Glute Nunray','Camel Hand','Bob the Fish','General Biosis','Lord Lipstick','Mr. Ick','Gloop','Gin Tommy','Con X','Spice Cadet']
+names.forEach((n,i)=>$('general').add(new Option(n,i)))
+$('general').value='9'
+async function check(save=false){
+ install.disabled=true
+ let timer
+ try{
+  const wait=new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('timeout')),save?110000:18000)})
+  const go=async()=>{
+    const sw=navigator.serviceWorker
+    let reg=await sw.getRegistration('./')
+    if(reg?.scope!==new URL('./',location.href).href||!reg.active)
+      reg=await sw.register('sw.js',{scope:'./',updateViaCache:'none'})
+    while(reg.active?.state!=='activated'||sw.controller?.scriptURL!==new URL('sw.js',location.href).href)await new Promise(r=>setTimeout(r,90))
+    const chan=new MessageChannel()
+    return new Promise((ok,fail)=>{
+      chan.port1.onmessage=({data})=>{
+        if(data.count)install.textContent='Saving files · '+data.count+' of '+data.total
+        else{chan.port1.close();data.error?fail(Error(data.error)):ok(data.ready)}
+      }
+      reg.active.postMessage(save?'save':'check',[chan.port2])
+    })
+  }
+  if(save)say('Keep this page open until all three boards are ready.')
+  ready=await Promise.race([go(),wait])
+  install.textContent='Download 3 boards · 7 MB'
+  say(ready?'Bookmark this War page. Reopen it in this browser in airplane mode.':'Save all three wars on Wi-Fi, then bookmark this page.')
+ }catch(e){ready=false;console.warn(e);install.textContent='Retry download';say('Couldn’t verify all files. Check storage and reconnect in Safari or Chrome.')}
+ finally{clearTimeout(timer);install.disabled=false;install.hidden=ready;$('status').hidden=!ready}
+}
+install.onclick=()=>check(true)
+check()
+function saved(key){
+ try{
+   const prefix='wbw.flight.'+key+'.'
+   const ids=JSON.parse(localStorage.getItem(prefix+'lob_games_v2')||'[]')
+   return ids.some(id=>{const s=JSON.parse(localStorage.getItem(prefix+'lob_game_v2__'+id));return s?.state&&!s.state.winner})
+ }catch{return false}
+}
+for(const key of ['warfare','crusade','belt'])$(key).onclick=()=>{
+ if(!ready)return install.click()
+ board=key
+ if(key==='belt')return openBoard(false)
+ $('title').textContent=$(key).querySelector('strong').textContent
+ const found=saved(key)
+ $('resume').hidden=!found
+ $('start').classList.toggle('primary',!found)
+ setup.showModal()
+}
+$('cancel').onclick=()=>setup.close()
+$('start').onclick=()=>openBoard(false)
+$('resume').onclick=()=>openBoard(true)
+async function openBoard(resume){
+ setup.close()
+ if(frame)return
+ if(!await caches.match(new URL('war.html',location.href).href,{cacheName:'wbw-wars-1'}))return check()
+ frame=document.createElement('iframe');frame.title=$(board).querySelector('strong').textContent
+ frame.src='war.html#'+[board,$('level').value.toUpperCase(),1+Number($('rivals').value),$('general').value,resume?'resume':'new'].join('-')
+ document.body.append(frame)
+}
+addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||e.data!=='war-exit')return
+ frame.remove();frame=null;$(board).focus()
+})
+</script></body></html>

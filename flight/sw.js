@@ -19,7 +19,14 @@ for(const path of [
 const url=k=>new URL(k,home).href
 const keys=Object.keys(files).map(url)
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ await self.clients.claim()
+ const cache=await caches.open(pack)
+ const page=await cache.match(home)
+ if(page&&!(await page.text()).includes('id="war-link"')){
+   try{const fresh=await getFile('');if((await fresh.clone().text()).includes('id="war-link"'))await cache.put(home,fresh)}catch{}
+ }
+})()))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin)return
