@@ -697,7 +697,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-</template></head><body>
+</template><style>/* Hold to play. Preserve native editing and shareable room codes. */
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable="true"] *,code,.friendRoom output){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+</style></head><body>
 <div id="surround"></div><main id="frame">
 <canvas id="play" aria-label="Outpost Nine. Cross the lagoon, rescue the three fish and defeat Glute."></canvas>
 <header><div class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -26 52 52" role="img" aria-label="Astroknight">

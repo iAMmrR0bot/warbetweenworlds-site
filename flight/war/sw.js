@@ -35,7 +35,7 @@ async function download(){
      if(!res.ok)throw Error(p)
      const bytes=await res.arrayBuffer()
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
-     const pin={'war.html':'ea00b1287dcd0701b8725d4889b003a4f39352594d90015866c1452bb9b338eb','belt.js':'0001f2937a7aec1621480922d615e05e486498ed976708c5bd46c7ac51941c84','lz-string.1.5.0.min.js':'95f4d1cbf099'}[p]||p.match(/\.([a-f0-9]{8,12})\./)?.[1]
+     const pin={'war.html':'190e7c4bd8b40e918d3c05ab9c21241ffd765c21ddcadc343e2c3644d4248923','belt.js':'0001f2937a7aec1621480922d615e05e486498ed976708c5bd46c7ac51941c84','lz-string.1.5.0.min.js':'95f4d1cbf099'}[p]||p.match(/\.([a-f0-9]{8,12})\./)?.[1]
      const type=res.headers.get('Content-Type')||''
      if(pin&&!hash.startsWith(pin)||!p&&!new TextDecoder().decode(bytes).includes(nameOfCache)||p.endsWith('.png')&&!type.startsWith('image/'))throw Error(p)
      await cache.put(url(p),new Response(bytes,{headers:{'Content-Type':p.endsWith('.js')?'text/javascript; charset=utf-8':type}}))

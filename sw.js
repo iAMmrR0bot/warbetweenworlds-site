@@ -91,6 +91,14 @@ self.addEventListener('push', function (e) {
     }));
     return;
   }
+  if (d.kind === 'arcade' && d.dance === true) {
+    e.waitUntil(self.registration.showNotification('THE DANCING GENERAL', {
+      body: str(d.body, 160, 'General, the stage at The Rusty Lung awaits.'),
+      tag: 'wbw-dancing-general', renotify: true, icon: 'icons/wbw-192.png',
+      data: { kind:'dance' }
+    }));
+    return;
+  }
   if (d.kind === 'arcade') {   // ARCADEONLINE2: chess / checkers against a Fellow Soldier
     var aid = typeof d.arcade_id === 'string' && GID.test(d.arcade_id) ? d.arcade_id.toLowerCase() : null;
     e.waitUntil(self.registration.showNotification(str(d.title, 60, 'YOUR TURN'), {
@@ -197,6 +205,10 @@ function focusOrOpen(targetUrl) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var data = e.notification.data || {};
+  if (data.kind === 'dance') {
+    e.waitUntil(self.clients.openWindow(new URL('?from=dancing-general',self.registration.scope).href));
+    return;
+  }
   if (data.kind === 'billiards') {
     if (!GID.test(data.arcade_id)) return;
     var pool = new URL('billiards/?play=1#' + data.arcade_id, self.registration.scope);

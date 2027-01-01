@@ -128,6 +128,9 @@ body.press{background:#140f12;color:var(--paper);font-family:Arial,sans-serif}
 .press.has-glute .projection[data-move="1"]{filter:drop-shadow(3px 3px #130a10) drop-shadow(-1px 1px #df8467)}
 .press.has-glute .board:has(.overlay:not([hidden])) .projection{transform:translate(-50%,-50%);background-position:0 0}
 @media(prefers-reduced-motion:reduce){.press.has-glute .projection,.press.has-glute .milestone.show[data-level="2"]+.projection,.press.has-glute .milestone.show[data-level="3"]+.projection{transform:translate(-50%,-50%);background-position:0 0;width:min(38vw,150px);filter:none}}
+/* Hold to play. Preserve native editing and shareable room codes. */
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable="true"] *,code,.friendRoom output){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style>
 
 <style id="press-riser">

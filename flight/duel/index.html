@@ -18,6 +18,9 @@ footer{font-size:13px;margin-top:17px}
 #game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#060812}
 iframe{width:100%;height:100%;border:0}
 #exit{position:absolute;left:5px;top:4px;color:#ffda93;background:#0e1322df;font-size:15px;padding:7px 12px;width:auto;border-color:#ffda9366}
+</style><style>/* Hold to play. Preserve native editing and shareable room codes. */
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable="true"] *,code,.friendRoom output){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style></head>
 <body><main>
 <nav><a href="/flight/">‹ Flight Mode</a><b>The Arcade</b></nav>
@@ -245,7 +248,7 @@ function play(){
  frame=document.createElement('iframe');frame.title='Duel of Generals'
  frame.setAttribute('sandbox','allow-scripts')
  frame.srcdoc=html.replace('<body>',()=>body.outerHTML.split('</body>')[0])
-  .replace('</head>','<style>#online,#cup,#ranks,#shop{display:none!important}</style></head>')
+  .replace('</head>','<style>/* Hold to play. Preserve native editing and shareable room codes. */ body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable="true"] *,code,.friendRoom output){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default} #online,#cup,#ranks,#shop{display:none!important}</style></head>')
   .replace("const RANKS_ON=true","const RANKS_ON=false")
   .replace("const RESULT_ON=true","const RESULT_ON=false")
   .replace("const ids=roster.map(f=>f.name)","const ids=roster.slice(0,10).map(f=>f.name)")
