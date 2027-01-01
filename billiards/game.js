@@ -45,7 +45,7 @@ function callPocket(i){
  if(!can()||!Pool.mustCall(s)||place||stroke)return
  called=i;locked=false;$('flash').hidden=true;hud();draw();remember()
 }
-const houseRules='<p><b>Break.</b> Pocket a ball or send four different object balls to rails. The cue ball does not count toward four. An 8 on the break is spotted again.</p>'+
+const houseRules='<p><b>Break.</b> Missing the entire rack is a foul. Your opponent can place the cue ball anywhere. For a legal break, pocket an object ball or send four different object balls to the rails. The cue ball does not count toward four. An 8 on the break is spotted again.</p>'+
  '<p><b>Solids or stripes?</b> Sink only solids on a legal break and you take solids. Same for stripes. Sink both and you shoot again with the table open. While open, hit either group first. Sink just one group to claim it.</p>'+
  '<p><b>Every shot.</b> Hit your group first. The 8 cannot be hit first until your group is clear, even on an open table. After contact, pocket a ball or send any ball to a rail. A rail before contact or a brass bumper does not count. Sink one of yours legally to keep shooting.</p>'+
  '<p><b>Ball in hand.</b> If you miss, hit the wrong ball first, fail to reach a rail or break illegally, your opponent can place the white ball anywhere. Tap Move cue, then tap clear felt.</p>'+
@@ -140,7 +140,7 @@ function showFoul(){
   }
   return
  }
- const reason=s.msg==='Illegal break'?'Illegal break · Pocket one or rail four':s.msg==='Scratch'?'Scratch · White ball pocketed':'Foul · '+s.msg
+ const reason=Pool.missedBreak(s)?'Foul · Missed the entire rack':s.msg==='Illegal break'?'Illegal break · Pocket one or rail four':s.msg==='Scratch'?'Scratch · White ball pocketed':'Foul · '+s.msg
  const who=mode==='local'?people[s.side]:mine()?'You':'Opponent'
  const kept=Pool.kitchen(s)&&replay?.[0]?.balls.some((p,i)=>i&&i!==8&&p&&!s.balls[i])
  flash(reason+(kept?' · Balls stay down':'')+'\n'+who+' can place the white ball '+(Pool.kitchen(s)?'behind the line':'anywhere'),2800)
@@ -184,6 +184,7 @@ function hud(){
   const left=s.balls.filter((b,k)=>b&&k&&Pool.group(k)===group).length
   node.innerHTML=esc(people[i])+(mode==='online'&&i===seat()?' · You':'')+'<span>'+(group<0?'Open table':left?(group?'Stripes':'Solids')+' · '+left+' left':'On the 8')+'</span>'
   node.classList.toggle('active',s.side===i)
+  if(i!==s.side&&Pool.missedBreak(s)&&s.winner<0){const label=node.querySelector('span');label.className='break-foul';label.textContent='Foul · Missed rack'}
   if(s.hand&&s.side===i&&s.winner<0)node.querySelector('span').textContent=Pool.kitchen(s)?'Behind the line':'Place anywhere'
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
@@ -192,8 +193,9 @@ function hud(){
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.hand&&!place&&s.winner<0){
-  const reason=s.msg==='Missed all balls'?'Miss':s.msg==='No rail after contact'?'No rail':s.msg==='Wrong ball first'?'Wrong ball':s.msg
+  const reason=Pool.missedBreak(s)?'Missed rack':s.msg==='Missed all balls'?'Miss':s.msg==='No rail after contact'?'No rail':s.msg==='Wrong ball first'?'Wrong ball':s.msg
   hint=mine()?(Pool.kitchen(s)?'Shoot forward · Move cue to reposition':'Move cue · Place white ball anywhere'):reason+' · Opponent places cue ball'
+  if(Pool.missedBreak(s))hint=mine()?'Ball in hand · Move cue to place':'Foul · Opponent has ball in hand'
  }
  if(ready&&!place&&Pool.mustCall(s))hint=called<0?'Call the 8 · Tap a pocket':('8 → '+pocketName(called)+' · Tap another to change')
  if(s.winner>=0)hint=people[s.winner]+' wins'
@@ -217,7 +219,7 @@ function draw(){
  info.classList.remove('clearJump')
  info.classList.toggle('warning',!!wrong)
  if(stroke?.travel&&!s.n&&stroke.travel<55&&!wrong)info.textContent='Break · Sink one or rail four'
- if(contact?.short&&stroke?.travel&&s.n&&!wrong)info.textContent='Too soft to reach · Pull farther'
+ if(contact?.short&&stroke?.travel&&!wrong)info.textContent=s.n?'Too soft to reach · Pull farther':'Short of rack · Pull farther'
  if(Pool.mustCall(s)&&called<0&&!place&&can()){info.textContent='Call the 8 · Tap a pocket';return}
  if(contact?.jumpInfo&&!contact.zone){
   const j=contact.jumpInfo
@@ -712,7 +714,7 @@ async function shoot(q,travel){
 function playBack(){
  if(!replay||paused)return
  sheet.close();clearTimeout(botTimer);const tag=epoch;read++
- animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else if(mode==='bot'&&!mine())queueBot()})
+ animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else{if(Pool.missedBreak(s))showFoul();if(mode==='bot'&&!mine())queueBot()}})
 }
 function endCard(){
  unlock()

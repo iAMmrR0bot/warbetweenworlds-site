@@ -183,6 +183,7 @@ const Pool=(()=>{
    while(!sim.first&&sim.a[0]&&!sim.step()){}
    return sim.blocked?-1:sim.first
  }
+ const missedBreak=s=>s.n===1&&s.hand&&s.msg==='Missed all balls'
  function bot(s,difficulty=1){
    // Decide the pocket from the intended line before the accuracy error or simulation.
    let pocket=0
@@ -206,6 +207,17 @@ const Pool=(()=>{
      })
    }
    if(!s.n)return [-156000,980,...cue.map(Math.round)]
+   // A total miss leaves the rack intact. Set up a clear line to the apex
+   // with ball in hand. This is still shot two under ordinary turn rules.
+   if(missedBreak(s)&&s.house===1&&s.radius===16&&a[1]){
+     const [x,y]=a[1]
+     for(const back of [145,205]){
+       const pos=[Math.round(x),Math.round(y)+back]
+       if(!canPlace(s,...pos)||!clear(pos,a[1],1)||Math.hypot(pos[0]-cue[0],pos[1]-cue[1])<40)continue
+       const error=(Math.random()-.5)*[.08,.036,.012][difficulty]
+       return [Math.round((-Math.PI/2+error)*1e5),980,...pos]
+     }
+   }
    a.forEach((p,i)=>{
      if(!p||!i||(kitchen(s)&&p[1]>line)||(g===-1?i===8:group(i)!==g))return
      const dir=(u,v)=>Math.atan2(v-cue[1],u-cue[0])
@@ -304,6 +316,6 @@ const Pool=(()=>{
  }
  const reach=(speed,tip,fresh)=>travel(speed,tip,Infinity,fresh)
  const impactRoll=(speed,tip,distance,fresh)=>travel(speed,tip,distance,fresh)
- return {launch,throwSpeed,mustCall,kitchen,line,canPlace,placement,opening,maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
+ return {launch,throwSpeed,missedBreak,mustCall,kitchen,line,canPlace,placement,opening,maps,reach,impactRoll,jumpTicks,height,rack,fire,resolve,target,group,legal,bot,holes}
 })()
 if(typeof module!=='undefined')module.exports=Pool

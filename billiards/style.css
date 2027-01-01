@@ -242,6 +242,10 @@ body.playing #match{height:calc(100dvh - var(--score-top) - env(safe-area-inset-
 #players div{background:#101c2c;color:#fff7e3;font:700 15px/18px system-ui,sans-serif;text-shadow:none}
 #players div.active{background:#10332f;border-color:#f1c674;color:#fff1bb;box-shadow:none}
 #players span,#players div.active span{font:600 12px/15px system-ui,sans-serif;color:#e5eff9}
+#players span.break-foul{color:#ffb993}
+@media(max-width:355px),(orientation:landscape) and (max-height:550px){
+ #players span.break-foul{font-size:10px;letter-spacing:-.2px}
+}
 #players div.active span{color:#abffe1}
 @media(max-width:355px),(orientation:landscape) and (max-height:550px){
  #players div{font-size:13px;line-height:16px}#players span,#players div.active span{font-size:11px;line-height:14px}
