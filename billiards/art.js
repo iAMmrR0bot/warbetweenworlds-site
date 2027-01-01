@@ -164,14 +164,14 @@ const Art=(()=>{
   let contact
   if(aim&&a[0]){
    contact=guide(c,a,aim)
-   if(!aim.place&&(aim.teach||aim.turning)&&!aim.drawback){
+   if(!aim.place&&(aim.teach||aim.turning||aim.locked)&&!aim.drawback){
     c.save();c.translate(...a[0]);c.rotate(aim.angle)
     c.lineWidth=1.8;c.lineCap='round';c.strokeStyle='#fdf1c0bd'
-    for(const sign of [-1,1]){
+    if(!aim.locked)for(const sign of [-1,1]){
      c.beginPath();c.arc(0,0,86,Math.PI+.14*sign,Math.PI+.5*sign,sign<0);c.stroke()
      c.beginPath();c.moveTo(-83,-40*sign);c.lineTo(-75,-43*sign);c.lineTo(-73,-34*sign);c.stroke()
     }
-    if(!aim.turning)for(let i=0;i<2;i++){
+    if(aim.locked)for(let i=0;i<2;i++){
      c.beginPath();c.moveTo(-103-8*i,-12);c.lineTo(-111-8*i,0);c.lineTo(-103-8*i,12);c.stroke()
     }
     c.restore()

@@ -27,7 +27,7 @@ function modal(body,close='Close'){
  sheet.scrollTop=0
 }
 function screen(next){
- stroke=null;keyboard=false
+ stroke=null;locked=false
  epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
  $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
@@ -37,7 +37,7 @@ function screen(next){
 function rules(){
  const roster=Art.sprites.slice(1).map((a,i)=>'<div><img src="'+a.toDataURL()+'" alt="">'+(i+1)+' · '+name(i+1)+'</div>').join('')
  modal('<small>The Rusty Lung · House rules</small><h3>Sink your seven. Then the 8.</h3>'+
- '<p><b>1. Break.</b> Grab the cue and swing it sideways to aim. Pull back and release to shoot. Pull farther for more power. To cancel, ease the stick back to zero. Near a rail, pull left and release on the cue below. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
+ '<p><b>1. Break.</b> Turn the cue or tap a target. Lift to lock the line. Pull back anywhere on the felt, then push forward to your starting point to shoot. Pull farther for more power. Lift early to cancel. Tap Re-aim to change the angle. Short on space? Pull the small cue left, then push it right. Pocket a ball to keep playing. An 8 on the break goes back on the table.</p>'+
  '<p><b>2. Pick a side.</b> After the break, the first ball legally sunk assigns solids (1–7) or stripes (9–15). While open, hit either group first. Keep shooting when you sink one of yours.</p>'+
  '<p><b>3. Avoid fouls.</b> Hit your group first, then pocket a ball or send any ball to a cushion. Miss, hit the wrong group first or sink the white ball (scratch) and your rival can move it anywhere.</p>'+
  '<p><b>4. Finish.</b> Clear your group, then sink the 8 on a separate, legal shot in any pocket. Sink it early or foul while pocketing it and you lose.</p>'+
@@ -59,7 +59,7 @@ const seat=()=>mode==='online'?room.rack.seat:mode==='bot'?0:s.side
 const mine=()=>s.winner<0&&seat()===s.side
 const can=()=>page==='match'&&!paused&&!missing&&mine()
 function setShot(next){
- stroke=null;keyboard=false;s=next;Art.setup(s.map,cue,radius());paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
+ stroke=null;locked=false;s=next;Art.setup(s.map,cue,radius());paused=false;missing=false;place=false;spin=[0,0,0];power=s.n?56:90
  balls=s.balls.slice()
  if(s.hand){
   let [x,y]=balls[0].map(Math.round)
@@ -77,7 +77,11 @@ function setShot(next){
  angle=p?Math.atan2(p[1]-y,p[0]-x):-Math.PI/2
  hud();draw()
  if(s.winner>=0){endCard();return}
- if(!mine()&&mode==='bot')botTimer=setTimeout(bot,950)
+ if(!mine()&&mode==='bot')queueBot()
+}
+function queueBot(){
+ clearTimeout(botTimer)
+ botTimer=setTimeout(bot,1100)
 }
 function bot(){
  if(page!=='match'||mode!=='bot'||paused||mine())return
@@ -94,22 +98,24 @@ function hud(){
   node.classList.toggle('active',s.side===i)
  }
  const goal=g===2?'Sink the 8':g<0?'Hit either group':g?'Hit stripes first':'Hit solids first'
- let hint=!s.n?'Turn the cue to aim · Pull back and release':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
- if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Turn the cue to aim')
+ let hint=!s.n?'Turn the cue · Lift to lock aim':place?'Tap clear felt to place the white ball':s.hand?s.msg+' · Ball in hand':goal
+ if(mode==='local')hint=people[s.side]+' · '+(s.n?hint:'Turn cue · Lift to lock')
  if(s.map&&s.n&&mine()&&!place&&!s.hand)hint=(s.map===1?'Wind →':'Slope ↙')+' · '+(s.n?goal:'Break')
  if(!mine())hint=people[s.side]+(mode==='bot'?' is lining up a shot…':' to shoot')
  if(s.winner>=0)hint=people[s.winner]+' wins'
  $('info').dataset.hint=missing?'Reconnecting · Checking last shot…':paused?'Balls in motion…':hint
  for(const id of ['minus','plus','stroke','spin'])$(id).disabled=!ready
  $('stroke').disabled=!ready||place;meter()
+ $('how').hidden=mode==='online'&&s.hand&&ready
  $('hand').hidden=!s.hand||!ready;$('hand').textContent=place?'Aim':'Move cue'
  $('spin').textContent=spin[2]?'Jump':spin[0]||spin[1]?'◉ Spin':'◉ Spin & jump'
  $('spin').classList.toggle('tuned',spin.some(Boolean))
 
 }
-const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke,turning:stroke?.kind==="turn",power:stroke?.travel||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
+const guide=(wind=0)=>({angle,opening:!s.n,teach:!s.n&&!stroke&&!locked,locked,turning:stroke?.kind==="turn",power:stroke?.peak||power,place,target:Pool.target(s),jump:spin[2],wind,drawback:stroke?.travel||0})
 function draw(){
  if(page!=='match'||paused)return
+ meter()
  const contact=Art.draw(balls,can()?guide():null)
  const info=$('info')
  const wrong=contact&&!contact.ok
@@ -118,111 +124,108 @@ function draw(){
   const g=Pool.target(s)
   const need=g<0?'a solid or stripe':g===2?'the 8':g?'stripes':'solids'
   info.textContent='Foul risk · '+contact.hit+' first. Aim for '+need+'.'
- }else if(!load)info.textContent=info.dataset.hint||''
-}
-addEventListener('resize',draw);Art.ready.then(draw)
-// Measure a circular drag relative to the cue ball. Turning and drawing the
-// cue are separate gestures unless a turn stops and the user pulls straight out.
-let stroke=null,keyboard=false,load=0
-const radius=()=>s?.radius||12
-function meter(force=0){
- const bar=$('stroke')
- load=force
- bar.style.setProperty('--back',force+'%')
- bar.style.setProperty('--peak',force+'%')
- $('reading').textContent=force?force+'%':''
- bar.classList.toggle('loaded',force>0)
- $('coach').textContent=place?'Tap a clear spot':!can()?'':force?'Release to shoot':'← Pull & release'
- if(page==='match'&&s){
-  $('info').textContent=force?'Slide back to zero to cancel':$('info').dataset.hint||''
  }
+}
+Art.ready.then(draw)
+// A touch belongs to one phase for its entire lifetime. Only re-aiming
+// or starting a new turn lets a table drag change the line again.
+let stroke=null,locked=false
+const radius=()=>s?.radius||12
+const span=90
+function nearEdge(){
+ const rect=$('table').getBoundingClientRect(),wide=$('table').width>1500
+ const [x,y]=balls[0],k=rect.width/(wide?768:408)
+ const u=(wide?y+24:x+24)*k,v=(wide?384-x:y+24)*k
+ const d=span+Math.max(43,(radius()+28)*k)
+ const endX=u-d*(wide?Math.sin(angle):Math.cos(angle))
+ const endY=v-d*(wide?-Math.cos(angle):Math.sin(angle))
+ return endX<12||endY<12||endX>rect.width-12||endY>rect.height-12
+}
+function meter(){
+ const bar=$('stroke'),ready=can()&&!place
+ const peak=stroke?.peak||0,travel=stroke?.travel||0
+ const edge=ready&&locked&&!peak&&nearEdge()
+ const toggle=$('aimLock')
+ toggle.disabled=!ready||!!stroke
+ toggle.textContent=locked?'Re-aim':'Lock aim'
+ toggle.setAttribute('aria-pressed',String(locked))
+ bar.style.setProperty('--back',travel+'%')
+ bar.style.setProperty('--peak',peak+'%')
+ bar.classList.toggle('loaded',!!peak)
+ bar.classList.toggle('full',peak===100)
+ bar.classList.toggle('edge',edge)
+ $('reading').textContent=peak?(peak===100?'MAX ':'')+peak+'%':''
+ $('coach').textContent=!ready?'':stroke?.kind==='keys'?'Enter to shoot':peak?(stroke.el===$('table')?'Push forward':'Push right →'):edge?'← Pull here':'← Pull   ·   Push →'
+ const info=$('info')
+ info.textContent=!ready?info.dataset.hint:peak?(stroke.kind==='keys'?'Esc to cancel':'Lift to cancel'):stroke?.kind==='turn'?'Lift to lock aim':locked?(edge?'Aim locked · Use the short cue':'Aim locked · Pull, then push'):info.dataset.hint
 }
 function release(){
- stroke=null;keyboard=false
- if(page==='match'){meter();draw()}
+ stroke=null
+ if(page==='match')draw()
 }
-function finishStroke(e){
- const a=stroke
- if(!a||a.id!==e.pointerId)return
- const f=a.travel
- const ok=can()&&f>0&&a.tag===epoch&&!sheet.open&&e.type==='pointerup'
- stroke=null;meter()
- if(ok)strike(f)
- else draw()
+function shootLocked(a){
+ if(a!==stroke||!a.peak||a.tag!==epoch||!can()||!locked||place||sheet.open||document.hidden)return release()
+ stroke=null
+ strike(a.peak,a.line,a.travel)
 }
-const delta=t=>Math.atan2(Math.sin(t),Math.cos(t))
-function startStroke(e,onTable){
- if(!can()||stroke||place||!e.isPrimary||e.button!==0)return
- const el=e.currentTarget,[x,y]=Art.point(e),[cx,cy]=balls[0]
- const l=(cx-x)*Math.cos(angle)+(cy-y)*Math.sin(angle)
- const lateral=(cx-x)*Math.sin(angle)-(cy-y)*Math.cos(angle)
- const object=balls.some((p,i)=>i&&p&&Math.hypot(x-p[0],y-p[1])<=radius()+1)
- const scale=onTable?el.getBoundingClientRect().width/(el.width>1500?768:408):1
- if(onTable&&(l< -radius()||l>360||Math.abs(lateral)>Math.max(24/scale,Math.min(50,l*.33))||object))return false
- const r=Math.hypot(cx-x,cy-y),a0=Math.atan2(cy-y,cx-x),initial=angle
- const direct=r<=radius()+3
- el.setPointerCapture(e.pointerId)
- stroke={id:e.pointerId,el,travel:0,tag:epoch,kind:onTable?'decide':'pull',start:r}
- function move(ev){
-  const a=stroke
-  if(!a||a.id!==ev.pointerId||a.tag!==epoch||!can()||sheet.open)return
-  const [px,py]=Art.point(ev),len=Math.hypot(cx-px,cy-py),theta=Math.atan2(cy-py,cx-px)
-  const turn=delta(theta-a0)
-  const out=(x-px)*Math.cos(initial)+(y-py)*Math.sin(initial)
-  const across=Math.abs((x-px)*Math.sin(initial)-(y-py)*Math.cos(initial))
-  if(a.kind==='decide'){
-   if(Math.max(Math.abs(out),across)*scale<5)return
-   if(out>1.65*across)a.kind='pull'
-   else{a.kind='turn';a.prevTime=ev.timeStamp;a.prevTheta=theta;a.prevLen=len}
-  }
-  if(a.kind==='turn'){
-   if(len<14)return
-   // Only a distinct new pull following a pause can change aim into power.
-   // A slow arc, a pause then finger-up or a radial drift cannot arm the shot.
-   if(ev.type==='pointermove'&&ev.timeStamp-a.prevTime>170)a.anchor=[a.prevLen,a.prevTheta]
-   if(a.anchor){
-    const [base,dir]=a.anchor
-    const side=Math.abs(delta(theta-dir))*len*scale
-    if(side>6||len<base-5/scale)a.anchor=null
-    else if((len-base)*scale>15&&ev.type==='pointermove'){
-     a.kind='radial';a.start=base
-    }
-   }
-   if(a.kind==='turn'){
-    a.prevTime=ev.timeStamp;a.prevTheta=theta;a.prevLen=len
-    angle=direct?theta:initial+turn;draw();return
-   }
-  }
-  let distance=onTable?(a.kind==='radial'?len-a.start:out)*scale:a.clientX-ev.clientX
-  if(!onTable&&Math.abs(ev.clientY-e.clientY)>72)distance=0
-  if(onTable&&a.kind==='pull'&&across*scale>Math.max(24,distance))distance=0
-  const span=onTable?Math.min(94,Math.max(61,95*scale)):Math.min(135,el.clientWidth*.64)
-  a.travel=distance<9?0:Math.min(100,Math.round(6+94*(distance-9)/Math.max(15,span-9)))
-  meter(a.travel);draw()
+function track(e,kind){
+ const el=e.currentTarget
+ const a=stroke={id:e.pointerId,kind,el,tag:epoch,line:angle,peak:0,travel:0}
+ el.setPointerCapture(a.id)
+ const active=ev=>a===stroke&&ev.pointerId===a.id&&a.tag===epoch&&can()&&!sheet.open
+ el.onpointercancel=el.onlostpointercapture=ev=>{if(stroke===a&&ev.pointerId===a.id)release()}
+ el.onpointerup=ev=>{
+  if(!active(ev))return
+  if(kind==='turn')locked=true
+  if(kind==='place'&&a.valid)place=false
+  if(kind==='place'&&!a.valid)flash('Choose a clear spot')
+  stroke=null;hud();draw()
  }
- stroke.clientX=e.clientX
- el.onpointermove=move
- el.onpointerup=ev=>{if(stroke?.travel)move(ev);finishStroke(ev)}
- el.onpointercancel=el.onlostpointercapture=()=>{if(stroke?.el===el)release()}
- return true
+ return {a,el,active}
+}
+function startStroke(e,onTable){
+ if(!can()||stroke||place||!e.isPrimary||e.button!==0||sheet.open)return
+ locked=true
+ const {a,el,active}=track(e,'pull')
+ // Project movement onto the frozen shot axis in screen coordinates.
+ // Translation of the starting point and sideways thumb drift have no effect.
+ const wide=$('table').width>1500,dx=Math.cos(a.line),dy=Math.sin(a.line)
+ const ux=onTable?(wide?dy:dx):1,uy=onTable?(wide?-dx:dy):0
+ const length=onTable?span:Math.min(span,el.clientWidth*.53)
+ el.onpointermove=ev=>{
+  if(!active(ev))return
+  const dist=(e.clientX-ev.clientX)*ux+(e.clientY-ev.clientY)*uy
+  a.travel=Math.min(100,Math.max(0,Math.round(100*(dist-6)/(length-6))))
+  if(dist>=12){
+   a.peak=Math.max(a.peak,a.travel)
+   if(a.peak===100&&!a.full){
+    a.full=true
+    if(Sfx.on&&navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate(7)
+   }
+  }
+  if(a.peak&&dist<=4)return shootLocked(a)
+  draw()
+ }
+ draw()
 }
 $('stroke').onpointerdown=e=>startStroke(e,false)
 $('stroke').onkeydown=e=>{
- if(!can()||place||stroke&&!keyboard)return
+ if(!can()||place||stroke&&stroke.kind!=='keys')return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-  e.preventDefault();keyboard=true
-  const travel=Math.min(100,Math.max(0,load+(e.key==='ArrowLeft'?10:-10)))
-  stroke={travel};meter(travel);draw()
+  e.preventDefault();locked=true
+  const peak=Math.max(0,Math.min(100,(stroke?.peak||0)+(e.key==='ArrowLeft'?10:-10)))
+  stroke=peak?{kind:'keys',peak,travel:peak,line:angle,tag:epoch}:null;draw()
  }
- if(e.key==='Enter'&&keyboard&&load){e.preventDefault();const f=load;release();strike(f)}
+ if(e.key==='Enter'&&stroke){e.preventDefault();shootLocked(stroke)}
  if(e.key==='Escape')release()
 }
-$('stroke').onblur=()=>{if(keyboard)release()}
+$('stroke').onblur=()=>{if(stroke?.kind==='keys')release()}
 addEventListener('blur',release)
 addEventListener('resize',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
-$('hand').onclick=()=>{place=!place;hud();draw()}
-function nudge(d){if(can()&&!stroke){place=false;angle+=d*.0028;hud();draw()}}
+$('aimLock').onclick=()=>{if(can()&&!place&&!stroke){locked=!locked;draw()}}
+$('hand').onclick=()=>{if(can()&&!stroke){locked=false;place=!place;hud();draw()}}
+function nudge(d){if(can()&&!stroke&&!place){angle+=d*.0028;locked=true;draw()}}
 for(const [id,d] of [['minus',-1],['plus',1]]){
  let hold
  $(id).onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hold=setTimeout(()=>hold=setInterval(()=>nudge(d),42),340)}
@@ -230,32 +233,30 @@ for(const [id,d] of [['minus',-1],['plus',1]]){
  $(id).onclick=()=>nudge(d)
 }
 $('table').onpointerdown=e=>{
- if(!can()||!e.isPrimary||stroke||e.button!==0)return
- if(startStroke(e,true))return
- const el=e.currentTarget;el.onlostpointercapture=null;el.onpointercancel=null;el.setPointerCapture(e.pointerId)
- const [cx,cy]=balls[0],moving=place,state=s
- let behind=false,valid=false
+ if(!can()||!e.isPrimary||stroke||e.button!==0||sheet.open)return
+ if(locked&&!place)return startStroke(e,true)
+ const {a,el,active}=track(e,place?'place':'turn')
+ const [cx,cy]=balls[0],[sx,sy]=Art.point(e)
+ const base=Math.atan2(sy-cy,sx-cx)
+ const near=balls.find((p,i)=>p&&i&&Math.hypot(sx-p[0],sy-p[1])<=radius()+2)
+ const shaft=!near&&Math.hypot(sx-cx,sy-cy)>radius()&&Math.cos(base-a.line)<-.72
  function point(ev){
-  if(!can()||stroke||!el.hasPointerCapture(ev.pointerId)||page!=='match'||s!==state||sheet.open)return
+  if(!active(ev))return
   let [x,y]=Art.point(ev)
-  if(e===ev&&!moving){
-   const near=balls.find((p,i)=>p&&i&&Math.hypot(x-p[0],y-p[1])<radius()+2)
-   if(near)[x,y]=near
-  }
-  if(moving){
-   const a=Math.round(x),b=Math.round(y)
-   valid=Pool.legal(balls,a,b,Pool.maps[s.map],radius())
-   if(valid){balls[0]=[a,b];draw()}
+  if(place){
+   x=Math.round(x);y=Math.round(y)
+   a.valid=Pool.legal(balls,x,y,Pool.maps[s.map],radius())
+   if(a.valid){balls[0]=[x,y];draw()}
    return
   }
-  const dx=x-cx,dy=y-cy
-  if(Math.hypot(dx,dy)<radius())return
-  const dir=Math.atan2(dy,dx)
-  if(e===ev)behind=Math.cos(dir-angle)<-.93&&Math.hypot(dx,dy)<175&&!balls.some((p,i)=>i&&p&&Math.hypot(p[0]-x,p[1]-y)<18)
-  angle=dir+(behind?Math.PI:0);draw()
+  if(near&&Math.hypot(x-sx,y-sy)<6)[x,y]=near
+  if(Math.hypot(x-cx,y-cy)>radius()){
+   const theta=Math.atan2(y-cy,x-cx)
+   angle=shaft?a.line+theta-base:theta
+  }
+  draw()
  }
- point(e);el.onpointermove=point
- el.onpointerup=()=>{if(moving&&can()&&s===state){if(valid)place=false;else flash('Choose a clear spot');hud();draw()}}
+ el.onpointermove=point;point(e)
 }
 $('spin').onclick=()=>{
  if(!can())return
@@ -278,24 +279,31 @@ $('spin').onclick=()=>{
  $('zero').onclick=()=>{x=y=h=0;$('lift').value=0;show()}
  $('apply').onclick=()=>{spin=[x,y,h];sheet.close();hud();draw()};show()
 }
-function strike(strength){
+function strike(strength,line,travel){
  power=strength
  if(!can())return
  if(place){place=false;hud();draw();return}
- shoot([Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1e5),power*10,...balls[0].map(Math.round),...spin])
+ shoot([Math.round(Math.atan2(Math.sin(line),Math.cos(line))*1e5),power*10,...balls[0].map(Math.round),...spin],travel)
 }
-function animate(before,q,review=false){
+function animate(before,q,review=false,travel){
  const token=epoch,sim=Pool.fire(before,q),start=performance.now(),falls=[],sunk=[]
  const rolls=[],previous=sim.a.map(p=>p&&p.slice())
+ const computer=!review&&mode==='bot'&&before.side===1
+ const windup=travel!=null?36:computer?390:240
  let ticks=0,hit=false,film=[],endTick=0,focus=null
  paused=true;hud()
  const aim={opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
-   const windup=review||mode==='online'&&before.side!==seat()||mode==='bot'&&before.side===1?240:80
    const elapsed=now-start-windup
-   if(elapsed<0){aim.wind=(1+elapsed/windup)**3;aim.drawback=aim.power;Art.draw(sim.a,aim);requestAnimationFrame(frame);return}
+   if(elapsed<0){
+    const t=Math.max(0,1+elapsed/windup)
+    // Show the bot drawing the cue before the shorter forward stroke.
+    aim.wind=computer?Math.max(0,(t-.68)/.32)**2:t**3
+    aim.drawback=computer?aim.power*Math.min(1,t/.58):travel??aim.power
+    Art.draw(sim.a,aim);requestAnimationFrame(frame);return
+   }
    if(!hit){hit=true;volume(.064);Sfx.hit(4,q[1]/145,sim.a[0][0])}
    let done=false,step=0
    while(ticks<elapsed*.30&&step<20&&!done){
@@ -370,11 +378,11 @@ function animate(before,q,review=false){
   requestAnimationFrame(frame)
  })
 }
-async function shoot(q){
+async function shoot(q,travel){
  const tag=epoch,before=s,online=mode==='online'
  read++;replay=[s,q]
  const result=online?rpc('shoot',rackArgs(q)).catch(()=>null):null
- const next=await animate(s,q)
+ const next=await animate(s,q,false,travel)
  if(epoch!==tag||!next)return
  if(online){
   $('info').classList.remove('warning');$('info').textContent='Confirming shot…'
@@ -388,7 +396,7 @@ async function shoot(q){
 function playBack(){
  if(!replay||paused)return
  sheet.close();clearTimeout(botTimer);const tag=epoch;read++
- animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else if(mode==='bot'&&!mine())bot()})
+ animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else if(mode==='bot'&&!mine())queueBot()})
 }
 function endCard(){
  unlock()
