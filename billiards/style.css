@@ -263,3 +263,9 @@ body.playing{--score-gap:clamp(0px,env(safe-area-inset-top,0px),13px);padding-to
 #rankChoice #rivals svg{width:30px;height:30px;margin-bottom:0}
 #browse{margin-top:8px}
 @media(max-width:359px){.wb-mode{padding:8px}.wb-mode strong{font-size:14px}#rivals span{font-size:10px}#rankChoice #rivals span{font-size:10px}}
+
+#poster div{width:43%;top:50%}
+#poster h1{font-size:clamp(24px,8.2vw,48px);line-height:.98;letter-spacing:-.04em;margin:0 0 .25em;max-width:4.5em}
+#poster span{font-size:clamp(8px,2.4vw,12px);letter-spacing:.13em}
+#rankChoice #rivals span{font-size:clamp(9px,2.75vw,11px);font-variant-numeric:tabular-nums}
+#onlineBonus{font-size:clamp(11px,3.4vw,14px)}

@@ -29,6 +29,7 @@ function modal(body,close='Close'){
 function screen(next){
  if(page==='match'&&next!=='match')clearTable()
  stroke=null;locked=false;botAnimation=null;resumeAt=freezeAt=0
+ $('venueTitle').textContent=next==='lobby'?'The Rusty Lung':'Generals Billiards'
  epoch++;read++;page=next;clearTimeout(botTimer);paused=false;busy=false;missing=false
  $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
@@ -63,8 +64,11 @@ function rules(){
  '<details><summary>Online, Gold & time limits</summary>'+terms()+'</details><details><summary>Meet the balls</summary><div id="roster">'+roster+'</div></details>','Got it')
 }
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
+const rewards=[10, 20, 30, 30]
+const rewardText=n=>n+' Gold · '+n+' XP'
+if(owner)$('onlineBonus').textContent=rewardText(rewards[3])+' per win'
 function terms(){
- return '<p>Win online by legally sinking the 8 for 4 Gold and 5 XP. Up to five Arcade wins pay per New York day. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
+ return '<p>Legally sink the 8 to earn '+rewardText(rewards[3])+' online. Bot wins pay '+bots.map((name,i)=>name+' ('+rewardText(rewards[i])+')').join(', ')+'. Up to five Arcade wins pay per New York day. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
 }
 let receipt=null,recorded=[],ticketTask=null
 const award=(op,data)=>sb.rpc('wbw_pool_award',{op,data},AbortSignal.timeout(25000))
@@ -959,7 +963,7 @@ function unlock(){
 }
 function rankButtons(){
  const badges=['M7 9L20 14L33 9L31 23L20 31L9 23ZM11 16L20 21L29 16','M9 31H31L28 23L29 13L21 6L21 11L10 18L13 22L20 20L14 27ZM23 15H24','M5 12L13 18L20 7L27 18L35 12L31 27H9ZM10 31H30']
- return '<div id="rivals">'+bots.map((name,i)=>'<button id="ai'+i+'" aria-pressed="'+(i===skill)+'"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40"><path d="'+badges[i]+'" stroke="#f6d697" fill="#c2924e33" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><b>'+name+'</b><span>'+(owner?['1 Gold · 2 XP','3 Gold · 3 XP','4 Gold · 5 XP']:['Easy','Medium','Hard'])[i]+'</span></button>').join('')+'</div>'
+ return '<div id="rivals">'+bots.map((name,i)=>'<button id="ai'+i+'" aria-pressed="'+(i===skill)+'"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40"><path d="'+badges[i]+'" stroke="#f6d697" fill="#c2924e33" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><b>'+name+'</b><span>'+(owner?rewards.map(rewardText):['Easy','Medium','Hard'])[i]+'</span></button>').join('')+'</div>'
 }
 function showRanks(){
  $('rankChoice').innerHTML=rankButtons()
@@ -969,7 +973,7 @@ showRanks()
 function practice(m){
  const ai=m==='bot'
  const pick=ai?'<p>'+bots[skill]+' · '+['Easy','Medium','Hard'][skill]+'</p>':'<p>Two players take turns on this device.</p>'
- modal('<small>Free game · No wagers</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Wins pay Gold and XP. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
+ modal('<small>Free game · No wagers</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
  Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
 }
 $('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')
