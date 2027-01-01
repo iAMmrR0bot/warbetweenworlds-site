@@ -627,8 +627,10 @@ function animate(before,q,review=false,travel){
  const orient=r=>$('table').width>1500?r.map(v=>v&&[v[0]+Math.PI/2,v[1]]):r
  const computer=!review&&mode==='bot'&&before.side===1
  const move=before.hand&&travel==null?Math.hypot(q[2]-balls[0][0],q[3]-balls[0][1])>1?720:0:0
- const windup=travel!=null?55+travel*.28:q.length===8?1450:computer?830:240
+ const remote=mode==='online'&&!review&&before.side!==seat()
+ const windup=travel!=null?55+travel*.28:q.length===8?1450:remote?1120:computer?830:240
  const timing={delay:0,hold:0}
+ let lastFrame=0,visibleTime=0
  if(computer)botAnimation=timing
  let ticks=0,hit=false
  const flight=Pool.jumpTicks(q[1],q[6]||0,before.cloth===2)
@@ -637,13 +639,21 @@ function animate(before,q,review=false,travel){
  const record=()=>({t:ticks,a:sim.a.map(p=>p&&p.slice()),z:sim.z,roll:rolls.slice()})
  if(!review)film.push(record())
  paused=true;hud()
+ if(remote)$('info').textContent=people[before.side]+' · Shot '+(before.n+1)
  if(q.length===8)flash('8 ball · '+pocketName(q[7]),move+windup+550)
  const aim={state:before,modern:before.house===1,call:q[7],kitchen:Pool.kitchen(before),opening:!before.n,angle:q[0]/1e5,power:q[1]/10,wind:0,jump:q[6]||0,tip:q.slice(4),target:Pool.target(before)}
  return new Promise(resolve=>{
   function frame(now){
    if(epoch!==token){volume(.18);return resolve(null)}
    if(computer&&(document.hidden||freezeAt||now<timing.hold)){requestAnimationFrame(frame);return}
-   const elapsed=now-start-windup-move-timing.delay
+   // Advance an opponent's stroke only on visible frames. Restoring a
+   // suspended tab or closing chat must never skip the actual contact.
+   if(remote){
+    if(document.hidden||sheet.open){lastFrame=0;requestAnimationFrame(frame);return}
+    if(lastFrame)visibleTime+=Math.min(70,now-lastFrame)
+    lastFrame=now
+   }
+   const elapsed=(remote?visibleTime:now-start)-windup-move-timing.delay
    if(move&&elapsed< -windup){
     const k=Math.max(0,Math.min(1,(elapsed+windup+move)/move)),a=sim.a.slice()
     a[0]=k<.48?balls[0]:sim.a[0]
@@ -653,8 +663,8 @@ function animate(before,q,review=false,travel){
    if(elapsed<0){
     const t=Math.max(0,1+elapsed/windup)
     // Show the bot drawing the cue before the shorter forward stroke.
-    aim.wind=computer?Math.max(0,(t-.68)/.32)**2:t**3
-    aim.drawback=computer?aim.power*Math.min(1,t/.58):travel??aim.power
+    aim.wind=computer||remote?Math.max(0,(t-.68)/.32)**2:t**3
+    aim.drawback=computer||remote?aim.power*Math.min(1,t/.58):travel??aim.power
     Art.draw(sim.a,aim);requestAnimationFrame(frame);return
    }
    if(!hit){hit=true;volume(.064);Sfx.hit(4,q[1]/145,sim.a[0][0])}
@@ -777,10 +787,14 @@ function endCard(){
 const options=Pool.maps.map((m,i)=>'<option value="'+i+'">'+m.title+' · '+['Classic','Wind','Slope'][i]+'</option>').join('')
 const mapName=r=>Pool.maps[r.map||0].title
 const date=v=>new Date(v).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})
+function returnHome(){
+ // Replace the table URL so Back cannot reopen the rack we just parked.
+ location.replace(flight?'/flight/':'/?from=billiards')
+}
 function back(){
  if(busy)return
  if(page==='match'&&mode==='online'){showRoom(room);return}
- if(page==='lobby'){location.assign(flight?'/flight/':'/');return}
+ if(page==='lobby'){returnHome();return}
  lobby()
 }
 $('back').onclick=back
@@ -811,7 +825,9 @@ const rpc=async(action,params={})=>{
  return result
 }
 function listing(r){
- return '<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(r.host)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?(r.turn?.mine?'Your shot':'View'):r.mine?'View':'Details')+' ›</small></button>'
+ const name=r.turn?.opponent||r.host
+ const row='<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(name)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?(r.turn?.mine?'Your shot':'View'):r.mine?'View':'Details')+' ›</small></button>'
+ return r.mine?'<div class="tableRow">'+row+'<button data-log data-room="'+r.id+'" aria-label="Chat log · '+esc(name)+'">Chat log</button></div>':row
 }
 function showList(r){
  list=r
@@ -847,7 +863,8 @@ function renderRoom(){
   h+=button('play',(k.s.side===k.seat?'Your shot':'Watch table')+' · Round '+k.round,'gold')+'<p>Turn expires '+date(k.deadline)+'.</p>'
  }else if(active)h+='<p>'+(k?.seat===k?.result?'You advanced. Waiting for the other table.':'You’re out. Follow the bracket below.')+'</p>'
  else h+='<h3>'+(r.state==='won'?esc(r.champ)+' wins!':r.stake?'Canceled · Entries refunded':'Canceled')+'</h3>'
- if(r.mine&&r.state!=='void')h+=button('roomchat','Table chat')
+ if(k?.result!=null&&k.prev&&k.q&&k.s.winner>=0)h+=button('lastShot','Watch final shot')
+ if(r.mine)h+=button('roomchat','Chat log')
  let round=0
  if(r.bracket)for(const b of r.bracket){
   if(round!==b.r){round=b.r;h+='<h2>'+(2**round===r.cap?'Final':'Round '+round)+'</h2>'}
@@ -855,7 +872,8 @@ function renderRoom(){
  }
  $('room').innerHTML=h+'<details><summary>Table rules</summary>'+(open||k?.s?.house===1?houseRules:'')+terms()+'</details>'
  if($('join'))$('join').onclick=()=>confirmSeat('join',r)
- if($('play'))$('play').onclick=()=>{start(k.s);if(k.prev&&k.q)replay=[k.prev,k.q];if(k.s.hand)showFoul()}
+ if($('play'))$('play').onclick=()=>openRack(k)
+ if($('lastShot'))$('lastShot').onclick=()=>openRack(k,null,true)
  if($('cancel'))$('cancel').onclick=()=>confirmAction('cancel')
  if($('roomchat')){$('roomchat').onclick=chat;paintUnread()}
  if($('share'))$('share').onclick=async()=>{
@@ -864,6 +882,31 @@ function renderRoom(){
    else{await navigator.clipboard.writeText(link(r.id));toast('Invite copied')}
   }catch(e){if(e.name!=='AbortError')modal('<h3>Invite link</h3><input type="text" readonly value="'+link(r.id)+'">')}
  }
+}
+// One per-device receipt per rack. Only advance after the shot finishes.
+const seenKey=k=>saveKey+':viewed:'+k.id
+function viewed(k){
+ try{return Number(localStorage.getItem(seenKey(k))||0)}catch{return 0}
+}
+function noteViewed(k){
+ if(!owner||owner!==uid()||!k)return
+ try{if(k.s.n>viewed(k))localStorage.setItem(seenKey(k),String(k.s.n))}catch{}
+}
+function unseen(k,n=0){
+ return k?.prev&&Array.isArray(k.q)&&k.prev.side!==k.seat&&k.prev.n+1===k.s.n&&k.s.n>Math.max(viewed(k),n)
+}
+async function openRack(k,a,force=false){
+ const watch=force||unseen(k,a?.n)
+ start(watch?k.prev:k.s)
+ if(k.prev&&k.q)replay=[k.prev,k.q]
+ if(watch){
+  const tag=epoch
+  try{await animate(k.prev,k.q,force)}catch{}
+  if(epoch!==tag)return
+  setShot(k.s)
+ }else if(a)restoreAim(a)
+ noteViewed(k)
+ if(watch||k.s.hand)showFoul()
 }
 function rackArgs(q){return {id:room.id,rack:room.rack.id,n:room.rack.s.n,q}}
 async function receive(r,own=false){
@@ -881,11 +924,15 @@ async function receive(r,own=false){
   if(unconfirmed){replay=null;flash('Shot unconfirmed · Check the table',2800)}
   return
  }
- if(!own&&changed&&s.n+1===k.s.n&&k.q&&k.prev){
+ if(!own&&changed&&unseen(k,s.n)){
+  if(k.prev.n!==s.n)setShot(k.prev)
   replay=[k.prev,k.q]
-  if(!missing&&!(await animate(...replay)))return
+  const tag=epoch
+  try{await animate(...replay)}catch{}
+  if(epoch!==tag)return
  }
  if(changed||missing||(k.result!=null&&s.winner===-1)){
+  noteViewed(k)
   awaitingShot=false
   setShot(k.result==null?k.s:{...k.s,winner:k.result,msg:k.reason})
   if(k.result==null)showFoul()
@@ -909,7 +956,7 @@ async function poll(){
 async function loop(){await poll();setTimeout(loop,page==='lobby'?9000:page==='room'&&!(sheet.open&&$('talk'))?2700:1150)}
 setTimeout(loop,1350);addEventListener('online',poll);document.addEventListener('visibilitychange',poll)
 $('refresh').onclick=poll
-for(const id of ['mine','open'])$(id).onclick=e=>{const t=e.target.closest('[data-room]');if(t)act('watch',{id:t.dataset.room})}
+for(const id of ['mine','open'])$(id).onclick=e=>{const t=e.target.closest('[data-room]');if(t)act('watch',{id:t.dataset.room,log:t.hasAttribute('data-log')})}
 async function act(action,params){
  if(busy)return
  const token=epoch;busy=true;read++
@@ -918,14 +965,13 @@ async function act(action,params){
   const r=await rpc(action,params)
   if(epoch===token){
    const a=restoreId;restoreId=null;showRoom(r)
+   if(params.log&&r.mine){chat();return}
    if(a&&a.id===r.id){
     const k=r.rack
-    if(r.state==='live'&&k&&k.result==null&&r.mine&&k.id===a.rack){
-     start(k.s);restoreAim(a)
-     if(k.prev&&k.q)replay=[k.prev,k.q]
-     if(s.hand)showFoul()
+    if(k&&r.mine&&k.id===a.rack&&((r.state==='live'&&k.result==null)||(k.s.winner>=0&&unseen(k,a.n)))){
+     await openRack(k,a)
     }else clearTable()
-   }else if(launchTurn&&action==='watch'&&params.id===invite&&r.mine&&r.state==='live'&&r.rack?.result==null&&r.rack?.seat===r.rack?.s?.side){
+   }else if((params.turn||launchTurn&&params.id===invite)&&action==='watch'&&r.mine&&r.state==='live'&&r.rack?.result==null&&r.rack?.seat===r.rack?.s?.side){
     $('play')?.click()
    }
   }
@@ -980,20 +1026,23 @@ function confirmAction(action){
 }
 let unread=0
 function paintUnread(){
- for(const [id,title] of [['chat','Chat'],['roomchat','Table chat']]){
+ for(const [id,title] of [['chat','Chat'],['roomchat','Chat log']]){
   const el=$(id)
   if(!el)continue
   el.classList.toggle('unread',unread>0)
   el.textContent=title+(unread?' ('+Math.min(unread,99)+')':'')
  }
 }
+let earlier=[]
 function showChat(){
  const msgs=room.chat||[],last=msgs.at(-1)
  const box=sheet.open&&$('talk')
  if(box){
   const follow=!box.dataset.ready||box.scrollHeight-box.clientHeight-box.scrollTop<32
   const top=box.scrollTop
-  box.innerHTML=muted?'<p>Chat muted.</p>':msgs.length?msgs.map(m=>'<p><b class="'+(m.me?'own':'')+'">'+esc(m.by)+'</b> '+esc(m.text)+'</p>').join(''):'<p>Only the Generals at this table can read this.</p>'
+  const log=[...earlier,...msgs.filter(m=>!earlier.length||m.i>earlier.at(-1).i)]
+  box.innerHTML=muted?'<p>Chat muted.</p>':log.length?log.map(m=>'<p>'+(m.at?'<time>'+esc(new Date(m.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}))+'</time>':'')+'<b class="'+(m.me?'own':'')+'">'+esc(m.by)+'</b> '+esc(m.text)+'</p>').join(''):'<p>Only the Generals at this table can read this.</p>'
+  $('older').hidden=muted||!!$('older').dataset.end||!log.length||(!earlier.length&&!room.more)
   box.dataset.ready='1'
   box.scrollTop=follow?box.scrollHeight:top
   unread=0
@@ -1008,7 +1057,24 @@ function showChat(){
  paintUnread()
 }
 function chat(){
- modal('<div class="split"><h3>Table chat</h3>'+button('mute',muted?'Unmute':'Mute')+'</div><div id="talk"><p>Only the Generals at this table can read this.</p></div><div class="pats">'+['Nice shot!','Pure luck.','Call the medic.','Buy me a round?','GG'].map(t=>button('',t)).join('')+'</div><form class="row" id="send"><input type="text" id="msg" maxlength="180" autocomplete="off" placeholder="Talk to the table" aria-label="Message"><button class="gold">Send</button></form>')
+ earlier=[]
+ const closed=room.closed||room.state==='void'
+ modal('<div class="split"><h3>Chat log</h3>'+button('mute',muted?'Unmute':'Mute')+'</div><p class="fine">'+(room.cap>2?'All tournament players':'Only this table')+' · Last 48 hours</p><button id="older" hidden>Earlier messages</button><div id="talk" role="log"><p>Only the Generals at this table can read this.</p></div><div class="pats">'+['Nice shot!','Pure luck.','Call the medic.','Buy me a round?','GG'].map(t=>button('',t)).join('')+'</div><form class="row" id="send"><input type="text" id="msg" maxlength="180" autocomplete="off" placeholder="Talk to the table" aria-label="Message"><button class="gold">Send</button></form>')
+ if(closed){$('send').hidden=true;sheet.querySelector('.pats').hidden=true;$('send').insertAdjacentHTML('afterend','<p>Chat closed</p>')}
+ const older=$('older'),box=$('talk')
+ older.onclick=async()=>{
+  if(older.disabled)return
+  older.disabled=true
+  try{
+   const page=await rpc('history',{id:room.id,before:(earlier[0]||room.chat[0]).i})
+   if(!older.isConnected||!sheet.open)return
+   const height=box.scrollHeight,top=box.scrollTop
+   earlier=[...(page.chat||[]),...earlier]
+   showChat();older.hidden=!page.more;older.dataset.end=page.more?'':'1'
+   box.scrollTop=top+(box.scrollHeight-height)
+  }catch{toast('Could not load earlier messages. Try again.')}
+  finally{older.disabled=false}
+ }
  showChat()
  $('mute').onclick=()=>{muted=!muted;chat()}
  async function send(text){
@@ -1018,7 +1084,7 @@ function chat(){
    const r=await rpc('chat',{id,text})
    if(room?.id!==id)return
    if(el.value===text)el.value=''
-   if(r.rev>=room.rev){room.chat=r.chat;showChat()}
+   if(r.rev>=room.rev){room.chat=r.chat;room.more=r.more;showChat()}
   }catch{if(room?.id===id)toast('Message unconfirmed. Wait a moment and check chat.')}
   finally{chatBusy=false}
  }
@@ -1103,7 +1169,7 @@ function leavePractice(){
  $('saveRack').onclick=()=>{
   parked=true
   if(!remember()){parked=false;toast('Could not save this rack. Keep playing or free up storage.');return}
-  location.assign(flight?'/flight/':'/')
+  returnHome()
  }
  $('quit').onclick=back
 }
@@ -1216,6 +1282,12 @@ addEventListener('pagehide',remember)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
 
 const invite=flight?'':location.hash.slice(1),saved=readTable()
+navigator.serviceWorker?.addEventListener('message',event=>{
+ const data=event.data
+ if(data?.type!=='wbw-pool-turn'||data.id!==room?.id||busy||paused)return
+ if(page==='room'&&!sheet.open)act('watch',{id:data.id,turn:true})
+ else poll()
+})
 const launchTurn=new URLSearchParams(location.search).get('play')==='1'
 if(launchTurn)history.replaceState(null,'',location.pathname+location.hash)
 

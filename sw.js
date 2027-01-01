@@ -98,7 +98,7 @@ self.addEventListener('push', function (e) {
       tag: aid ? 'wbw-arcade-' + aid : 'wbw-arcade',              // one alert per game: a newer one replaces it
       renotify: true,
       icon: 'icons/wbw-192.png',
-      data: { kind: 'arcade', arcade_id: aid }
+      data: { kind: d.pool === true ? 'billiards' : 'arcade', arcade_id: aid }
     }));
     return;
   }
@@ -197,6 +197,21 @@ function focusOrOpen(targetUrl) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var data = e.notification.data || {};
+  if (data.kind === 'billiards') {
+    if (!GID.test(data.arcade_id)) return;
+    var pool = new URL('billiards/?play=1#' + data.arcade_id, self.registration.scope);
+    e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function (list) {
+      for (var c of list) {
+        var u = new URL(c.url);
+        if (u.origin === pool.origin && samePath(u.pathname,pool.pathname) && u.hash === pool.hash && c.focus) {
+          c.postMessage({ type:'wbw-pool-turn', id:data.arcade_id });
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(pool.href);
+    }));
+    return;
+  }
   if (data.kind === 'arcade_release') {
     var rcab = typeof data.cabinet === 'string' && SLUG.test(data.cabinet) ? data.cabinet : null;
     if (!rcab) return; // unroutable release notice: close only, never Home

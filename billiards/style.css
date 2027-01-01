@@ -312,3 +312,10 @@ header b, h2, h3, #clip strong, #rivals button, .wb-bot #bot, .wb-mode strong, .
  #info{font-size:13px;line-height:17px}
  #coach,#reading{font-size:12px;line-height:14px}
 }
+
+.tableRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.tableRow .item{padding:10px 7px;gap:7px}
+.tableRow [data-log]{font:600 14px var(--font-body);color:var(--gold);padding:9px;min-height:44px}
+#talk time{float:right;margin-left:6px;font-size:12px;color:#b9c4d6}
+#talk p{display:flow-root;padding:5px 0}
+#older{min-height:40px;font-size:14px}
