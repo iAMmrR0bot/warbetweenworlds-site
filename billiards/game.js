@@ -31,10 +31,11 @@ if(navigator.standalone===true)document.body.classList.add('ios-app')
 function screen(next){
  stopNudge()
  if(page==='match'&&next!=='match')clearTable()
+ if(next==='match')$('room').replaceChildren()
  stroke=null;locked=false;botAnimation=null;resumeAt=freezeAt=0
  $('venueTitle').textContent=next==='lobby'?(flight?'Flight Mode':'The Rusty Lung'):'Generals Billiards'
  epoch++;read++;page=next;awaitingShot=false;clearTimeout(botTimer);paused=false;busy=false;missing=false
- $('clip').hidden=true;sheet.close();$('notice').hidden=true;$('flash').hidden=true
+ $('clip').hidden=true;sheet.close();sheet.replaceChildren();$('notice').hidden=true;$('flash').hidden=true
  for(const id of ['match','room','lobby'])$(id).hidden=id!==next
  document.body.classList.toggle('playing',next==='match')
  scrollTo(0,0)
@@ -774,13 +775,50 @@ function playBack(){
  sheet.close();clearTimeout(botTimer);const tag=epoch;read++
  animate(...replay,true).then(()=>{if(tag!==epoch)return;paused=false;hud();draw();if(s.winner>=0)endCard();else{if(Pool.missedBreak(s))showFoul();if(mode==='bot'&&!mine())queueBot()}})
 }
+// A rematch is always a new rack. The previous result and its replay stay intact.
+function rematchControls(r){
+ const offer=r?.rematch
+ if(!offer||!r.mine||r.state!=='won'||r.cap!==2)return ''
+ const who=esc(offer.opponent),fee=r.stake?amount(r.stake)+' each':'No Wager'
+ switch(offer.status){
+ case 'available':return button('rematch','Rematch','gold')+'<p class="fine">Invite '+who+' · '+fee+'</p>'
+ case 'sent':return '<p>Waiting for '+who+' · '+fee+'<br>Expires '+date(offer.expires)+'</p>'+button('stopRematch','Cancel request')
+ case 'incoming':return '<p>'+who+' wants a rematch · '+fee+'<br>Expires '+date(offer.expires)+'</p>'+button('rematch','Accept rematch','gold')+button('stopRematch','Decline')
+ case 'ready':return button('rematch','Open rematch','gold')
+ default:return ''
+ }
+}
+function bindRematch(container){
+ const r=room,offer=r?.rematch
+ const main=container.querySelector('#rematch'),stop=container.querySelector('#stopRematch')
+ if(stop)stop.onclick=()=>act('rematch_stop',{id:r.id})
+ if(main)main.onclick=()=>{
+  if(offer.status==='ready')return act('watch',{id:offer.id,rematchPlay:true})
+  const accept=offer.status==='incoming'
+  const submit=()=>act(accept?'rematch_accept':'rematch',{id:r.id,stake:r.stake})
+  if(!r.stake)return submit()
+  modal('<small>'+mapName(r)+' · Private table</small><h3>Rematch with '+esc(offer.opponent)+'?</h3>'+
+   '<p>'+amount(r.stake)+' each · Winner takes '+amount(r.stake*2)+'</p><p>'+
+   (accept?'Accepting locks your entry and starts a new rack.':'Your entry locks only if they accept within two hours. You can cancel before then.')+
+   '</p>'+button('ok',(accept?'Accept':'Send request')+' · '+amount(r.stake),'gold'),'Cancel')
+  $('ok').onclick=submit
+ }
+}
+function refreshRematch(){
+ const panel=sheet.open&&sheet.querySelector('#rackRematch')
+ if(!panel)return
+ const html=rematchControls(room)
+ if(panel.innerHTML!==html){panel.innerHTML=html;bindRematch(panel)}
+}
+
 function endCard(){
  unlock()
  modal('<small>The Rusty Lung · Rack complete</small><h3>'+esc(winnerLabel())+'</h3><p>'+esc(s.msg)+' · '+s.n+' shots</p>'+
  '<p id="payout" hidden></p>'+
- (mode==='online'?button('leave','See table','gold'):button('again','Rack ’em up','gold')+button('leave','Back to the Lung'))+(replay?button('replay','Watch final shot'):''),'View table')
+ (mode==='online'?'<div id="rackRematch" aria-live="polite">'+rematchControls(room)+'</div>'+button('leave','See table',room.rematch?'':'gold'):button('again','Rematch','gold')+button('leave','Back to the Lung'))+(replay?button('replay','Watch final shot'):''),'View table')
  rewardLine()
- if($('again'))$('again').onclick=()=>local(mode)
+ if(mode==='online')bindRematch(sheet)
+ if($('again'))$('again').onclick=()=>{if(s.winner>=0)local(mode)}
  if($('replay'))$('replay').onclick=playBack
  $('leave').onclick=back
 }
@@ -825,8 +863,9 @@ const rpc=async(action,params={})=>{
  return result
 }
 function listing(r){
- const name=r.turn?.opponent||r.host
- const row='<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(name)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?(r.turn?.mine?'Your shot':'View'):r.mine?'View':'Details')+' ›</small></button>'
+ const request=r.rematch?.status
+ const name=r.turn?.opponent||r.rematch?.opponent||r.host
+ const row='<button class="item" data-room="'+r.id+'"><i>'+r.cap+'</i><div><b>'+esc(name)+' · '+mapName(r)+'</b><span class="sub">'+(r.state==='open'?r.count+'/'+r.cap+' seated':request==='incoming'?'Rematch request':request==='sent'?'Rematch sent':r.state==='won'?esc(r.champ)+' won':r.state==='void'?'Canceled':'Round '+r.round)+' · '+amount(r.stake)+'</span></div><small>'+(r.state==='live'?(r.turn?.mine?'Your shot':'View'):r.mine?'View':'Details')+' ›</small></button>'
  return r.mine?'<div class="tableRow">'+row+'<button data-log data-room="'+r.id+'" aria-label="Chat log · '+esc(name)+'">Chat log</button></div>':row
 }
 function showList(r){
@@ -836,8 +875,8 @@ function showList(r){
  $('findState').textContent=n?n+' open '+(n===1?'table':'tables')+' · Join or host':'Browse open tables'
  $('network').textContent=amount(r.gold||0).replace('Free','0 Gold')+' available'+(r.eligible?'':' · Free tables only')
  for(const id of ['mine','open']){
-  const rows=r.rooms.filter(v=>v.mine===(id==='mine'))
-  const recent=v=>v.state==='won'||v.state==='void'
+  const rows=r.rooms.filter(v=>v.mine===(id==='mine')).sort((a,b)=>Number(b.rematch?.status==='incoming')-Number(a.rematch?.status==='incoming'))
+  const recent=v=>v.state==='won'&&!['incoming','sent'].includes(v.rematch?.status)||v.state==='void'
   const historyRows=rows.filter(recent)
   const historyOpen=$(id).querySelector('details')?.open
   const historyList=historyRows.length?'<details'+(historyOpen?' open=""':'')+'><summary>Recent results ('+historyRows.length+')</summary>'+historyRows.map(listing).join('')+'</details>':''
@@ -863,6 +902,7 @@ function renderRoom(){
   h+=button('play',(k.s.side===k.seat?'Your shot':'Watch table')+' · Round '+k.round,'gold')+'<p>Turn expires '+date(k.deadline)+'.</p>'
  }else if(active)h+='<p>'+(k?.seat===k?.result?'You advanced. Waiting for the other table.':'You’re out. Follow the bracket below.')+'</p>'
  else h+='<h3>'+(r.state==='won'?esc(r.champ)+' wins!':r.stake?'Canceled · Entries refunded':'Canceled')+'</h3>'
+ h+=rematchControls(r)
  if(k?.result!=null&&k.prev&&k.q&&k.s.winner>=0)h+=button('lastShot','Watch final shot')
  if(r.mine)h+=button('roomchat','Chat log')
  let round=0
@@ -871,6 +911,7 @@ function renderRoom(){
   h+='<div class="bracket"><div class="item"><div class="'+(b.w===0?'win':'')+'">'+esc(b.a)+'</div>vs<div class="'+(b.w===1?'win':'')+'">'+esc(b.b)+'</div></div><span class="sub">'+(b.w==null?'Playing':esc(b.w?b.b:b.a)+' won · '+esc(b.reason))+'</span></div>'
  }
  $('room').innerHTML=h+'<details><summary>Table rules</summary>'+(open||k?.s?.house===1?houseRules:'')+terms()+'</details>'
+ bindRematch($('room'))
  if($('join'))$('join').onclick=()=>confirmSeat('join',r)
  if($('play'))$('play').onclick=()=>openRack(k)
  if($('lastShot'))$('lastShot').onclick=()=>openRack(k,null,true)
@@ -912,10 +953,11 @@ function rackArgs(q){return {id:room.id,rack:room.rack.id,n:room.rack.s.n,q}}
 async function receive(r,own=false){
  if(!room||room.id!==r.id||r.rev<room.rev)return
  const old=room.rack,k=r.rack
- if(!missing&&!own&&room.rev===r.rev)return
+ if(!missing&&!own&&room.rev===r.rev&&room.rematch?.status===r.rematch?.status)return
  room=r
  showChat()
  if(page==='room'){missing=false;renderRoom();return}
+ refreshRematch()
  if(!k||old.id!==k.id){showRoom(r);return}
  const changed=s.n!==k.s.n
  if(missing&&!changed&&k.result==null){
@@ -962,9 +1004,14 @@ async function act(action,params){
  const token=epoch;busy=true;read++
  if($('ok')){$('ok').disabled=true;$('ok').textContent='Checking…'}
  try{
-  const r=await rpc(action,params)
+  const {rematchPlay,...args}=params
+  let r=await rpc(action,args)
+  const accepted=action==='rematch_accept'&&r.rematch?.status==='ready'
+  if(accepted&&epoch===token)r=await rpc('watch',{id:r.rematch.id})
   if(epoch===token){
    const a=restoreId;restoreId=null;showRoom(r)
+   if((accepted||rematchPlay)&&r.mine&&r.state==='live'&&r.rack?.result==null&&r.rack){await openRack(r.rack);return}
+   if(action.startsWith('rematch')&&!accepted&&!r.rematch)toast(action==='rematch_stop'?'Rematch closed':'Rematch no longer available')
    if(params.log&&r.mine){chat();return}
    if(a&&a.id===r.id){
     const k=r.rack
@@ -987,6 +1034,11 @@ async function act(action,params){
     $('dismiss').onclick=()=>{clearTable();sheet.close()}
     return
    }
+  }
+  if(action.startsWith('rematch')){
+   if($('ok')){$('ok').disabled=false;$('ok').textContent='Retry · '+amount(params.stake)}
+   toast(safe?(safe[0]==='Not enough spendable Gold'?'Both players need enough Gold for the wager.':safe[0]):'Rematch unconfirmed. Check Your games or try again.')
+   return
   }
   if(safe){sheet.close();toast(safe[0]);return}
   if($('ok')){$('ok').disabled=false;$('ok').textContent='Retry same request'}
@@ -1150,10 +1202,13 @@ function menu(){
  const online=mode==='online',active=page==='match'
  modal('<small>The Rusty Lung · Cue level '+level+'</small><h3>'+(active?mapName(s):'Your locker')+'</h3>'+
  (active?'<p>'+Pool.maps[s.map].note+(online?' · Turn ends '+date(room.rack.deadline):'')+'</p>':'')+
+ (active&&s.winner>=0&&!paused?(online?'<div id="rackRematch" aria-live="polite">'+rematchControls(room)+'</div>':button('again','Rematch','gold')):'')+
  (active&&replay&&!paused?button('reviewShot','Replay last shot'):'')+button('book','How to play')+
  '<div class="split">'+button('music','Music '+(music?'on':'off'))+button('effects','Effects '+(Sfx.on?'on':'off'))+'</div>'+
  '<h2>Choose your cue</h2><div id="cues">'+Art.colors.map((c,i)=>'<button aria-label="'+['Maple','Jade','Burgundy','Cobalt','Amethyst','Imperial'][i]+'" data-color="'+i+'" '+(i>=level?'disabled':'')+'><span style="background:'+c+'"></span>'+(i>=level?'Lv '+(i+1):cue===i?'✓':'')+'</button>').join('')+'</div><p class="fine">Each win against '+(flight?'a bot':'a bot or an online opponent')+' unlocks a new finish on this device. Every cue plays the same.</p>'+
  (active?button('leave',online?'Return to table room':'Leave practice')+(online&&room.rack.result==null&&!paused?button('resign','Resign this rack','danger'):''):''))
+ if(active&&online)bindRematch(sheet)
+ if($('again'))$('again').onclick=()=>{if(s.winner>=0)local(mode)}
  $('music').hidden=flight
  $('music').onclick=()=>{music=!music;try{localStorage.poolMusic=music?'on':'off'}catch{}if(music)playMusic();else stopMusic();menu()}
  $('effects').onclick=()=>{Sfx.toggle();menu()}

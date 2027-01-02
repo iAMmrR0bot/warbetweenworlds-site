@@ -34,7 +34,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   try{
    const next=await Promise.all(targets.map(getFile))
    if(!(await next[0].clone().text()).includes('const kitchen=s=>!!s.hand')||
-      !(await next[1].clone().text()).includes('function rollStep(')||!(await next[2].clone().text()).includes('--header-gap')||!(await next[3].clone().text()).includes('header29')||!(await next[4].clone().text()).includes('baize(c,1040,400)'))throw Error('Waiting for updated pool assets')
+      !(await next[1].clone().text()).includes('function rollStep(')||!(await next[1].clone().text()).includes('function rematchControls(')||!(await next[2].clone().text()).includes('--header-gap')||!(await next[3].clone().text()).includes('header29')||!(await next[3].clone().text()).includes('game.js?v=rematch33')||!(await next[4].clone().text()).includes('baize(c,1040,400)'))throw Error('Waiting for updated pool assets')
    for(const [i,key] of targets.entries())await cache.put(storage(url(key)),next[i])
   }catch{}
  }
@@ -79,9 +79,10 @@ async function getFile(k){
    if(!type.includes(expected))throw Error('Bad pool file')
    if(k==='billiards/'){
      const html=new TextDecoder().decode(data)
-     if(!html.includes('<body data-flight>')||html.includes('session.js')||!html.includes('game.js?v=line22'))throw Error('Bad offline table')
+     if(!html.includes('<body data-flight>')||html.includes('session.js')||!html.includes('game.js?v=rematch33'))throw Error('Bad offline table')
    }
    if(k.endsWith('game.js')&&!new TextDecoder().decode(data).includes("hasAttribute('data-flight')"))throw Error('Bad pool build')
+   if(k.endsWith('game.js')&&!new TextDecoder().decode(data).includes('function rematchControls('))throw Error('Stale pool build')
  }else if(k==='invasion.html'){
    // Offline copy has no leaderboard, trailer, legacy links or streaming music.
    body=new TextDecoder().decode(data).replaceAll('wbw.gloop.journey.','wbw.flight.gloop.')
