@@ -69,10 +69,10 @@ function rules(){
 $('help').onclick=$('rules').onclick=$('how').onclick=rules
 const rewards=[10, 20, 30, 30]
 const rewardText=n=>n+' Gold · '+n+' XP'
-if(owner)$('onlineBonus').textContent=rewardText(rewards[3])+' per win'
+if(owner)$('onlineBonus').textContent='30 XP per win · 30 Gold on first 5 Arcade wins daily'
 function terms(){
  if(flight)return '<p>Offline practice stays on this device. No Gold, XP or wagers.</p>'
- return '<p>Legally sink the 8 to earn '+rewardText(rewards[3])+' online. Bot wins pay '+bots.map((name,i)=>name+' ('+rewardText(rewards[i])+')').join(', ')+'. Up to five Arcade wins pay per New York day. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
+ return '<p>Legally sink the 8 to earn '+rewardText(rewards[3])+' online. Bot wins pay '+bots.map((name,i)=>name+' ('+rewardText(rewards[i])+')').join(', ')+'. XP has no daily cap. Only the first five eligible Arcade wins per New York day pay win Gold. Wagers settle separately. Pass &amp; Play and offline practice pay no rewards. Sign in before starting a bot game to earn rewards.</p><p>One rack per pairing. Random seats and break order. Lose once and you’re out. In paid games, each entry locks immediately. The champion gets the entire pot.</p><p>Anyone seated can cancel before the start. Unfilled tables expire in 2 hours. Both refund everyone. Once play starts, resigning or missing a 24-hour turn loses the rack. An untouched two-player table expires with a refund. Tournament timeouts advance the opponent.</p>'
 }
 let receipt=null,recorded=[],ticketTask=null
 const award=(op,data)=>sb.rpc('wbw_pool_award',{op,data},AbortSignal.timeout(25000))
@@ -99,7 +99,7 @@ async function rewardLine(){
  try{
   const r=await award(online?'online':'finish',online?{id}:{id,shots:recorded,cloth:s.cloth})
   if(!el.isConnected)return
-  el.textContent=r?.status==='paid'?'+'+r.gold+' Gold · +'+r.xp+' XP':r?.status==='capped'?'Daily Arcade reward limit reached':'No Arcade reward for this rack'
+  el.textContent=r?.status==='paid'?(r.gold?'+'+r.gold+' Gold · ':'')+'+'+r.xp+' XP':r?.status==='capped'?'Daily Arcade reward limit reached':'No Arcade reward for this rack'
  }catch{
   if(!el.isConnected)return
   el.innerHTML=button('retryPay','Check reward again')
@@ -1210,7 +1210,7 @@ function practice(m){
 function pickTable(m,replace=false){
  const ai=m==='bot'
  const pick=ai?'<p>'+bots[skill]+' · '+['Easy','Medium','Hard'][skill]+'</p>':'<p>Two players take turns on this device.</p>'
- modal('<small>No Wager</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. Up to five rewarded Arcade wins per day.</p>':'')+(replace?'<p>Choosing a table replaces your saved practice rack.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
+ modal('<small>No Wager</small><h3>'+(ai?'Play vs Bots':'Pass & Play')+'</h3>'+pick+(ai&&owner?'<p class="fine">Sink the 8 legally to earn '+rewardText(rewards[skill])+'. XP has no daily cap. Gold on the first five eligible Arcade wins daily.</p>':'')+(replace?'<p>Choosing a table replaces your saved practice rack.</p>':'')+'<h2>Choose a table</h2>'+Pool.maps.map((v,i)=>button('practice'+i,'<span class="preview scene'+i+'"></span><span>'+v.title+'<span class="sub">'+v.note+'</span></span><i>›</i>','map-choice')).join(''),'Back')
  Pool.maps.forEach((v,i)=>$('practice'+i).onclick=()=>{practiceMap=i;local(m)})
 }
 $('bot').onclick=()=>practice('bot');$('local').onclick=()=>practice('local')
